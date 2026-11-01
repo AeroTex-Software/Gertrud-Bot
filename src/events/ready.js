@@ -58,20 +58,21 @@ export default async function ready(client) {
       console.log('[Ready] Verifizierungsnachricht gesendet.');
     }
   } catch (error) {
-    // Wir loggen den Fehler, aber lassen den Bot weiterstarten
     console.error('[Ready] Fehler bei Captcha-Startnachricht:', error.message);
   }
   
   try {
     console.log('[Ready] Starte Panel-Watcher...');
     watchPanel(client);
+    console.log('[Ready] Panel-Watcher gestartet.');
   } catch (error) {
-    console.error('[Ready] Fehler beim Starten des Panel-Watchers:', error.//message);
+    console.error('[Ready] Fehler beim Starten des Panel-Watchers:', error.message);
   }
   
   try {
     console.log('[Ready] Starte Regeln-Watcher...');
     watchRules(client);
+    console.log('[Ready] Regeln-Watcher gestartet.');
   } catch (error) {
     console.error('[Ready] Fehler beim Starten des Regeln-Watchers:', error.message);
   }
