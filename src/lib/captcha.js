@@ -4,11 +4,15 @@ import { logMod } from './modlog.js';
 import * as store from './store.js';
 import path from 'node:path';
 import { rootDir } from '../config.js';
+import { deleteBotMessages } from './cleanup.js';
 
 const BANNER_PATH = path.join(rootDir, 'Media', 'verifizierung-banner.jpg');
 const BANNER_NAME = 'verifizierung-banner.jpg';
 
 export async function sendCaptchaStart(channel) {
+  // Lösche alle alten Bot-Nachrichten im Kanal, um nur eine einzige, saubere Startnachricht zu haben.
+  await deleteBotMessages(channel, channel.client.user.id);
+
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('captcha:start')

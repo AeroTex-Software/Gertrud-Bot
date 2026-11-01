@@ -45,13 +45,8 @@ export default async function ready(client) {
   try {
     const captchaChannel = await client.channels.fetch('1566490391753265402').catch(() => null);
     if (captchaChannel) {
-      const messages = await captchaChannel.messages.fetch({ limit: 10 }).catch(() => []);
-      const hasStartMessage = messages.some(m => m.embeds[0]?.title === 'Willkommen beim Verifizierungsprozess');
-      
-      if (!hasStartMessage) {
-        const { sendCaptchaStart } = await import('../lib/captcha.js');
-        await sendCaptchaStart(captchaChannel);
-      }
+      const { sendCaptchaStart } = await import('../lib/captcha.js');
+      await sendCaptchaStart(captchaChannel);
     }
   } catch (error) {
     console.error('Captcha-Startnachricht Fehler:', error.message);
