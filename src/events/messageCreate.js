@@ -2,7 +2,7 @@ import { isStaff } from '../lib/roles.js';
 import { handleAutomod } from '../lib/automod.js';
 import { channelId, config } from '../config.js';
 import { detect } from '../lib/filter.js';
-import { captcha } from '../lib/captcha.js';
+import { captcha, handleCaptchaInteraction } from '../lib/captcha.js';
 import { logMod } from '../lib/modlog.js';
 
 function isExempt(message) {

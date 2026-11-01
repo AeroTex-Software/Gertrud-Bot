@@ -2,7 +2,7 @@ import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'disc
 import { channelId, config } from '../config.js';
 import { logMod } from './modlog.js';
 
-export default async function captcha(message) {
+export async function captcha(message) {
   if (!message.content) return;
   
   // Einfaches Captcha-System: Der User muss ein bestimmtes Wort senden oder einen Button klicken.
