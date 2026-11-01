@@ -1,6 +1,7 @@
 import { handleCaptchaInteraction } from '../lib/captcha.js';
-import { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } from 'discord.js';
+import { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, StringSelectMenuBuilder } from 'discord.js';
 import { openAppealTicket } from '../lib/tickets.js';
+import { getUserActions } from '../lib/supabase.js';
 import * as store from '../lib/store.js';
 
 export default async function interactionCreate(interaction) {
@@ -15,16 +16,50 @@ export default async function interactionCreate(interaction) {
           return;
         }
 
-        const modal = new ModalBuilder()
-          .setCustomId('mod:appeal_modal')
-          .setTitle('Einspruch einlegen');
+        const actions = await getUserActions(interaction.user.id);
+        
+        if (actions.length === 0) {
+          await interaction.reply({ 
+            content: 'Wir konnten keine Moderationsaktionen für dich in der Datenbank finden. Bitte nutze `/einspruch` und beschreibe deinen Fall manuell.', 
+            ephemeral: true 
+          });
+          return;
+        }
 
-        const caseInput = new TextInputBuilder()
-          .setCustomId('appeal_case')
-          .setLabel('Auf was legst du Einspruch ein?')
-          .setPlaceholder('z.B. Auszeit, Bann, Verwarnung...')
-          .setStyle(TextInputStyle.Short)
-          .setRequired(true);
+        const selectMenu = new StringSelectMenuBuilder()
+          .setCustomId('mod:appeal_select')
+          .setPlaceholder('Wähle die Aktion aus, gegen die du Einspruch einlegst')
+          .addOptions(
+            actions.slice(0, 25).map((action, index) => ({
+              label: `${action.action} - ${action.reason?.slice(0, 50) || 'Kein Grund'}`,
+              description: `Datum: ${action.created_at?.split('T')[0] || 'Unbekannt'}`,
+              value: `${index}:${action.id}`,
+            }))
+          );
+
+        const row = new ActionRowBuilder().addComponents(selectMenu);
+
+        await interaction.reply({ 
+          content: 'Bitte wähle die Aktion aus, gegen die du Einspruch einlegen möchtest:', 
+          components: [row], 
+          ephemeral: true 
+        });
+        return;
+      }
+      await handleCaptchaInteraction(interaction);
+    }
+
+    if (interaction.isStringSelectMenu()) {
+      if (interaction.customId === 'mod:appeal_select') {
+        const selected = interaction.values[0];
+        const [index, actionId] = selected.split(':');
+        
+        const actions = await getUserActions(interaction.user.id);
+        const action = actions[parseInt(index)];
+
+        const modal = new ModalBuilder()
+          .setCustomId(`mod:appeal_modal:${actionId}`)
+          .setTitle('Einspruch einlegen');
 
         const reasonInput = new TextInputBuilder()
           .setCustomId('appeal_reason')
@@ -33,22 +68,23 @@ export default async function interactionCreate(interaction) {
           .setStyle(TextInputStyle.Paragraph)
           .setRequired(true);
 
-        const firstRow = new ActionRowBuilder().addComponents(caseInput);
-        const secondRow = new ActionRowBuilder().addComponents(reasonInput);
-
-        modal.addComponents(firstRow, secondRow);
+        const row = new ActionRowBuilder().addComponents(reasonInput);
+        modal.addComponents(row);
 
         await interaction.showModal(modal);
         return;
       }
-      await handleCaptchaInteraction(interaction);
     }
 
     if (interaction.isModalSubmit()) {
-      if (interaction.customId === 'mod:appeal_modal') {
+      if (interaction.customId.startsWith('mod:appeal_modal:')) {
         await interaction.deferReply({ ephemeral: true });
         
-        const caseType = interaction.fields.getTextInputValue('appeal_case');
+        const actionId = interaction.customId.split(':')[2];
+        const actions = await getUserActions(interaction.user.id);
+        const action = actions.find(a => a.id === actionId);
+        
+        const caseType = action ? action.action : 'Unbekannte Aktion';
         const reason = interaction.fields.getTextInputValue('appeal_reason');
 
         try {
@@ -59,7 +95,7 @@ export default async function interactionCreate(interaction) {
         } catch (error) {
           console.error('Einspruch-Modal Fehler:', error);
           const errorMessage = error.message.includes('nur innerhalb eines Servers') 
-            ? 'Einspruch-Tickets können nur innerhalb des Servers erstellt werden.'
+            ? 'Einspruch-Tickets können nur innerhalb eines Servers erstellt werden.'
             : 'Ein Fehler ist beim Erstellen des Einspruchs aufgetreten.';
           await interaction.editReply({ content: errorMessage });
         }
