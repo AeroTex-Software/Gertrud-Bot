@@ -1,4 +1,3 @@
-// check:allow-emoji – voruebergehend Unicode-Emojis.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -217,7 +216,7 @@ async function collectMessages(thread) {
   );
   const messages = [];
   let before = null;
-
+  
   while (messages.length < limit) {
     const batch = await thread.messages
       .fetch({
@@ -225,13 +224,13 @@ async function collectMessages(thread) {
         ...(before ? { before } : {}),
       })
       .catch(() => null);
-
+  
     if (!batch || batch.size === 0) break;
     messages.push(...batch.values());
     before = batch.last()?.id ?? null;
     if (batch.size < 100) break;
   }
-
+  
   return messages.reverse();
 }
 
@@ -244,19 +243,19 @@ function buildTranscript(thread, messages, ticket, closedBy) {
     `Zeit: ${new Date().toISOString()}`,
     '',
   ];
-
+  
   for (const message of messages) {
     const body = [message.content || ''];
     for (const attachment of message.attachments.values()) body.push(attachment.url);
     if (message.embeds.length > 0) body.push('[Embed]');
-
+  
     lines.push(
       `[${message.createdAt.toISOString()}] ${message.author.tag} (${message.author.id}): ${body
         .filter(Boolean)
         .join(' ')}`,
     );
   }
-
+  
   return lines.join('\n');
 }
 
@@ -269,7 +268,7 @@ export async function closeTicket(interaction) {
     });
     return;
   }
-
+  
   const ticket = getTicket(channel.id);
   const staff = isStaff(interaction.member);
   const owner = ticket?.userId === interaction.user.id;
@@ -277,7 +276,7 @@ export async function closeTicket(interaction) {
     Boolean(ticket) ||
     (channel.name.toLowerCase().startsWith('ticket-') &&
       channel.parentId === ticketCategoryId());
-
+  
   if (!knownTicket) {
     await interaction.reply({
       content: 'Kein Ticket.',
@@ -285,7 +284,7 @@ export async function closeTicket(interaction) {
     });
     return;
   }
-
+  
   if (!staff && !owner) {
     await interaction.reply({
       content: 'Keine Berechtigung.',
@@ -293,7 +292,7 @@ export async function closeTicket(interaction) {
     });
     return;
   }
-
+  
   if (ticket?.status === 'closed') {
     await interaction.reply({
       content: 'Ticket ist geschlossen.',
@@ -301,16 +300,16 @@ export async function closeTicket(interaction) {
     });
     return;
   }
-
+  
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
+  
   const messages = await collectMessages(channel);
   const transcript = buildTranscript(channel, messages, ticket, interaction.user);
-
+  
   const dir = path.join(dataDir, 'transcripts');
   const filePath = path.join(dir, `ticket-${channel.id}.txt`);
   await fs.mkdir(dir, { recursive: true });
-
+  
   let file = null;
   try {
     await fs.writeFile(filePath, transcript, 'utf8');
@@ -318,7 +317,7 @@ export async function closeTicket(interaction) {
   } catch (error) {
     console.error('Ticket, Protokoll:', error.message);
   }
-
+  
   await logMod(interaction.client, {
     kind: 'ticket',
     action: 'Ticket geschlossen',
@@ -329,7 +328,7 @@ export async function closeTicket(interaction) {
     extra: [{ name: 'Nachrichten', value: String(messages.length), inline: true }],
     files: file ? [file] : [],
   });
-
+  
   const tickets = getTickets();
   if (tickets[channel.id]) {
     tickets[channel.id].status = 'closed';
@@ -337,17 +336,17 @@ export async function closeTicket(interaction) {
     tickets[channel.id].closedBy = interaction.user.id;
     saveTickets(tickets);
   }
-
+  
   await channel
     .send({ content: 'Ticket geschlossen.', allowedMentions: { parse: [] } })
     .catch(() => {});
-
+  
   if (ticket?.userId) {
     await channel.permissionOverwrites.delete(ticket.userId).catch(() => {});
   }
-
+  
   await interaction.editReply({ content: 'Ticket geschlossen.' });
-
+  
   const deleted = await channel
     .delete('Ticket geschlossen')
     .then(() => true)
@@ -355,9 +354,9 @@ export async function closeTicket(interaction) {
       console.error('Ticket, löschen:', error.message);
       return false;
     });
-
+  
   if (!deleted) {
-    await channel.setName(`closed-${channel.name}`.slice(0, 100)).catch(() => {});
+    await channel.setName(`closed-${channel.//name}`.slice(0, 100)).catch(() => {});
     await interaction
       .followUp({
         content: 'Ticket geschlossen, Kanal konnte nicht gelöscht werden.',
@@ -365,4 +364,53 @@ export async function closeTicket(interaction) {
       })
       .catch(() => {});
   }
+}
+
+export async function openAppealTicket(interaction, caseType, message) {
+  const guild = interaction.guild;
+  const user = interaction.user;
+  const cleanReason = truncate(`Einspruch gegen ${caseType}\n\n${message}`, 1000);
+  
+  const categoryId = ticketCategoryId();
+  const category = categoryId
+    ? await guild.channels.fetch(categoryId).catch(() => null)
+    : null;
+
+  if (!category || category.type !== ChannelType.GuildCategory) {
+    throw new Error('Ticket-Kategorie nicht gefunden.');
+  }
+
+  const me = guild.members.me ?? (await guild.members.fetchMe().catch(() => null));
+  const roleIds = staffRoleIds(guild);
+  const teamRole = roleIds[0];
+  
+  const overwrites = [
+    { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
+    { id: user.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+    { id: me.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ManageChannels] },
+  ];
+
+  for (const roleId of roleIds) {
+    if (roleId === guild.roles.everyone.id) continue;
+    overwrites.push({ id: roleId, type: OverwriteType.Role, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistry], });
+  }
+
+  const ticketChannel = await guild.channels.create({
+    name: `einspruch-${threadSlug(user.username)}`,
+    type: ChannelType.GuildText,
+    parent: category.id,
+    permissionOverwrites: overwrites,
+    reason: 'Einspruch-Ticket',
+  });
+
+  const closeRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('ticket:close').setLabel('Schließen').setStyle(ButtonStyle.Secondary),
+  );
+
+  await ticketChannel.send({
+    content: `🎫 **Einspruch-Ticket** von <@${user.id}>\n\n**Fall:** ${caseType}\n**Nachricht:** ${cleanReason}\n\n<@&${teamRole}>`,
+    components: [closeRow],
+  });
+
+  return ticketChannel.id;
 }
