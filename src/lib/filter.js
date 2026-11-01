@@ -139,7 +139,10 @@ function check(text, compiled) {
   return null;
 }
 
-const deTerms = readWords(path.join(dataDir, 'profanity-de.txt'));
+const deTerms = [
+  ...readWords(path.join(dataDir, 'profanity-de.txt')),
+  ...readWords(path.join(rootDir, 'badwords.txt')),
+];
 const enTerms = readWords(path.join(dataDir, 'profanity-en.txt'));
 const severeTerms = readWords(path.join(dataDir, 'severe.txt'));
 const extraTerms = (config.automod?.extraWords ?? []).map(normalize).filter(Boolean);
