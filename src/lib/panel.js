@@ -28,16 +28,16 @@ const BANNER_PATH = path.join(rootDir, 'Media', BANNER_NAME);
 const PANEL_FILE = path.join(messagesDir, 'Gemeindeamt.md');
 
 const DEFAULT_TEXT = [
-  ` < :verifizierung: > Willkommen im Gemeindeamt`,
+  `<:verifizierung:1566507029835817111> **Willkommen im Gemeindeamt**`,
   'Hier bekommst du deine Rollen und erreichst das Team direkt.',
   '',
-  `< :rolle: > **Rollen**`,
+  `<:rolle:1566507026828230818> **Rollen**`,
   'Wähle deine Rollen selbst aus. Erneutes Anklicken entfernt sie wieder.',
   '',
-  `< :ticket: > **Ticket**`,
+  `<:ticket:1566507028388520131> **Ticket**`,
   'Schildere dein Anliegen. Es entsteht ein eigener privater Kanal mit dem Team.',
   '',
-  `< :regeln: > **Regeln**`,
+  `<:regeln:1566507025435861074> **Regeln**`,
   'Bitte lies sie dir vor deinem ersten Beitrag durch.',
 ].join('\n');
 
@@ -80,12 +80,12 @@ export function panelPayload(guild) {
     new ButtonBuilder()
       .setCustomId('gm:roles')
       .setLabel('Rollen')
-      .setEmoji(EMOJI.rollen)
+      .setEmoji('1566507026828230818')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId('gm:ticket')
       .setLabel('Ticket')
-      .setEmoji(EMOJI.ticket)
+      .setEmoji('1566507028388520131')
       .setStyle(ButtonStyle.Secondary),
   );
 
@@ -94,7 +94,7 @@ export function panelPayload(guild) {
     row.addComponents(
       new ButtonBuilder()
         .setLabel('Regeln')
-        .setEmoji(EMOJI.regeln)
+        .setEmoji('1566507025435861074')
         .setStyle(ButtonStyle.Link)
         .setURL(`https://discord.com/channels/${guild.id}/${rules}`),
     );
