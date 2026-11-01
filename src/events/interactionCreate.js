@@ -7,6 +7,14 @@ export default async function interactionCreate(interaction) {
   try {
     if (interaction.isButton()) {
       if (interaction.customId === 'mod:appeal') {
+        if (!interaction.guild) {
+          await interaction.reply({ 
+            content: 'Einspruch-Tickets können nur innerhalb des Servers erstellt werden. Bitte nutze den Button dort oder schreibe uns direkt.', 
+            ephemeral: true 
+          });
+          return;
+        }
+
         const modal = new ModalBuilder()
           .setCustomId('mod:appeal_modal')
           .setTitle('Einspruch einlegen');
@@ -50,7 +58,10 @@ export default async function interactionCreate(interaction) {
           });
         } catch (error) {
           console.error('Einspruch-Modal Fehler:', error);
-          await interaction.editReply({ content: 'Ein Fehler ist beim Erstellen des Einspruchs aufgetreten.' });
+          const errorMessage = error.message.includes('nur innerhalb eines Servers') 
+            ? 'Einspruch-Tickets können nur innerhalb des Servers erstellt werden.'
+            : 'Ein Fehler ist beim Erstellen des Einspruchs aufgetreten.';
+          await interaction.editReply({ content: errorMessage });
         }
         return;
       }
