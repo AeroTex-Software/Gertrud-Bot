@@ -154,6 +154,8 @@ Secrets im Repository:
 
 `data/store.json`, `.env` und `node_modules` werden nicht mit hochgeladen und bleiben erhalten. Aendern sich Abhaengigkeiten in `package.json`, einmal `npm install` im Panel-Terminal ausfuehren.
 
+Vor dem Deploy prueft der Workflow das Docker-Image (Node.js 20+) und die `package.json` auf dem Server. Laeuft dort ein anderes Projekt, bricht er ab. Mit der Repository-Variable `PTERO_ALLOW_REPLACE=true` laesst sich das bewusst ueberschreiben.
+
 ## Icons
 
 Alle sichtbaren Platzhalter haben die Form `[icon: xyz]`. Nach dem Hochladen eigener Emojis den Platzhalter durch `<:name:id>` ersetzen. Dateien mit `check:allow-emoji` duerfen voruebergehend Unicode-Emojis enthalten.

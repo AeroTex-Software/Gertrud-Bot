@@ -33,6 +33,42 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Zielserver prüfen
+        if: steps.config.outputs.skip != 'true'
+        env:
+          ALLOW_REPLACE: ${{ vars.PTERO_ALLOW_REPLACE }}
+        run: |
+          set -euo pipefail
+          BASE="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
+          AUTH="Authorization: Bearer ${API_KEY}"
+
+          INFO=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" "${BASE}")
+          IMAGE=$(echo "${INFO}" | jq -r '.attributes.docker_image')
+          echo "Docker-Image: ${IMAGE}"
+
+          case "${IMAGE}" in
+            *nodejs-14*|*nodejs-16*)
+              echo "::error::Der Server nutzt ${IMAGE}. Benötigt wird Node.js 20+."
+              exit 1
+              ;;
+          esac
+
+          STATUS=$(curl -sS -o /tmp/package.json -w "%{http_code}" \
+            -H "${AUTH}" -H "Accept: application/json" \
+            "${BASE}/files/contents?file=package.json")
+
+          if [ "${STATUS}" = "200" ]; then
+            NAME=$(jq -r '.name // ""' /tmp/package.json)
+            echo "Gefundenes Projekt: ${NAME:-unbekannt}"
+            if [ "${NAME}" != "aerotex-bot" ] && [ "${ALLOW_REPLACE}" != "true" ]; then
+              echo "::error::Auf dem Server läuft '${NAME}'. Deploy abgebrochen. Repository-Variable PTERO_ALLOW_REPLACE=true setzen, um das zu überschreiben."
+              exit 1
+            fi
+          elif [ "${STATUS}" != "404" ]; then
+            echo "::error::package.json konnte nicht geprüft werden (HTTP ${STATUS})."
+            exit 1
+          fi
+
       - name: Paket erstellen
         if: steps.config.outputs.skip != 'true'
         run: |
