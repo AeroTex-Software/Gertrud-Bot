@@ -28,16 +28,16 @@ const BANNER_PATH = path.join(rootDir, 'Media', BANNER_NAME);
 const PANEL_FILE = path.join(messagesDir, 'Gemeindeamt.md');
 
 const DEFAULT_TEXT = [
-  `### ${EMOJI.gemeindeamt} Willkommen im Gemeindeamt`,
+  ` <1566507029835817111> Willkommen im Gemeindeamt`,
   'Hier bekommst du deine Rollen und erreichst das Team direkt.',
   '',
-  `${EMOJI.rollen} **Rollen**`,
+  `<1566507026828230818> **Rollen**`,
   'Wähle deine Rollen selbst aus. Erneutes Anklicken entfernt sie wieder.',
   '',
-  `${EMOJI.ticket} **Ticket**`,
+  `<1566507028388520131> **Ticket**`,
   'Schildere dein Anliegen. Es entsteht ein eigener privater Kanal mit dem Team.',
   '',
-  `${EMOJI.regeln} **Regeln**`,
+  `<1566507025435861074> **Regeln**`,
   'Bitte lies sie dir vor deinem ersten Beitrag durch.',
 ].join('\n');
 

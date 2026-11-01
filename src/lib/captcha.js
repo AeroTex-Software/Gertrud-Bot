@@ -22,7 +22,7 @@ export async function sendCaptchaStart(channel) {
 
   const embed = new EmbedBuilder()
     .setColor(0x1e3a8a)
-    .setTitle('🛡️ Server-Verifizierung')
+    .setTitle('<1566507029835817111> Server-Verifizierung')
     .setDescription('Willkommen auf dem Server! Um sicherzustellen, dass du kein Bot bist, musst du eine kurze Verifizierung durchlaufen.\n\n**Was passiert jetzt?**\n1. Klicke auf den Button unten.\n2. Gib den generierten Code in das erscheinende Formular ein.\n3. Erhalte sofortigen Zugriff auf alle Kanäle.')
     .setImage(`attachment://${BANNER_NAME}`);
 
