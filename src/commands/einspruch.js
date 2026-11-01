@@ -19,7 +19,6 @@ export default {
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     
-    const interaction = interaction.interaction;
     const fall = interaction.options.getString('fall');
     const nachricht = interaction.options.getString('nachricht');
 
