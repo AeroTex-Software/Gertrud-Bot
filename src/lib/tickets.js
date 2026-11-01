@@ -356,7 +356,7 @@ export async function closeTicket(interaction) {
     });
   
   if (!deleted) {
-    await channel.setName(`closed-${channel.//name}`.slice(0, 100)).catch(() => {});
+    await channel.setName(`closed-${channel.name}`.slice(0, 100)).catch(() => {});
     await interaction
       .followUp({
         content: 'Ticket geschlossen, Kanal konnte nicht gelöscht werden.',
