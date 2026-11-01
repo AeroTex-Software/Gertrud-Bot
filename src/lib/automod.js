@@ -1,4 +1,4 @@
-import { EmbedBuilder } from 'discord.js';
+import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { config } from '../config.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
@@ -57,24 +57,38 @@ export function pickTimeout(strikes) {
   return 1440; // Ab 4. Mal: 24 Std (1440 Min)
 }
 
+function createAppealButton() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('mod:appeal')
+      .setLabel('Einspruch einlegen')
+      .setStyle(ButtonStyle.Danger)
+      .setEmoji('⚖️')
+  );
+}
+
 async function sendVerwahrung(user, { severe, minutes, channelName }) {
   const embed = new EmbedBuilder()
     .setColor(severe ? 0x9a3412 : 0x334155)
-    .setTitle('Verwahrung')
-    .setDescription('[icon: verifizierung] Nachricht entfernt.')
+    .setTitle('⚠️ Verwahrung')
+    .setDescription('Deine Nachricht wurde aufgrund eines Regelverstoßes entfernt.')
     .addFields(
-      { name: 'Kanal', value: `#${channelName}`, inline: true },
-      { name: 'Grund', value: severe ? 'Grobe Sprache' : 'Sprache', inline: true },
-      { name: 'Regel', value: '1', inline: true },
+      { name: '📍 Kanal', value: `#${channelName}`, inline: true },
+      { name: '📝 Grund', value: severe ? 'Grobe Sprache' : 'Sprache', inline: true },
+      { name: '📜 Regel', value: 'Regel 1', inline: true },
     )
-    .setFooter({ text: 'Aerotex\n\nmit /einspruch sagen kann dass die aktion unverhältnismäßig' });
+    .setFooter({ text: 'Aerotex Moderation' });
 
   if (minutes > 0) {
-    embed.addFields({ name: 'Auszeit', value: formatMinutes(minutes), inline: true });
+    embed.addFields({ name: '⏳ Auszeit', value: formatMinutes(minutes), inline: true });
   }
 
   const delivered = await user
-    .send({ embeds: [embed], allowedMentions: { parse: [] } })
+    .send({ 
+      embeds: [embed], 
+      components: [createAppealButton()],
+      allowedMentions: { parse: [] } 
+    })
     .then(() => true)
     .catch(() => false);
 
@@ -157,10 +171,11 @@ export async function warnMember({ member, moderator, reason }) {
       embeds: [
         new EmbedBuilder()
           .setColor(0xca8a04)
-          .setTitle('Verwarnung')
-          .setDescription(truncate(reason, 2000))
-          .setFooter({ text: 'Aerotex\n\nmit /einspruch sagen kann dass die aktion unverhältnismäßig' }),
+          .setTitle('⚠️ Verwarnung')
+          .setDescription(`**Grund:**\n${truncate(reason, 2000)}`)
+          .setFooter({ text: 'Aerotex Moderation' }),
       ],
+      components: [createAppealButton()],
       allowedMentions: { parse: [] },
     })
     .then(() => true)
@@ -193,11 +208,12 @@ export async function timeoutMember({ member, moderator, minutes, reason }) {
       embeds: [
         new EmbedBuilder()
           .setColor(0x9a3412)
-          .setTitle('Auszeit')
-          .setDescription(truncate(reason, 2000))
+          .setTitle('⏳ Auszeit')
+          .setDescription(`**Grund:**\n${truncate(reason, 2000)}`)
           .addFields({ name: 'Dauer', value: formatMinutes(minutes), inline: true })
-          .setFooter({ text: 'Aerotex\n\nmit /einspruch sagen kann dass die aktion unverhältnismäßig' }),
+          .setFooter({ text: 'Aerotex Moderation' }),
       ],
+      components: [createAppealButton()],
       allowedMentions: { parse: [] },
     })
     .then(() => true)
