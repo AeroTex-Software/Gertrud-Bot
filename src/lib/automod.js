@@ -61,7 +61,7 @@ async function sendVerwahrung(user, { severe, minutes, channelName }) {
   const embed = new EmbedBuilder()
     .setColor(severe ? 0x9a3412 : 0x334155)
     .setTitle('Verwahrung')
-    .setDescription('[icon: shield] Nachricht entfernt.')
+    .setDescription('[icon: verifizierung] Nachricht entfernt.')
     .addFields(
       { name: 'Kanal', value: `#${channelName}`, inline: true },
       { name: 'Grund', value: severe ? 'Grobe Sprache' : 'Sprache', inline: true },
