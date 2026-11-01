@@ -1,7 +1,12 @@
-import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { channelId, config } from '../config.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
+import path from 'node:path';
+import { rootDir } from '../config.js';
+
+const BANNER_PATH = path.join(rootDir, 'Media', 'verifizierung-banner.jpg');
+const BANNER_NAME = 'verifizierung-banner.jpg';
 
 export async function sendCaptchaStart(channel) {
   const row = new ActionRowBuilder().addComponents(
@@ -13,39 +18,19 @@ export async function sendCaptchaStart(channel) {
 
   const embed = new EmbedBuilder()
     .setColor(0x1e3a8a)
-    .setTitle('Willkommen beim Verifizierungsprozess')
-    .setDescription('Um Zugriff auf den Server zu erhalten, musst du beweisen, dass du kein Bot bist.\n\nKlicke auf den Button unten, um mit der Verifizierung zu beginnen.');
+    .setTitle('🛡️ Server-Verifizierung')
+    .setDescription('Willkommen auf dem Server! Um sicherzustellen, dass du kein Bot bist, musst du eine kurze Verifizierung durchlaufen.\n\n**Was passiert jetzt?**\n1. Klicke auf den Button unten.\n2. Gib den generierten Code in das erscheinende Formular ein.\n3. Erhalte sofortigen Zugriff auf alle Kanäle.')
+    .setImage(`attachment://${BANNER_NAME}`);
 
   await channel.send({
     embeds: [embed],
     components: [row],
+    files: [BANNER_PATH],
   });
 }
 
 export async function captcha(message) {
-  const member = message.member;
-  if (!member) return;
-
-  // Generiere eine zufällige Zahl zwischen 1000 und 9999
-  const code = Math.floor(1000 + Math.random() * 9000).toString();
-  
-  // Speichere den Code im Store für diesen User
-  store.set(`captcha_${member.id}`, {
-    code,
-    timestamp: Date.now(),
-  });
-
-  const embed = new EmbedBuilder()
-    .setColor(0x1e3a8a)
-    .setTitle('Captcha Verifizierung')
-    .setDescription(`Bitte schreibe die folgende Zahl in den Chat, um dich zu verifizieren:\n\n**${code}**\n\n(Diese Nachricht wird gelöscht)`);
-
-  await message.channel.send({
-    embeds: [embed],
-  });
-
-  // Lösche die ursprüngliche Nachricht des Users
-  await message.delete().catch(() => {});
+  // Nicht mehr benötigt, da Modal genutzt wird.
 }
 
 export async function handleCaptchaInteraction(interaction) {
@@ -58,47 +43,41 @@ export async function handleCaptchaInteraction(interaction) {
       timestamp: Date.now(),
     });
 
-    const embed = new EmbedBuilder()
-      .setColor(0x1e3a8a)
-      .setTitle('Captcha Verifizierung')
-      .setDescription(`Bitte schreibe die folgende Zahl als Nachricht in den Kanal, um dich zu verifizieren:\n\n**${code}**`);
+    const startRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId('captcha:open_modal')
+        .setLabel('Code jetzt eingeben ✍️')
+        .setStyle(ButtonStyle.Secondary),
+    );
 
     await interaction.reply({
-      embeds: [embed],
+      content: `Dein Verifizierungscode ist: **${code}**\n\nBitte klicke auf den Button, um das Eingabefeld zu öffnen.`,
+      components: [startRow],
       ephemeral: true,
     });
     return;
   }
 
-  // Die eigentliche Verifizierung erfolgt nun in messageCreate über verifyCaptchaCode
+  if (interaction.customId === 'captcha:open_modal') {
+    const modal = new ModalBuilder()
+      .setCustomId('captcha:modal')
+      .setTitle('Sicherheitsprüfung');
+
+    const codeInput = new TextInputBuilder()
+      .setCustomId('captcha_code')
+      .setLabel('Gib den Code hier ein:')
+      .setStyle(TextInputStyle.Short)
+      .setPlaceholder('XXXX')
+      .setRequired(true);
+
+    const row = new ActionRowBuilder().addComponents(codeInput);
+    modal.addComponents(row);
+
+    await interaction.showModal(modal);
+    return;
+  }
 }
 
 export async function verifyCaptchaCode(message) {
-  const member = message.member;
-  if (!member) return false;
-
-  const stored = store.get(`captcha_${member.id}`);
-  if (!stored) return false;
-
-  // Code prüfen
-  if (message.content === stored.code) {
-    const UNVERIFIED_ROLE = '1566489787953586328';
-    const VERIFIED_ROLE = '1566487805364801657';
-
-    try {
-      await member.roles.add(VERIFIED_ROLE);
-      await member.roles.remove(UNVERIFIED_ROLE);
-      
-      await message.reply({ 
-        content: 'Verifizierung erfolgreich! Du hast nun Zugriff auf den Server.', 
-      });
-      
-      store.set(`captcha_${member.id}`, null); // Code löschen
-      return true;
-    } catch (error) {
-      console.error('Captcha-Rollen Fehler:', error);
-    }
-  }
-  
   return false;
 }
