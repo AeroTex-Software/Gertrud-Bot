@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EmbedBuilder } from 'discord.js';
 import { channelId, config, messagesDir } from '../config.js';
+import { deleteBotMessages } from './cleanup.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
 import { splitMessage } from './text.js';
@@ -233,36 +234,43 @@ export async function syncRules(client) {
   const stored = store.get('rulesMessageIds', []);
   const ids = Array.isArray(stored) ? [...stored] : [];
 
-  let created = 0;
-  let updated = 0;
-  let removed = 0;
-  let start = 0;
+  let unchanged = ids.length === groups.length;
 
-  for (; start < groups.length; start++) {
-    if (!ids[start]) break;
-
-    const message = await channel.messages.fetch(ids[start]).catch(() => null);
-    if (!message) break;
-
-    if (!sameMessage(message.embeds, groups[start])) {
-      await message
-        .edit({ content: '', embeds: groups[start] })
-        .catch((error) => console.error('Regeln, bearbeiten:', error.message));
-      updated += 1;
+  if (unchanged) {
+    for (let index = 0; index < groups.length; index++) {
+      const message = await channel.messages.fetch(ids[index]).catch(() => null);
+      if (!message || !sameMessage(message.embeds, groups[index])) {
+        unchanged = false;
+        break;
+      }
     }
   }
 
-  for (const id of ids.slice(start)) {
-    const message = await channel.messages.fetch(id).catch(() => null);
-    if (!message) continue;
+  if (unchanged) {
+    const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    const botMessages = recent
+      ? [...recent.values()].filter((message) => message.author.id === client.user.id).length
+      : 0;
 
-    const deleted = await message.delete().then(() => true).catch(() => false);
-    if (deleted) removed += 1;
+    if (botMessages !== groups.length) unchanged = false;
   }
 
-  const nextIds = ids.slice(0, start);
+  if (unchanged) {
+    return {
+      created: 0,
+      updated: 0,
+      removed: 0,
+      pages: embeds.length,
+      changed: false,
+    };
+  }
 
-  for (let index = start; index < groups.length; index++) {
+  // Vor dem Update alle alten Bot-Nachrichten im Kanal entfernen.
+  const removed = await deleteBotMessages(channel, client.user.id);
+  const nextIds = [];
+  let created = 0;
+
+  for (let index = 0; index < groups.length; index++) {
     const message = await channel
       .send({ content: '', embeds: groups[index] })
       .catch((error) => {
@@ -279,17 +287,17 @@ export async function syncRules(client) {
 
   store.set('rulesMessageIds', nextIds);
 
-  const changed = created + updated + removed > 0;
+  const changed = created + removed > 0;
   if (changed) {
     await logMod(client, {
       kind: 'rules',
       action: 'Regeln aktualisiert',
       channelId: channel.id,
-      reason: `${created} neu, ${updated} geändert, ${removed} entfernt, ${embeds.length} Seiten.`,
+      reason: `${created} neu, ${removed} entfernt, ${embeds.length} Seiten.`,
     });
   }
 
-  return { created, updated, removed, pages: embeds.length, changed };
+  return { created, updated: 0, removed, pages: embeds.length, changed };
 }
 
 export function watchRules(client) {

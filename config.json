@@ -4,12 +4,16 @@
     "welcome": "1541100920702767164",
     "rules": "1541100982291800075",
     "gemeindeamt": "1541101902085755010",
-    "tickets": "1541101902085755010",
+    "ticketCategory": "1541456962678554735",
     "modLog": "1565789723698536580"
   },
   "roles": {
-    "staffIds": [],
-    "staffNames": ["Team", "Moderation", "Administration"],
+    "staffIds": [
+      "1540799230032093214",
+      "1540802050441482240",
+      "1540802235661947031"
+    ],
+    "staffNames": ["◈ Team", "◈ Leitung", "◈ Co-Leitung"],
     "selfAssignable": [
       { "roleId": "", "roleName": "Ankündigungen" },
       { "roleId": "", "roleName": "Events" }

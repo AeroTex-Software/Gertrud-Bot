@@ -14,7 +14,11 @@ export default {
     try {
       const result = await syncPanel(interaction.client);
       await interaction.editReply({
-        content: result.created ? 'Gemeindeamt angelegt.' : 'Gemeindeamt aktualisiert.',
+        content: !result.changed
+          ? 'Gemeindeamt unverändert.'
+          : result.created
+            ? 'Gemeindeamt angelegt.'
+            : 'Gemeindeamt aktualisiert.',
       });
     } catch (error) {
       await interaction.editReply({ content: error.message });

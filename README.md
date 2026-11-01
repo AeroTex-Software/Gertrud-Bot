@@ -49,7 +49,7 @@ npm start
 `config.json`:
 
 - `guildId`: Server-ID, alternativ `GUILD_ID` in `.env`
-- `channels`: Kanaele fuer Willkommen, Regeln, Gemeindeamt, Tickets und Mod-Log
+- `channels`: Kanaele fuer Willkommen, Regeln, Gemeindeamt und Mod-Log sowie `ticketCategory` (Kategorie, in der Tickets als eigene Kanaele entstehen)
 - `roles.staffNames` / `roles.staffIds`: Team-Rollen. Diese Rollen sind vom Automod ausgenommen.
 - `roles.selfAssignable`: Rollen fuer das Gemeindeamt. Entweder `roleId` setzen oder `roleName` exakt wie die Rolle benennen. Nicht gefundene Rollen werden ausgeblendet.
 - `welcome.title`, `welcome.text`: Titel und Text der Willkommensnachricht. Platzhalter: `{mention}`, `{count}`, `{server}`, `{rules}`
@@ -104,15 +104,21 @@ Jede `##`-Zeile wird eine Seite im Regelbeitrag. `###`-Zeilen werden fett mit Pu
 
 Die Regeln werden als ein Beitrag mit mehreren Embeds dargestellt. Bei sehr vielen Seiten wird automatisch auf mehrere Nachrichten verteilt.
 
+Aendert sich `messages/Regeln.md`, loescht der Bot vor dem Neu-Einstellen alle eigenen alten Nachrichten im Regel-Kanal und sendet die Seiten danach neu. Ist alles unveraendert, passiert nichts.
+
 ## Gemeindeamt
 
 Der Beitrag wird aus `messages/Gemeindeamt.md` gelesen. Der Bot legt ihn beim Start an oder aktualisiert ihn automatisch. Aenderungen an der Datei werden sofort uebernommen. `/gemeindeamt` erzwingt ein Update.
 
-- `Rollen`: Menue mit den konfigurierten Rollen. Erneutes Auswaehlen entzieht die Rolle.
-- `Ticket`: Formular mit Anliegen. Es entsteht ein privater Thread. Das Team wird benachrichtigt.
-- `Schliessen` im Ticket: Protokoll geht ins Mod-Log, Thread wird archiviert.
+Vor jedem Update loescht der Bot alle eigenen alten Nachrichten im Gemeindeamt-Kanal und stellt den Beitrag danach neu ein. Nachrichten anderer Mitglieder bleiben unberuehrt.
 
-Team-Mitglieder sehen private Tickets, wenn sie `Threads verwalten` haben oder ueber ihre Team-Rolle im Thread sind. Der Bot fuegt Mitglieder der Team-Rollen beim Oeffnen hinzu.
+- `Rollen`: Menue mit den konfigurierten Rollen. Erneutes Auswaehlen entzieht die Rolle.
+- `Ticket`: Formular mit Anliegen. Es entsteht ein eigener privater Kanal unter `channels.ticketCategory`. Das Team wird benachrichtigt.
+- `Schliessen` im Ticket: Das Protokoll geht ins Mod-Log, danach wird der Ticket-Kanal geloescht. Klappt das Loeschen nicht, wird der Kanal in `closed-...` umbenannt und der Nutzer ausgeschlossen.
+
+Der Nutzer sieht nur sein eigenes Ticket. Mitglieder der Rollen aus `roles.staffIds` / `roles.staffNames` sehen alle Tickets ueber Rollen-Berechtigungen.
+
+Fuer Tickets braucht der Bot `Kanaele verwalten` und `Rollen verwalten` (oder Administrator).
 
 ## Kanal leeren
 

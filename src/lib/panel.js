@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -10,6 +11,7 @@ import {
 import { channelId, messagesDir, rootDir } from '../config.js';
 import * as store from './store.js';
 import { truncate } from './text.js';
+import { deleteBotMessages } from './cleanup.js';
 
 // check:allow-emoji
 // Voruebergehend Unicode-Emojis. Spaeter koennen hier Server-Emojis stehen.
@@ -33,7 +35,7 @@ const DEFAULT_TEXT = [
   'Wähle deine Rollen selbst aus. Erneutes Anklicken entfernt sie wieder.',
   '',
   `${EMOJI.ticket} **Ticket**`,
-  'Schildere dein Anliegen. Es entsteht ein privater Thread mit dem Team.',
+  'Schildere dein Anliegen. Es entsteht ein eigener privater Kanal mit dem Team.',
   '',
   `${EMOJI.regeln} **Regeln**`,
   'Bitte lies sie dir vor deinem ersten Beitrag durch.',
@@ -107,6 +109,29 @@ export function panelPayload(guild) {
   };
 }
 
+function panelSignature(guild) {
+  let banner = 'none';
+  try {
+    const stat = fs.statSync(BANNER_PATH);
+    banner = `${stat.size}:${stat.mtimeMs}`;
+  } catch {
+    // Kein Banner: Signatur bleibt konstant.
+  }
+
+  return crypto
+    .createHash('sha256')
+    .update(
+      JSON.stringify({
+        text: panelText(),
+        banner,
+        emoji: EMOJI,
+        rules: channelId('rules') ?? null,
+        guildId: guild?.id ?? null,
+      }),
+    )
+    .digest('hex');
+}
+
 export async function syncPanel(client) {
   const id = channelId('gemeindeamt');
   if (!id) throw new Error('Gemeindeamt-Kanal fehlt.');
@@ -117,23 +142,34 @@ export async function syncPanel(client) {
   }
 
   const guild = channel.guild;
-  const payload = panelPayload(guild);
-
+  const signature = panelSignature(guild);
   const existingId = store.get('panelMessageId', null);
-  if (existingId) {
-    const message = await channel.messages.fetch(existingId).catch(() => null);
-    if (message) {
-      // Alte Banner-Anhaenge entfernen, sonst sammeln sie sich bei jedem Update.
-      await message.edit({ ...payload, attachments: [] });
-      return { created: false, edited: true };
+
+  if (existingId && store.get('panelSignature', null) === signature) {
+    const existing = await channel.messages.fetch(existingId).catch(() => null);
+    if (existing) {
+      const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+      const botMessages = recent
+        ? [...recent.values()].filter((message) => message.author.id === client.user.id).length
+        : 0;
+
+      if (botMessages === 1) {
+        return { created: false, edited: false, removed: 0, changed: false };
+      }
     }
   }
 
+  const payload = panelPayload(guild);
+
+  // Vor dem Update alle alten Bot-Nachrichten im Kanal entfernen.
+  const removed = await deleteBotMessages(channel, client.user.id);
+
   const message = await channel.send(payload);
   store.set('panelMessageId', message.id);
+  store.set('panelSignature', signature);
   await message.pin().catch(() => {});
 
-  return { created: true, edited: false };
+  return { created: removed === 0, edited: removed > 0, removed, changed: true };
 }
 
 export function watchPanel(client) {

@@ -18,7 +18,9 @@ export default {
     }
 
     await interaction.editReply({
-      content: `Neu: ${result.created}. Geändert: ${result.updated}. Entfernt: ${result.removed}.`,
+      content: result.changed
+        ? `Regeln aktualisiert. Neu: ${result.created}. Entfernt: ${result.removed}. Seiten: ${result.pages}.`
+        : 'Regeln unverändert.',
     });
   },
 };

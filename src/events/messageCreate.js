@@ -12,6 +12,9 @@ function isExempt(message) {
   if (exemptChannels.has(message.channelId)) return true;
   if (message.channel?.isThread() && exemptChannels.has(message.channel.parentId)) return true;
 
+  const ticketCategory = channelId('ticketCategory');
+  if (ticketCategory && message.channel?.parentId === ticketCategory) return true;
+
   const member = message.member;
   if (!member) return false;
   if (isStaff(member)) return true;
