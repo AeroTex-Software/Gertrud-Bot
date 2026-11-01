@@ -4,6 +4,13 @@ import * as store from '../lib/store.js';
 export default async function interactionCreate(interaction) {
   try {
     if (interaction.isButton()) {
+      if (interaction.customId === 'mod:appeal') {
+        await interaction.reply({ 
+          content: 'Um einen Einspruch einzulegen, nutze bitte den Befehl `/einspruch`. Dort kannst du angeben, um welche Maßnahme es geht und deine Begründung schreiben.', 
+          ephemeral: true 
+        });
+        return;
+      }
       await handleCaptchaInteraction(interaction);
     }
 
