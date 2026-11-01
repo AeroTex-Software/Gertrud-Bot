@@ -4,6 +4,7 @@ import { filterInfo } from '../lib/filter.js';
 import { syncPanel, watchPanel } from '../lib/panel.js';
 import { startPresence } from '../lib/presence.js';
 import { syncRules, watchRules } from '../lib/rules.js';
+import { processVulnerabilities } from '../lib/vuln.js';
 
 let started = false;
 
@@ -50,6 +51,11 @@ export default async function ready(client) {
   setInterval(() => {
     syncRules(client).catch((error) => console.error('Regeln:', error.message));
   }, minutes * 60_000);
+
+  // Sicherheitslücken alle 6 Stunden prüfen
+  setInterval(() => {
+    processVulnerabilities(client).catch((error) => console.error('Vulnerabilities:', error.message));
+  }, 6 * 60 * 60 * 1000);
 
   const info = filterInfo();
   console.log(`Filter: ${info.de} de, ${info.en} en, ${info.severe} streng.`);
