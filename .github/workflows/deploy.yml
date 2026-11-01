@@ -90,9 +90,15 @@ jobs:
             -d '{"root":"/","files":["update.zip"]}' >/dev/null || true
 
           echo "update.zip hochladen ..."
-          curl -sS -f -X POST "${BASE}/files/upload?directory=%2F" \
-            -H "${AUTH}" -H "Accept: application/json" \
-            -F "files=@update.zip"
+          UPLOAD_URL=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
+            "${BASE}/files/upload?directory=%2F" | jq -r '.attributes.url')
+
+          if [ -z "${UPLOAD_URL}" ] || [ "${UPLOAD_URL}" = "null" ]; then
+            echo "::error::Keine Upload-URL vom Panel erhalten."
+            exit 1
+          fi
+
+          curl -sS -f -X POST "${UPLOAD_URL}" -F "files=@update.zip"
 
           echo "update.zip entpacken ..."
           curl -sS -f -X POST "${BASE}/files/decompress" -H "${AUTH}" "${JSON[@]}" \
