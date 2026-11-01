@@ -28,16 +28,16 @@ const BANNER_PATH = path.join(rootDir, 'Media', BANNER_NAME);
 const PANEL_FILE = path.join(messagesDir, 'Gemeindeamt.md');
 
 const DEFAULT_TEXT = [
-  ` <1566507029835817111> Willkommen im Gemeindeamt`,
+  ` < :verifizierung: > Willkommen im Gemeindeamt`,
   'Hier bekommst du deine Rollen und erreichst das Team direkt.',
   '',
-  `<1566507026828230818> **Rollen**`,
+  `< :rolle: > **Rollen**`,
   'Wähle deine Rollen selbst aus. Erneutes Anklicken entfernt sie wieder.',
   '',
-  `<1566507028388520131> **Ticket**`,
+  `< :ticket: > **Ticket**`,
   'Schildere dein Anliegen. Es entsteht ein eigener privater Kanal mit dem Team.',
   '',
-  `<1566507025435861074> **Regeln**`,
+  `< :regeln: > **Regeln**`,
   'Bitte lies sie dir vor deinem ersten Beitrag durch.',
 ].join('\n');
 
