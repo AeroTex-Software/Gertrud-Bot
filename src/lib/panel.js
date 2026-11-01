@@ -16,10 +16,10 @@ import { deleteBotMessages } from './cleanup.js';
 // check:allow-emoji
 // Voruebergehend Unicode-Emojis. Spaeter koennen hier Server-Emojis stehen.
 const EMOJI = {
-  gemeindeamt: '🏛️',
-  rollen: '🎭',
-  ticket: '🎫',
-  regeln: '📜',
+  gemeindeamt: '1566507029835817111',
+  rollen: '1566507026828230818',
+  ticket: '1566507028388520131',
+  regeln: '1566507025435861074',
 };
 
 const COLOR = 0x1e3a8a;
