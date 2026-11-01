@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
 import { formatMinutes, truncate } from './text.js';
+import { saveModAction, saveUser } from './supabase.js';
 
 const DAY = 86_400_000;
 const MAX_TIMEOUT_MINUTES = 40_320;
@@ -67,7 +68,7 @@ function createAppealButton() {
   );
 }
 
-async function sendVerwahrung(user, { severe, minutes, channelName }) {
+async function sendVerwahrung(user, { severe, minutes, channelName, guildId }) {
   const embed = new EmbedBuilder()
     .setColor(severe ? 0x9a3412 : 0x334155)
     .setTitle('⚠️ Verwahrung')
@@ -91,6 +92,11 @@ async function sendVerwahrung(user, { severe, minutes, channelName }) {
     })
     .then(() => true)
     .catch(() => false);
+
+  if (delivered && guildId) {
+    await saveUser(user.id, user.username);
+    await saveModAction(user.id, guildId, severe ? 'severe' : 'automod', severe ? 'Grobe Sprache' : 'Sprache', minutes > 0 ? formatMinutes(minutes) : null, { channel: channelName });
+  }
 
   return delivered;
 }
@@ -128,6 +134,7 @@ export async function handleAutomod(message, result, member) {
     severe,
     minutes: timedOut ? minutes : 0,
     channelName: message.channel?.name ?? 'Kanal',
+    guildId: message.guild?.id,
   });
 
   const extra = [
@@ -181,6 +188,11 @@ export async function warnMember({ member, moderator, reason }) {
     .then(() => true)
     .catch(() => false);
 
+  if (delivered) {
+    await saveUser(member.user.id, member.user.username);
+    await saveModAction(member.id, member.guild.id, 'warn', reason);
+  }
+
   await logMod(member.client, {
     kind: 'warn',
     action: 'Verwarnung',
@@ -218,6 +230,11 @@ export async function timeoutMember({ member, moderator, minutes, reason }) {
     })
     .then(() => true)
     .catch(() => false);
+
+  if (delivered) {
+    await saveUser(member.user.id, member.user.username);
+    await saveModAction(member.id, member.guild.id, 'timeout', reason, formatMinutes(minutes));
+  }
 
   await logMod(member.client, {
     kind: 'timeout',
