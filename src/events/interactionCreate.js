@@ -1,4 +1,5 @@
 import { handleCaptchaInteraction } from '../lib/captcha.js';
+import * as store from '../lib/store.js';
 
 export default async function interactionCreate(interaction) {
   try {
