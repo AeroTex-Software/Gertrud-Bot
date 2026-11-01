@@ -249,7 +249,9 @@ export async function syncRules(client) {
   if (unchanged) {
     const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
     const botMessages = recent
-      ? [...recent.values()].filter((message) => message.author.id === client.user.id).length
+      ? [...recent.values()].filter(
+          (message) => message.author.id === client.user.id && !message.system,
+        ).length
       : 0;
 
     if (botMessages !== groups.length) unchanged = false;
