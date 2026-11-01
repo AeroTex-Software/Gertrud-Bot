@@ -14,7 +14,8 @@ export default {
       option.setName('nachricht')
         .setDescription('Deine Begründung')
         .setRequired(true)
-    ),
+    )
+    .setDMPermission(true),
 
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });

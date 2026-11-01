@@ -67,7 +67,7 @@ async function sendVerwahrung(user, { severe, minutes, channelName }) {
       { name: 'Grund', value: severe ? 'Grobe Sprache' : 'Sprache', inline: true },
       { name: 'Regel', value: '1', inline: true },
     )
-    .setFooter({ text: 'Aerotex' });
+    .setFooter({ text: 'Aerotex\n\nmit /einspruch sagen kann dass die aktion unverhältnismäßig' });
 
   if (minutes > 0) {
     embed.addFields({ name: 'Auszeit', value: formatMinutes(minutes), inline: true });
@@ -159,7 +159,7 @@ export async function warnMember({ member, moderator, reason }) {
           .setColor(0xca8a04)
           .setTitle('Verwarnung')
           .setDescription(truncate(reason, 2000))
-          .setFooter({ text: 'Aerotex' }),
+          .setFooter({ text: 'Aerotex\n\nmit /einspruch sagen kann dass die aktion unverhältnismäßig' }),
       ],
       allowedMentions: { parse: [] },
     })
@@ -196,7 +196,7 @@ export async function timeoutMember({ member, moderator, minutes, reason }) {
           .setTitle('Auszeit')
           .setDescription(truncate(reason, 2000))
           .addFields({ name: 'Dauer', value: formatMinutes(minutes), inline: true })
-          .setFooter({ text: 'Aerotex' }),
+          .setFooter({ text: 'Aerotex\n\nmit /einspruch sagen kann dass die aktion unverhältnismäßig' }),
       ],
       allowedMentions: { parse: [] },
     })
