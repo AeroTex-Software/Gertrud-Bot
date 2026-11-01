@@ -51,14 +51,10 @@ export function addWarning(guildId, userId, moderatorId, reason) {
 }
 
 export function pickTimeout(strikes) {
-  const ladder = (config.automod?.severe?.ladder ?? [])
-    .filter((step) => Number.isFinite(step.count) && Number.isFinite(step.minutes))
-    .sort((a, b) => a.count - b.count);
-
-  const level =
-    ladder.filter((step) => strikes >= step.count).at(-1) ?? ladder[0] ?? { minutes: 30 };
-
-  return Math.min(Math.max(0, Math.round(level.minutes)), MAX_TIMEOUT_MINUTES);
+  if (strikes < 2) return 0; // 1. Mal: Nur Verwarnung (0 Min)
+  if (strikes === 2) return 20; // 2. Mal: 20 Min
+  if (strikes === 3) return 120; // 3. Mal: 2 Std (120 Min)
+  return 1440; // Ab 4. Mal: 24 Std (1440 Min)
 }
 
 async function sendVerwahrung(user, { severe, minutes, channelName }) {
