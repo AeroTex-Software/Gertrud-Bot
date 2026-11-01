@@ -152,7 +152,7 @@ Secrets im Repository:
 - `PTERO_SERVER_ID`: Server-Identifier aus der Panel-URL
 - `PTERO_API_KEY`: Client-API-Key mit Datei- und Power-Rechten
 
-Der Server braucht Node.js 20 oder neuer. Als Startbefehl `sh start.sh` verwenden; das Skript installiert die Abhaengigkeiten und startet `src/index.js`.
+Der Server braucht Node.js 18.17 oder neuer (laeuft auch auf Node.js 19). Als Startbefehl `sh start.sh` verwenden; das Skript installiert die Abhaengigkeiten und startet `src/index.js`.
 
 `data/store.json`, `.env` und `node_modules` werden nicht mit hochgeladen und bleiben erhalten. Aendern sich Abhaengigkeiten in `package.json`, einmal `npm install` im Panel-Terminal ausfuehren.
 
