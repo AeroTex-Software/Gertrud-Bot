@@ -7,10 +7,10 @@ import { dataDir } from '../config.js';
 const parser = new Parser();
 const STORE_FILE = path.join(dataDir, 'vulnerabilities.json');
 
-// Konfiguration der Feeds (Beispielhaft - kann in config.json verschoben werden)
+// Konfiguration der Feeds
 const FEEDS = [
-  { name: 'CVE Feed', url: 'https://cve.mitre.org/data/feeds/all.xml' }, 
-  // Hier weitere URLs hinzufügen
+  { name: 'Vuln.today (KEV)', url: 'https://vuln.today/feed.xml?kev=true' },
+  { name: 'BSI CERT-Bund', url: 'https://www.bsi.bund.de/DE/Service-Navi/Abonnements/RSS/rss_node.html' },
 ];
 const FORUM_CHANNEL_ID = '1566474033036402809';
 
