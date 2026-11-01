@@ -58,10 +58,10 @@ export default async function ready(client) {
     syncRules(client).catch((error) => console.error('Regeln:', error.message));
   }, minutes * 60_000);
 
-  // Sicherheitslücken alle 6 Stunden prüfen
+  // Sicherheitslücken alle 10 Minuten prüfen
   setInterval(() => {
     processVulnerabilities(client).catch((error) => console.error('Vulnerabilities:', error.message));
-  }, 6 * 60 * 60 * 1000);
+  }, 10 * 60 * 1000);
 
   const info = filterInfo();
   console.log(`Filter: ${info.de} de, ${info.en} en, ${info.severe} streng.`);
