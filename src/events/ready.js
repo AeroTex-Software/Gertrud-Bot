@@ -10,70 +10,81 @@ let started = false;
 
 export default async function ready(client) {
   console.log(`Online: ${client.user.tag}`);
-
+  
   startPresence(client);
-
+  
   if (started) return;
   started = true;
-
+  
   try {
+    console.log('[Ready] Registriere Befehle...');
     await registerCommands(client);
+    console.log('[Ready] Befehle registriert.');
   } catch (error) {
-    console.error('Befehle:', error.message);
-  }
-
-  try {
-    const result = await syncRules(client);
-    if (result.error) console.error('Regeln:', result.error);
-  } catch (error) {
-    console.error('Regeln:', error.message);
+    console.error('[Ready] Fehler beim Registrieren der Befehle:', error.message);
   }
   
   try {
+    console.log('[Ready] Synchronisiere Regeln...');
+    const result = await syncRules(client);
+    if (result.error) console.error('Regeln-Sync Fehler:', result.error);
+    console.log('[Ready] Regeln synchronisiert.');
+  } catch (error) {
+    console.error('[Ready] Fehler bei syncRules:', error.message);
+  }
+  
+  try {
+    console.log('[Ready] Synchronisiere Gemeindeamt...');
     await syncPanel(client);
+    console.log('[Ready] Gemeindeamt synchronisiert.');
   } catch (error) {
-    console.error('Gemeindeamt:', error.message);
+    console.error('[Ready] Fehler bei syncPanel:', error.message);
   }
-
+  
   try {
+    console.log('[Ready] Prüfe Sicherheitslücken...');
     await processVulnerabilities(client);
+    console.log('[Ready] Sicherheitslücken geprüft.');
   } catch (error) {
-    console.error('Sicherheitslücken, Initialisierung:', error.message);
+    console.error('[Ready] Fehler bei processVulnerabilities:', error.message);
   }
-
-  // Verifizierungsnachricht im Captcha-Kanal sicherstellen
+  
   try {
+    console.log('[Ready] Initialisiere Verifizierungsnachricht...');
     const captchaChannel = await client.channels.fetch('1566490391753265402').catch(() => null);
     if (captchaChannel) {
       const { sendCaptchaStart } = await import('../lib/captcha.js');
       await sendCaptchaStart(captchaChannel);
+      console.log('[Ready] Verifizierungsnachricht gesendet.');
     }
   } catch (error) {
-    console.error('Captcha-Startnachricht Fehler:', error.message);
+    // Wir loggen den Fehler, aber lassen den Bot weiterstarten
+    console.error('[Ready] Fehler bei Captcha-Startnachricht:', error.message);
   }
-
+  
   try {
+    console.log('[Ready] Starte Panel-Watcher...');
     watchPanel(client);
   } catch (error) {
-    console.error('Gemeindeamt, Watcher:', error.message);
+    console.error('[Ready] Fehler beim Starten des Panel-Watchers:', error.//message);
   }
-
+  
   try {
+    console.log('[Ready] Starte Regeln-Watcher...');
     watchRules(client);
   } catch (error) {
-    console.error('Regeln, Watcher:', error.message);
+    console.error('[Ready] Fehler beim Starten des Regeln-Watchers:', error.message);
   }
-
+  
   const minutes = Math.max(1, Number(config.rules?.refreshMinutes) || 15);
   setInterval(() => {
-    syncRules(client).catch((error) => console.error('Regeln:', error.message));
+    syncRules(client).catch((error) => console.error('Regeln-Intervall Fehler:', error.message));
   }, minutes * 60_000);
-
-  // Sicherheitslücken alle 10 Minuten prüfen
+  
   setInterval(() => {
-    processVulnerabilities(client).catch((error) => console.error('Vulnerabilities:', error.message));
+    processVulnerabilities(client).catch((error) => console.error('Vulnerabilities-Intervall Fehler:', error.message));
   }, 10 * 60 * 1000);
-
+  
   const info = filterInfo();
-  console.log(`Filter: ${info.de} de, ${info.en} en, ${info.severe} streng.`);
+  console.log(`Filter: ${info.de} ${info.en} ${info.severe} streng.`);
 }
