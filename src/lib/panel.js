@@ -16,10 +16,10 @@ import { deleteBotMessages } from './cleanup.js';
 // check:allow-emoji
 // Voruebergehend Unicode-Emojis. Spaeter koennen hier Server-Emojis stehen.
 const EMOJI = {
-  gemeindeamt: '🏛️',
-  rollen: '🎭',
-  ticket: '🎫',
-  regeln: '📜',
+  gemeindeamt: ':verifizierung:',
+  rollen: ':rolle:',
+  ticket: ':ticket:',
+  regeln: ':regeln:',
 };
 
 const COLOR = 0x1e3a8a;
@@ -73,8 +73,7 @@ export function panelPayload(guild) {
   embeds.push(
     new EmbedBuilder()
       .setColor(COLOR)
-      .setDescription(panelText())
-      .setFooter({ text: 'Aerotex · Gemeindeamt' }),
+      .setDescription(panelText()),
   );
 
   const row = new ActionRowBuilder().addComponents(
