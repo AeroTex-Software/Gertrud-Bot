@@ -47,11 +47,11 @@ function smartTruncate(text, max) {
 
 function getSeverityInfo(text) {
   const lower = text.toLowerCase();
-  if (lower.includes('critical')) return { label: 'Critical', color: 0x8b0000, tag: 'Critical' };
-  if (lower.includes('high')) return { label: 'High', color: 0xff0000, tag: 'High' };
-  if (lower.includes('medium')) return { label: 'Medium', color: 0xffa500, tag: 'Medium' };
-  if (lower.includes('low')) return { label: 'Low', color: 0xffff00, tag: 'Low' };
-  return { label: 'Unknown', color: 0x808080, tag: 'Unknown' };
+  if (lower.includes('critical')) return { label: 'Critical', color: 0x8b0000, tag: 'Critical', emoji: '🔴' };
+  if (lower.includes('high')) return { label: 'High', color: 0xff0000, tag: 'High', emoji: '🟠' };
+  if (lower.includes('medium')) return { label: 'Medium', color: 0xffa500, tag: 'Medium', emoji: '🟡' };
+  if (lower.includes('low')) return { label: 'Low', color: 0xffff00, tag: 'Low', emoji: '🟢' };
+  return { label: 'Unknown', color: 0x808080, tag: 'Unknown', emoji: '⚪' };
 }
 
 async function processVulnerabilities(client) {
@@ -94,7 +94,7 @@ async function processVulnerabilities(client) {
       const cveMatch = item.title.match(/CVE-\d{4}-\d+/i);
       const cveId = cveMatch ? cveMatch[0].toUpperCase() : 'N/A';
       
-      const postTitle = smartTruncate(`[${severity.label}] ${cveId !== 'N/A' ? cveId + ' – ' : ''}${item.title}`, 100);
+      const postTitle = smartTruncate(`${severity.emoji} [${severity.label}] ${cveId !== 'N/A' ? cveId + ' – ' : ''}${item.title}`, 100);
       
       const embed = new EmbedBuilder()
         .setTitle(smartTruncate(item.title, 256))
