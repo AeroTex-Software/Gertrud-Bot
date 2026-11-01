@@ -152,6 +152,8 @@ Secrets im Repository:
 - `PTERO_SERVER_ID`: Server-Identifier aus der Panel-URL
 - `PTERO_API_KEY`: Client-API-Key mit Datei- und Power-Rechten
 
+Der Server braucht Node.js 20 oder neuer. Als Startbefehl `sh start.sh` verwenden; das Skript installiert die Abhaengigkeiten und startet `src/index.js`.
+
 `data/store.json`, `.env` und `node_modules` werden nicht mit hochgeladen und bleiben erhalten. Aendern sich Abhaengigkeiten in `package.json`, einmal `npm install` im Panel-Terminal ausfuehren.
 
 Vor dem Deploy prueft der Workflow das Docker-Image (Node.js 20+) und die `package.json` auf dem Server. Laeuft dort ein anderes Projekt, bricht er ab. Mit der Repository-Variable `PTERO_ALLOW_REPLACE=true` laesst sich das bewusst ueberschreiben.
