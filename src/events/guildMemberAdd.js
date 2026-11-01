@@ -12,6 +12,10 @@ function parseColor(value, fallback) {
 
 export default async function guildMemberAdd(member) {
   try {
+    // 1. Automatische Vergabe der Unverifiziert-Rolle
+    const UNVERIFIED_ROLE = '1566489787953586328';
+    await member.roles.add(UNVERIFIED_ROLE).catch(() => {});
+
     if (config.welcome?.enabled === false) return;
 
     const id = channelId('welcome');

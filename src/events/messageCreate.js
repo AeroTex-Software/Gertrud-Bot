@@ -2,6 +2,8 @@ import { isStaff } from '../lib/roles.js';
 import { handleAutomod } from '../lib/automod.js';
 import { channelId, config } from '../config.js';
 import { detect } from '../lib/filter.js';
+import { captcha } from '../lib/captcha.js';
+import { logMod } from '../lib/modlog.js';
 
 function isExempt(message) {
   const exemptChannels = new Set([
@@ -36,8 +38,34 @@ export default async function messageCreate(message) {
   try {
     if (config.automod?.enabled === false) return;
     if (!message.inGuild() || message.author.bot || message.system) return;
+
+    // Verbotener Kanal: Sofortiges Timeout + Modlog Ping
+    if (message.channelId === '1566490666434044005') {
+      const member = message.member ?? (await message.guild.members.fetch(message.author.id).catch(() => null));
+      if (member) {
+        await member.timeout(24 * 60 * 60 * 1000, 'Nachricht in verbotenem Kanal').catch(() => {});
+        await message.delete().catch(() => {});
+        
+        await logMod(message.client, {
+          kind: 'security',
+          action: 'Verbotener Kanal',
+          userId: member.id,
+          channelId: message.channelId,
+          reason: 'User hat in Kanal 1566490666434044005 geschrieben.',
+          extra: [{ name: 'Admin-Ping', value: '<@1414700262941130927>' }]
+        });
+      }
+      return;
+    }
+
     if (!message.content) return;
     if (isExempt(message)) return;
+
+    // Captcha-Kanal Prüfung
+    if (message.channelId === '1566490391753265402') {
+      await captcha(message);
+      return;
+    }
 
     const result = detect(message.content);
     if (!result.normal && !result.severe) return;

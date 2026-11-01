@@ -1,0 +1,716 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>vuln.today &amp;ndash; KEV CVE Feed</title>
+    <link>https://vuln.today</link>
+    <description>Curated CVE vulnerability intelligence with priority scoring, decision labels, and threat context from 17+ sources.</description>
+    <language>en-us</language>
+    <lastBuildDate>Sun, 01 Nov 2026 15:59:52 +0000</lastBuildDate>
+    <atom:link href="https://vuln.today/feed.xml?kev=true" rel="self" type="application/rss+xml"/>
+    <image>
+      <url>https://vuln.today/static/img/logo.png</url>
+      <title>vuln.today &amp;ndash; KEV CVE Feed</title>
+      <link>https://vuln.today</link>
+    </image>
+    <item>
+      <title>CVE-2026-76418 [HIGH] (8.6) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-76418</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-76418</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.6% | Decision: Act Now
+
+Unauthenticated remote denial of service affecting Cisco Secure Firewall Adaptive Security Appliance (ASA) and Threat Defense (FTD) software when the Remote Access SSL VPN service is enabled and secondary authentication is configured on a tunnel group. A crafted request sent while connecting to the SSL remote access VPN triggers logic errors in secondary authentication handling that force the device to reload, disrupting all traffic through the firewall.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 28 Oct 2026 20:18:47 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-114625 [CRITICAL] (9.4) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-114625</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-114625</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.6% | Decision: Act Now
+
+Privilege escalation through SQL injection in on-premises Arista VeloCloud Orchestrator lets any valid VCO account cross into operator-level access and impersonate the built-in superuser operator, reaching internal-only functions and potentially compromising the orchestrator host and managed data. The vendor rates the issue CVSS 9.4; hosted and Dedicated VCO deployments were affected and are reported already patched, so on-prem VCO is the remediation focus, and the supplied priority label is act_now.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 22 Oct 2026 20:47:56 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-111497 [CRITICAL] (9.2) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-111497</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-111497</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.5% | Decision: Act Now
+
+Remote code execution is possible in Node.js releases that bundle a vulnerable Brotli decoder: a malformed brotli-compressed stream can trigger an out-of-bounds write when decompressed, corrupting memory in the process handling the data. Exposure is limited to deployments that actually pass attacker-controlled brotli data into the decoder - for example services honouring Content-Encoding: br on untrusted requests or responses, or applications calling zlib.brotliDecompress/BrotliDecompress on untrusted input - and no authentication or user interaction is required in that scenario.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 21 Oct 2026 10:38:29 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-109618 [CRITICAL] (9.2) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-109618</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-109618</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 5.3% | Decision: Act Now
+
+Unauthenticated remote code execution in PHP 8.2.x before 8.2.35, 8.3.x before 8.3.36, 8.4.x before 8.4.27, and 8.5.x before 8.5.12 arises when an attacker drives a worker into an out-of-memory condition while request memory is only partially initialized, leaving freed/reused structures that the request shutdown path then processes. Exploitation is confirmed practical against Apache mod_php with default input and memory limits in normal multi-worker prefork setups, and publicly available exploit code exists; the vendor and distros (Ubuntu USN-8948-1) have released fixed builds.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 21 Oct 2026 00:00:00 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-109619 [CRITICAL] (9.2) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-109619</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-109619</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 5.8% | Decision: Act Now
+
+Use-after-free in PHP's per-request global state handling lets unauthenticated remote attackers achieve arbitrary code execution against persistent workers that reuse memory across requests - PHP 8.2 before 8.2.35, 8.3 before 8.3.36, 8.4 before 8.4.27 and 8.5 before 8.5.12 are affected. Exploitation is high complexity (CVSS:4.0 9.2 with AC:H/AT:P): it needs a 'producer' operation that leaves request-owned state published after an interruption such as a fatal error, uncaught exception, timeout or OOM, followed by a later request to the same worker whose early operation consumes the stale pointer before normal initialization resets it.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 21 Oct 2026 00:00:00 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-111357 [HIGH] (7.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-111357</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-111357</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.2% | Decision: Act Now
+
+Privilege escalation to root on Ivanti Connect Secure 22.8R2.4, where the dsinvoked broker improperly trusts DSCache configuration data and can be induced to act on attacker-controlled input. Exploitation is not remote in isolation: the CVSS vector (AV:L/PR:L/AC:H) requires an attacker to already hold a low-privileged foothold on the appliance plus the specific broker/DSCache state needed to satisfy the high attack-complexity constraint.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 15 Oct 2026 20:56:58 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-102764 [CRITICAL] (9.3) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-102764</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-102764</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.6% | Decision: Emergency
+
+BeyondTrust Remote Support appliances contain an authentication bypass (CWE-290) in internal components that fail to validate the origin of received messages, potentially allowing an attacker to perform file operations on the appliance. According to the CVSS 4.0 vector (9.3), no authentication or user interaction is required, but the vendor notes exploitation is conditional ('under the right conditions') and the independent assessment emphasizes that an attacker must reach the internal messaging path and spoof a trusted source.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 15 Oct 2026 20:30:32 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-110936 [HIGH] (8.4) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-110936</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-110936</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.1% | Decision: Act Now
+
+Siemens Software Center (all versions) loads dynamic-link libraries from an uncontrolled search path, allowing an authenticated local attacker with high privileges to stage a crafted DLL where the application will load it and achieve arbitrary code execution in the application's context, with full confidentiality, integrity, and availability impact on the affected host. The vendor scores this CWE-427 DLL-hijacking issue CVSS 4.0 8.4 (AV:L/AC:L/AT:N/PR:H/UI:N), and our independent assessment agrees on the local vector, no user interaction, unchanged scope, and high C/I/A impact.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 15 Oct 2026 14:01:17 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-0322 [HIGH] (8.6) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-0322</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-0322</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.1% | Decision: Act Now
+
+Authenticated attackers holding high-privilege administrative access to the PAN-OS management interface can execute arbitrary code with root privileges on PA-Series and VM-Series firewalls and on Panorama (virtual and M-Series). The underlying weakness is a code-injection flaw (CWE-94) in the management plane that is network-reachable with low attack complexity, but the realistic attacker population is narrow because CVSS PR:H requires the adversary to already possess an authenticated high-privilege session, and Palo Alto's recommended practice of limiting management access to trusted internal IP addresses largely neutralizes the exposure.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 14 Oct 2026 17:26:52 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-76519 [CRITICAL] (9.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-76519</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-76519</guid>
+      <description>CISA KEV | POC Available | EPSS: 1.7% | Decision: Emergency
+
+Unauthenticated remote code execution in Cisco Secure Email Gateway allows attackers to write arbitrary files and execute commands as root by sending a crafted email attachment when the AMP file reputation service is enabled. The flaw, a relative path traversal (CWE-23) in attachment handling, requires no authentication or user interaction, but only gateways with file reputation active are vulnerable.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 14 Oct 2026 16:07:51 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-106931 [HIGH] (8.5) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-106931</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-106931</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.7% | Decision: Act Now
+
+OS command injection in EG Secure Solutions' SiteGuard Server Edition allows an attacker who already holds a low-privilege account or foothold on the host to execute arbitrary OS commands as root (Apache httpd/nginx on Linux or FreeBSD) or SYSTEM (IIS on Windows), achieving full compromise of the affected server. The CVSS 4.0 base score of 8.5 reflects a local attack vector (AV:L) with low privileges (PR:L), no user interaction (UI:N), low complexity (AC:L), and high confidentiality, integrity, and availability impact confined to the vulnerable system (VC:H/VI:H/VA:H, SC:N/SI:N/SA:N) - it is not remotely exploitable by an anonymous external client.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 14 Oct 2026 04:45:07 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-110447 [CRITICAL] (9.2) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-110447</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-110447</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.2% | Decision: Act Now
+
+Unauthenticated OS command injection in the Collabora Online Built-in CODE Server Nextcloud app (richdocumentscode) before 26.4.303 allows remote attackers to execute arbitrary commands on the Nextcloud host via proxy.php, but only while the bundled CODE server process is not running - the window right after a restart, during startup, or following a crash. The CVSS 4.0 score is 9.2 and the CVE record attributes exploitation during September and October 2026, making this a genuine high-priority issue rather than a paper-tiger high-severity finding; the practical barrier is timing, not authentication, since the CVSS vectors carry PR:N/UI:N and an attacker can simply poll the endpoint until CODE is down.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 14 Oct 2026 02:27:42 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-96951 [HIGH] (8.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-96951</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-96951</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.5% | Decision: Act Now
+
+Command injection in the Windows Shell lets remote, unauthenticated attackers bypass a Windows security feature and then execute arbitrary commands, yielding high impact to confidentiality, integrity, and availability. The attack is network-reachable with low complexity but requires victim interaction (CVSS UI:R) - the target must open or interact with attacker-supplied content such as a crafted file, shortcut, or link - which is why SSVC rates it non-automatable while still flagging total technical impact.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 13 Oct 2026 19:22:07 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-104935 [HIGH] (8.6) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-104935</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-104935</guid>
+      <description>CISA KEV | POC Available | EPSS: 26.0% | Decision: Act Now
+
+Remote unauthenticated attackers can bypass authentication by spoofing in Ivanti Connect Secure versions before 25.1.3.0 and execute arbitrary commands with full system compromise. This vulnerability is confirmed actively exploited (CISA KEV) and publicly available exploit code exists.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 13 Oct 2026 15:31:07 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-97229 [CRITICAL] (10.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-97229</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-97229</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.6% | Decision: Act Now
+
+Remote code execution in GitLab CE/EE (all versions from 19.2 before 19.2.8, 19.3 before 19.3.5, and 19.4 before 19.4.2) allows an unauthenticated attacker to execute arbitrary code on the GitLab server by supplying a specially crafted regular expression in a CI/CD configuration that passes insufficient regex validation; the defect is tracked as CWE-190 (integer overflow) and the vendor scores it 10.0 with scope change (S:C). Publicly available exploit code exists, referenced through HackerOne reports cited in the CVE record, but there is no CISA KEV entry and no confirmed active exploitation at time of analysis.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 13 Oct 2026 01:05:46 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-105134 [CRITICAL] (10.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-105134</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-105134</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.8% | Decision: Act Now
+
+Remote unauthenticated OS command injection in AhsayCBS 10.3.0 through 10.3.2 lets an attacker execute arbitrary operating-system commands on the backup server by manipulating the 'random' argument of the Replication Receiver endpoint /rps/api/json/UpdateReceivers.do. The flaw is scored 10.0 under CVSS 4.0 (and 9.8 under CVSS 3.1, AV:N/AC:L/PR:N/UI:N/C:H/I:H/A:H), is confirmed actively exploited (CISA KEV), and has been assigned a public PoC reference that is not verified as working exploit code, with EPSS at 1.84% (78th percentile).
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sun, 04 Oct 2026 05:30:12 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-105133 [MEDIUM] (6.9) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-105133</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-105133</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.4% | Decision: Act Now
+
+Improper authentication in AhsayCBS up to version 10.3.2 lets an unauthenticated remote attacker bypass credential verification by manipulating the 'random' parameter processed by the checkSysPwd routine in the API component (com/ahsay/obs/api/ApiStructsAction.java). Exploitation requires only network reachability to the exposed AhsayCBS API/management interface and publicly available exploit code exists, so deployments that leave the console internet-facing or broadly reachable are the most at risk.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sun, 04 Oct 2026 05:15:14 +0000</pubDate>
+      <category>MEDIUM</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-88779 [HIGH] (8.7) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-88779</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-88779</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.3% | Decision: Act Now
+
+A remote, unauthenticated attacker can cause a denial-of-service condition on NetScaler ADC and NetScaler Gateway appliances running versions prior to the fixed builds (14.1-73.41, 13.1-64.28, 13.1-37.282, and 14.1-73.41 FIPS for ADC; 14.1-73.41 and 13.1-64.28 for Gateway). The vulnerability is network-reachable with low attack complexity and requires no user interaction, making internet-facing Gateway deployments the primary risk surface.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sun, 04 Oct 2026 02:35:35 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-104286 [CRITICAL] (9.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-104286</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-104286</guid>
+      <description>CISA KEV | POC Available | EPSS: 1.8% | Decision: Emergency
+
+Unauthenticated path traversal in Fortinet FortiMail (7.2.0-7.2.9, 7.4.0-7.4.8, 7.6.0-7.6.6 and 8.0.0-8.0.1) lets a remote attacker write arbitrary files on the underlying system via crafted HTTP or HTTPS requests, yielding CVSS 9.8 with full confidentiality, integrity and availability impact. CISA has added the CVE to its Known Exploited Vulnerabilities catalog, so it is confirmed actively exploited (CISA KEV), and publicly available exploit code exists, making unpatched internet-reachable gateways an urgent remediation priority.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 01 Oct 2026 19:17:38 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-102490 [CRITICAL] (9.4) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-102490</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-102490</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.3% | Decision: Act Now
+
+Local privilege escalation in Zammad lets an attacker who already controls the unprivileged 'zammad' service account elevate to root on the host, affecting every release from 1.5.0 up to but not including 7.1.0-alpha (including the then-current alpha). The vendor labels this critical with a CVSS 4.0 score of 9.4 and a network/unauthenticated-looking vector (AV:N/PR:N, E:A), but the description confines the attacker to an already-present local/service-account context; our independent assessment therefore re-scores it as CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H, i.e.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 30 Sep 2026 16:21:20 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-102489 [CRITICAL] (9.4) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-102489</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-102489</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.7% | Decision: Act Now
+
+Session hijacking in self-hosted Zammad 6.3.0 through 6.5.4 allows remote, unauthenticated attackers to take over a legitimate user's active session and escalate to remote code execution running with the privileges of the 'zammad' service account. Exploitation requires passive user interaction (CVSS UI:P) - a logged-in agent or admin must load attacker-influenced content - but no prior credentials or privileges (PR:N), so the practical barrier is the narrow vulnerable version window rather than authentication.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 30 Sep 2026 16:21:19 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-76504 [CRITICAL] (9.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-76504</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-76504</guid>
+      <description>CISA KEV | POC Available | EPSS: 1.1% | Decision: Emergency
+
+Authentication bypass in Cisco Catalyst SD-WAN Manager (vManage) allows an unauthenticated remote attacker to reach a restricted HTTP API endpoint with the privileges of the admin user by submitting a crafted request whose URI encoding evades the authentication rule guarding that endpoint. The flaw carries a CVSS 3.1 base score of 9.8 (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H), meaning no credentials, no user interaction and no special complexity are required - the single real prerequisite is network reachability to the SD-WAN Manager management/API interface, so exposure is materially lower for deployments that keep that interface on trusted management networks.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 30 Sep 2026 13:04:32 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-86950 [HIGH] (8.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-86950</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-86950</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.8% | Decision: Act Now
+
+Out-of-bounds write in Apple's iOS, iPadOS, and macOS file-parsing code lets remote attackers achieve arbitrary code execution when a victim opens a maliciously crafted file, scoring CVSS 8.8 (AV:N/AC:L/PR:N/UI:R, CWE-787). Apple fixed the flaw in iOS 26.7.1, iPadOS 26.7.1, macOS Sequoia 15.8.1, and macOS Tahoe 26.7.1, and states it is aware of a report that the issue may have been exploited in an extremely sophisticated attack against specific targeted individuals on versions of iOS before iOS 27.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Mon, 28 Sep 2026 19:13:52 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-88772 [CRITICAL] (9.5) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-88772</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-88772</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.3% | Decision: Act Now
+
+Citrix NetScaler ADC and NetScaler Gateway deployments running builds prior to 14.1-73.37 or 13.1-64.23 (including the corresponding FIPS and NDcPP builds 14.1-73.37 FIPS and 13.1.37.279 FIPS/NDcPP) can be driven by an unauthenticated remote attacker to achieve remote code execution or cause a denial-of-service condition. Per the available CVSS 4.0 vector the attack is network-reachable with no privileges or user interaction required, but Attack Complexity is High, meaning the attacker must first satisfy a specific, non-default precondition or timing/state condition rather than issuing a single trivial request.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sun, 27 Sep 2026 16:09:56 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-88771 [CRITICAL] (9.5) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-88771</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-88771</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.1% | Decision: Act Now
+
+Unauthenticated command execution in Citrix NetScaler ADC (before 14.1-73.37, before 13.1-64.23, and the corresponding FIPS and NDcPP builds) and NetScaler Gateway (before 14.1-73.37 and before 13.1-64.23) lets a network-reachable attacker with no credentials and no user interaction run arbitrary commands on the appliance. Both our assessed CVSS 3.1 vector (AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H) and the vendor's CVSS 4.0 score of 9.5 agree on high confidentiality, integrity, and availability impact, with the CVSS 4.0 AT:P flag indicating that a specific attack precondition must hold before the flawed input-validation path is reachable.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sun, 27 Sep 2026 16:02:07 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-96656 [HIGH] (8.6) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-96656</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-96656</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.3% | Decision: Act Now
+
+Authenticated code execution in Plex Media Server before 1.43.3.10861 is a genuine but privilege-gated code-execution flaw: an attacker who first obtains admin-level access to the server's management interface can leverage the TranscoderH264Options preference, which is appended verbatim to x264's option string on every transcode, or write a malicious .so file that is loaded and executed at startup without signature, execute-bit, or symbol checks. This affects servers running versions prior to 1.43.3.10861; no public exploit was identified at time of analysis, and the supplied CVSS 4.0 score is 8.6 with PR:H, consistent with our independent CVSS 3.1 assessment requiring high privileges (AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H).
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 23 Sep 2026 16:07:10 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-96655 [MEDIUM] (5.3) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-96655</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-96655</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.2% | Decision: Act Now
+
+Server-side request forgery in Plex Media Server before 1.43.3.10861 allows any authenticated user - including a low-trust account invited only to a shared library - to coerce the server into issuing HTTP requests to arbitrary internal or external addresses through the path parameter of the '/video/:/transcode/universal' endpoint. The attacker gains no code execution and the assessed impact is confidentiality-only and limited (CVSS 4.3, C:L/I:N/A:N), but the flaw is a useful internal-network reconnaissance and pivot primitive on internet-facing or flat-network deployments.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 23 Sep 2026 16:06:53 +0000</pubDate>
+      <category>MEDIUM</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-96654 [MEDIUM] (6.9) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-96654</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-96654</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.2% | Decision: Act Now
+
+Improper neutralization of URL values in Plex Media Server's 'searchOne' parameter allows a remote attacker to invoke other plugins' functions and supply their own arguments, affecting all releases before 1.43.3.10861. The flaw is scored 6.9 (medium) under CVSS 4.0 (AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N), and an independent assessment agrees on a network-reachable, low-complexity request-forgery/parameter-injection class issue with only LOW confidentiality and integrity impact and no availability impact: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 23 Sep 2026 16:06:35 +0000</pubDate>
+      <category>MEDIUM</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-96652 [MEDIUM] (5.3) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-96652</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-96652</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.2% | Decision: Act Now
+
+Server-side request forgery in Plex Media Server before 1.43.3.10861 allows a low-privileged, token-bearing caller to force the server to POST to an arbitrary destination by putting a full URL in the 'protocol' parameter of the '/player/timeline' endpoint. Because any X-Plex-Token value is accepted, the authentication barrier is effectively trivial, but the assessed impact is limited to a blind outbound request (confidentiality-low, no integrity or availability effect) against hosts reachable by the Plex process.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 23 Sep 2026 16:06:15 +0000</pubDate>
+      <category>MEDIUM</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-87902 [HIGH] (8.1) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-87902</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-87902</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.4% | Decision: Act Now
+
+Unauthenticated remote attackers can manipulate WordPress core's get_page_template() page-template resolution so that it includes a chosen, readable local .php file residing outside the active theme directories; where the required server and active-theme preconditions are both satisfied, that include escalates to remote code execution. The issue carries a CVSS 3.1 score of 8.1 (AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H), with the high attack complexity reflecting the need for a suitable readable PHP file and matching environment conditions rather than any authentication or user-interaction barrier.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 22 Sep 2026 16:44:15 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-94127 [CRITICAL] (9.3) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-94127</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-94127</guid>
+      <description>CISA KEV | POC Available | EPSS: 1.4% | Decision: Emergency
+
+Remote code execution affects F5 BIG-IP systems that terminate traffic on a virtual server configured with both an APM (Access Policy Manager) access policy and an OAuth profile, where crafted malicious traffic can trigger a heap-based buffer overflow in the data plane. The flaw is remotely reachable, unauthenticated and low complexity per the vendor's CVSS 4.0 base score of 9.3, and the independent assessment confirms full confidentiality, integrity and availability impact (C:H/I:H/A:H) with no control-plane exposure; Appliance mode does not mitigate it.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 22 Sep 2026 14:17:42 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-93616 [CRITICAL] (9.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-93616</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-93616</guid>
+      <description>CISA KEV | POC Available | EPSS: 2.4% | Decision: Emergency
+
+Unauthenticated attackers who can reach the file-upload interface of Check Point Management Server can combine directory traversal with a malicious file upload to place and execute arbitrary scripts, resulting in full loss of confidentiality, integrity, and availability on the management server (vendor-assigned CVSS 9.8, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H). The vulnerability is network-exploitable with no authentication and no user interaction, so the decisive real-world factor is exposure: these servers are normally confined to internal administrative networks, and risk rises sharply if the affected upload endpoint is reachable from an untrusted network.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 22 Sep 2026 13:17:11 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-93952 [CRITICAL] (9.5) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-93952</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-93952</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.4% | Decision: Emergency
+
+Unauthenticated remote attackers can reach privileged internal functionality on customer-hosted (on-prem) Arista VeloCloud Orchestrator deployments, potentially compromising the confidentiality, integrity, and availability of the orchestrator itself and the data it manages. The vulnerable code path is exposed pre-authentication (PR:N) with no user interaction required, though the vendor's CVSS 4.0 vector and our independent assessment both assign high attack complexity (AC:H), indicating exploitation depends on specific conditions or non-trivial request crafting rather than a single trivial call.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 22 Sep 2026 07:37:24 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-87886 [HIGH] (7.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-87886</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-87886</guid>
+      <description>CISA KEV | Patch Available | EPSS: 0.3% | Decision: Act Now
+
+Local privilege escalation in the Acronis Backup integrations for cPanel &amp; WHM, Plesk, and DirectAdmin on Linux allows an attacker who already holds a low-privileged account or shell on the host to tamper with plugin-installed files and directories left with insecure default permissions, gaining high-privilege code execution on the server. The flaw is confirmed actively exploited (CISA KEV) and carries a CVSS of 7.8 (AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H), meaning no user interaction is needed and only low privileges are required, though exploitation is gated to hosts where one of the three control-panel plugins is installed and has not yet been upgraded to its fixed build.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 17 Sep 2026 23:18:53 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-76460 [CRITICAL] (10.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-76460</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-76460</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.8% | Decision: Emergency
+
+Authentication bypass in Cisco Identity Services Engine (ISE) and ISE Passive Identity Connector lets an unauthenticated, remote attacker reach a privileged API endpoint and gain unauthorized access to the appliance through its web-based management interface, with no credentials or user interaction required - reflected in a maximum CVSS score of 10.0 (AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H). Exploitation is confirmed actively exploited (CISA KEV) and publicly available exploit code exists, so any reachable ISE management/API plane should be treated as a top-priority emergency.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 16 Sep 2026 20:12:02 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-58704 [HIGH] (8.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-58704</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-58704</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.1% | Decision: Act Now
+
+Permission bypass in the cellular modem firmware of Google Android/Pixel devices allows a nearby unauthenticated attacker to escalate privileges without user interaction, achieving total technical impact (C:H/I:H/A:H) via crafted radio signaling. This is confirmed actively exploited (CISA KEV) and publicly available exploit code exists, though exploitation requires radio/RF proximity to the target baseband (adjacent, not Internet-remote) and SSVC deems it non-automatable.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 15 Sep 2026 18:34:37 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-76461 [CRITICAL] (9.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-76461</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-76461</guid>
+      <description>CISA KEV | POC Available | EPSS: 2.2% | Decision: Emergency
+
+Unauthenticated remote command execution with root privileges affects Cisco Secure Email Gateway running affected AsyncOS builds (13.x, 14.x, 15.x and 16.x), where crafted inbound email can inject SQL into the mail-parsing pipeline and ultimately achieve OS-level code execution. Exploitation requires no authentication, no user interaction, and no non-default configuration per the assessed CVSS vector (AV:N/AC:L/PR:N/UI:N), so any internet-facing or mail-receiving appliance - the product's normal deployment role - is exposed.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Mon, 14 Sep 2026 16:09:07 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-85706 [CRITICAL] (10.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-85706</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-85706</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 1.1% | Decision: Act Now
+
+Unauthenticated arbitrary file read in GitLab CE/EE lets remote attackers retrieve files from the GitLab server via the repository commits API, which fails to confine paths and does not enforce authentication. All 18.7 releases through 19.3.2 are affected across the fix lines (before 19.1.8, 19.2.6, and 19.3.2).
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sat, 12 Sep 2026 02:46:31 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-85102 [CRITICAL] (9.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-85102</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-85102</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.3% | Decision: Emergency
+
+Remote code execution in Check Point Quantum Security Gateway arises from improper certificate trust validation during VPN negotiation, letting a remote unauthenticated attacker run arbitrary code on the gateway itself. The CWE-295 root cause means the gateway accepts or mishandles an untrusted/forged certificate in the IKE/SSL-VPN handshake, and processing that malicious certificate leads to code execution rather than merely a trust bypass.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 09 Sep 2026 13:20:43 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-87491 [HIGH] (8.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-87491</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-87491</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.3% | Decision: Act Now
+
+Out-of-bounds write in Chrome's V8 JavaScript engine allows remote attackers to execute arbitrary code within the renderer sandbox by directing a user to a crafted HTML page. All Google Chrome versions prior to 153.0.8010.36 are affected across desktop platforms.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Wed, 09 Sep 2026 00:09:38 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-84869 [CRITICAL] (9.9) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-84869</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-84869</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.4% | Decision: Emergency
+
+Unauthorized file transfer and execution in the ConnectWise ScreenConnect client (all versions prior to 26.6.5) lets a party to an active remote session push and run files on the Host machine without authorization or the Host's confirmation under certain circumstances. This turns a legitimate support session into a code-execution channel against the remote endpoint; ScreenConnect servers are explicitly not affected.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 08 Sep 2026 20:18:51 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-85880 [HIGH] (7.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-85880</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-85880</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.6% | Decision: Act Now
+
+Heap-based buffer overflow in the Windows Advanced Local Procedure Call (ALPC) subsystem enables a low-privileged local attacker to elevate privileges to SYSTEM level across a broad range of Windows 10 and Windows Server releases. The flaw (CWE-122) resides in ALPC's message-handling internals, where crafted IPC payloads can corrupt heap memory in a way that redirects execution.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 08 Sep 2026 18:21:14 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-81963 [HIGH] (7.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-81963</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-81963</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.6% | Decision: Act Now
+
+Symlink following (CWE-59) in the Windows Update Stack enables a locally authenticated attacker with standard user privileges to elevate to SYSTEM on multiple Windows 11 and Windows Server 2025 builds. The vulnerability is confirmed actively exploited per CISA KEV, with full confidentiality, integrity, and availability impact following privilege escalation.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 08 Sep 2026 18:21:00 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-75650 [CRITICAL] (10.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-75650</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-75650</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.7% | Decision: Emergency
+
+Server-side template injection in Adobe Commerce, Adobe Commerce B2B, and Magento Open Source allows remote unauthenticated attackers to execute arbitrary code by injecting special elements into the template engine (CWE-1336). Rated CVSS 10.0 with a changed scope, the flaw requires no user interaction and grants code execution in the context of the current user, per Adobe advisory APSB26-146.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Mon, 07 Sep 2026 20:17:16 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>emergency</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-86218 [CRITICAL] (10.0) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-86218</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-86218</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.4% | Decision: Act Now
+
+Pre-authentication remote code execution in N-able N-central before 2026.3.1.14 allows unauthenticated remote attackers to execute arbitrary code on the management server, per the vendor's own security advisory. Rated CVSS 4.0 10.0 with a full-impact vector including scope change, it targets a platform that centrally manages large fleets of downstream endpoints, making it an exceptionally high-value target.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sun, 06 Sep 2026 02:15:28 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-86060 [CRITICAL] (9.2) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-86060</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-86060</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.4% | Decision: Act Now
+
+Privilege escalation in MikroTik RouterOS lets a remote, unauthenticated attacker abuse the SSH login helper to rewrite the trusted RouterOS policy mask by supplying a username that begins with a prohibited character. Because the flaw is reached before authentication completes, an attacker who can open an SSH session to an affected device can escalate to full administrative privileges.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sat, 05 Sep 2026 20:00:59 +0000</pubDate>
+      <category>CRITICAL</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-67279 [MEDIUM] (6.9) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-67279</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-67279</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.4% | Decision: Act Now
+
+SSH authentication bypass in MikroTik RouterOS allows any unauthenticated network attacker to skip the entire SSH user-authentication phase by triggering a client-requested rekey, causing the server to advance directly into the connection protocol and accept session channel and exec requests. The result is unauthenticated file creation, overwrite, and exfiltration within the RouterOS managed file namespace - including support bundles containing configuration and diagnostic data.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sat, 05 Sep 2026 20:00:57 +0000</pubDate>
+      <category>MEDIUM</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-67277 [HIGH] (8.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-67277</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-67277</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.4% | Decision: Act Now
+
+Remote unauthenticated exploitation of MikroTik RouterOS's Bandwidth Test (btest) service allows two distinct attacks: kernel memory disclosure and kernel crash/restart. The btest server accepts a 'related' secondary UDP connection before the primary TCP control session completes authentication, permitting a pre-auth attacker to drive the btest data path.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Sat, 05 Sep 2026 20:00:56 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-85046 [HIGH] (8.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-85046</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-85046</guid>
+      <description>CISA KEV | POC Available | Patch Available | EPSS: 0.5% | Decision: Act Now
+
+Type confusion in V8 (Chrome's JavaScript engine) in versions prior to 152.0.7977.82 enables unauthenticated remote attackers to execute arbitrary code within Chrome's renderer sandbox by enticing a user to visit a specially crafted HTML page. The flaw exploits V8's type system, allowing an attacker to manipulate object type metadata in the JavaScript heap to gain controlled memory access and code execution inside the renderer process.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Thu, 03 Sep 2026 19:26:12 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+    <item>
+      <title>CVE-2026-83549 [HIGH] (7.8) [KEV]</title>
+      <link>https://vuln.today/cve/CVE-2026-83549</link>
+      <guid isPermaLink="true">https://vuln.today/cve/CVE-2026-83549</guid>
+      <description>CISA KEV | POC Available | EPSS: 0.9% | Decision: Act Now
+
+OS command injection in the SonicWall SMA1000 Appliance Management Console (AMC) allows a remote authenticated administrator to execute arbitrary OS commands under specific conditions, achieving full remote code execution on the appliance. The vulnerability (CWE-78) is post-authentication and gated by administrator-level credentials, narrowing the exploitable attack surface to compromised or malicious admin accounts.
+
+Full analysis, threat intel, and remediation guidance at vuln.today</description>
+      <pubDate>Tue, 01 Sep 2026 21:28:50 +0000</pubDate>
+      <category>HIGH</category>
+      <category>act_now</category>
+      <category>KEV</category>
+    </item>
+  </channel>
+</rss>
