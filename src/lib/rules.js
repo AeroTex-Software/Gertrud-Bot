@@ -284,7 +284,10 @@ export async function syncRules(client) {
     nextIds.push(message.id);
     created += 1;
 
-    if (index === 0) message.pin().catch(() => {});
+    if (index === 0) {
+      // Keine Pin-Aktion mehr.
+    }
+
   }
 
   store.set('rulesMessageIds', nextIds);

@@ -166,10 +166,9 @@ export async function syncPanel(client) {
   // Vor dem Update alle alten Bot-Nachrichten im Kanal entfernen.
   const removed = await deleteBotMessages(channel, client.user.id);
 
-  const message = await channel.send(payload);
+  await message.send(payload);
   store.set('panelMessageId', message.id);
   store.set('panelSignature', signature);
-  await message.pin().catch(() => {});
 
   return { created: removed === 0, edited: removed > 0, removed, changed: true };
 }

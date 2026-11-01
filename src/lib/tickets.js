@@ -93,6 +93,7 @@ export async function openTicket(interaction, reason) {
   }
 
   const roleIds = staffRoleIds(guild);
+  const teamRole = roleIds[0];
   const overwrites = [
     {
       id: guild.roles.everyone.id,
@@ -161,7 +162,7 @@ export async function openTicket(interaction, reason) {
       .setStyle(ButtonStyle.Secondary),
   );
 
-  const pingRole = config.tickets?.pingStaff ? roleIds[0] : null;
+  const pingRole = teamRole;
   const lines = [
     `🎫 Ticket von <@${user.id}>`,
     '',
