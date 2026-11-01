@@ -5,16 +5,16 @@ export default {
   data: new SlashCommandBuilder()
     .setName('einspruch')
     .setDescription('Einspruch gegen eine Moderationsmaßnahme einlegen')
-    .addStringOption({
-      name: 'fall',
-      description: 'Welche Maßnahme (z.B. Timeout, Bann)?',
-      required: true,
-    })
-    .addStringOption({
-      name: 'nachricht',
-      description: 'Deine Begründung',
-      required: true,
-    }),
+    .addStringOption(option => 
+      option.setName('fall')
+        .setDescription('Welche Maßnahme (z.B. Timeout, Bann)?')
+        .setRequired(true)
+    )
+    .addStringOption(option => 
+      option.setName('nachricht')
+        .setDescription('Deine Begründung')
+        .setRequired(true)
+    ),
 
   async execute(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
