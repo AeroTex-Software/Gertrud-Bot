@@ -1,4 +1,4 @@
-import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
+import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } from 'discord.js';
 import { channelId, config } from '../config.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
@@ -34,8 +34,19 @@ export async function captcha(message) {
 }
 
 export async function handleCaptchaInteraction(interaction) {
+  const member = interaction.member;
+  const VERIFIED_ROLE = '1566487805364801657';
+
+  // Prüfen, ob der Nutzer bereits verifiziert ist
+  if (member.roles.cache.has(VERIFIED_ROLE)) {
+    await interaction.reply({
+      content: 'Du bist bereits verifiziert! Du hast bereits Zugriff auf den Server.',
+      flags: [MessageFlags.Ephemeral],
+    });
+    return;
+  }
+
   if (interaction.customId === 'captcha:start') {
-    const member = interaction.member;
     const code = Math.floor(1000 + Math.random() * 9000).toString();
     
     store.set(`captcha_${member.id}`, {
@@ -53,7 +64,7 @@ export async function handleCaptchaInteraction(interaction) {
     await interaction.reply({
       content: `Dein Verifizierungscode ist: **${code}**\n\nBitte klicke auf den Button, um das Eingabefeld zu öffnen.`,
       components: [startRow],
-      ephemeral: true,
+      flags: [MessageFlags.Ephemeral],
     });
     return;
   }
