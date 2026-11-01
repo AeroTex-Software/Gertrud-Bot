@@ -368,6 +368,9 @@ export async function closeTicket(interaction) {
 
 export async function openAppealTicket(interaction, caseType, message) {
   const guild = interaction.guild;
+  if (!guild) {
+    throw new Error('Einspruch kann nur innerhalb eines Servers eingereicht werden.');
+  }
   const user = interaction.user;
   const cleanReason = truncate(`Einspruch gegen ${caseType}\n\n${message}`, 1000);
   
@@ -375,11 +378,11 @@ export async function openAppealTicket(interaction, caseType, message) {
   const category = categoryId
     ? await guild.channels.fetch(categoryId).catch(() => null)
     : null;
-
+  
   if (!category || category.type !== ChannelType.GuildCategory) {
     throw new Error('Ticket-Kategorie nicht gefunden.');
   }
-
+  
   const me = guild.members.me ?? (await guild.members.fetchMe().catch(() => null));
   const roleIds = staffRoleIds(guild);
   const teamRole = roleIds[0];
@@ -389,12 +392,12 @@ export async function openAppealTicket(interaction, caseType, message) {
     { id: user.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
     { id: me.id, type: OverwriteType.Member, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageMessages, PermissionFlagsBits.ManageChannels] },
   ];
-
+  
   for (const roleId of roleIds) {
     if (roleId === guild.roles.everyone.id) continue;
-    overwrites.push({ id: roleId, type: OverwriteType.Role, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistry], });
+    overwrites.push({ id: roleId, type: OverwriteType.Role, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory], });
   }
-
+  
   const ticketChannel = await guild.channels.create({
     name: `einspruch-${threadSlug(user.username)}`,
     type: ChannelType.GuildText,
@@ -402,15 +405,15 @@ export async function openAppealTicket(interaction, caseType, message) {
     permissionOverwrites: overwrites,
     reason: 'Einspruch-Ticket',
   });
-
+  
   const closeRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('ticket:close').setLabel('Schließen').setStyle(ButtonStyle.Secondary),
   );
-
+  
   await ticketChannel.send({
     content: `🎫 **Einspruch-Ticket** von <@${user.id}>\n\n**Fall:** ${caseType}\n**Nachricht:** ${cleanReason}\n\n<@&${teamRole}>`,
     components: [closeRow],
   });
-
+  
   return ticketChannel.id;
 }
