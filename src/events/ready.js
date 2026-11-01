@@ -1,0 +1,56 @@
+import { config } from '../config.js';
+import { registerCommands } from '../lib/commands.js';
+import { filterInfo } from '../lib/filter.js';
+import { syncPanel, watchPanel } from '../lib/panel.js';
+import { startPresence } from '../lib/presence.js';
+import { syncRules, watchRules } from '../lib/rules.js';
+
+let started = false;
+
+export default async function ready(client) {
+  console.log(`Online: ${client.user.tag}`);
+
+  startPresence(client);
+
+  if (started) return;
+  started = true;
+
+  try {
+    await registerCommands(client);
+  } catch (error) {
+    console.error('Befehle:', error.message);
+  }
+
+  try {
+    const result = await syncRules(client);
+    if (result.error) console.error('Regeln:', result.error);
+  } catch (error) {
+    console.error('Regeln:', error.message);
+  }
+
+  try {
+    await syncPanel(client);
+  } catch (error) {
+    console.error('Gemeindeamt:', error.message);
+  }
+
+  try {
+    watchPanel(client);
+  } catch (error) {
+    console.error('Gemeindeamt, Watcher:', error.message);
+  }
+
+  try {
+    watchRules(client);
+  } catch (error) {
+    console.error('Regeln, Watcher:', error.message);
+  }
+
+  const minutes = Math.max(1, Number(config.rules?.refreshMinutes) || 15);
+  setInterval(() => {
+    syncRules(client).catch((error) => console.error('Regeln:', error.message));
+  }, minutes * 60_000);
+
+  const info = filterInfo();
+  console.log(`Filter: ${info.de} de, ${info.en} en, ${info.severe} streng.`);
+}

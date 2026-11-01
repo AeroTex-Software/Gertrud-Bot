@@ -1,0 +1,86 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pterodactyl-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Pterodactyl
+    runs-on: ubuntu-latest
+    env:
+      PANEL_URL: ${{ secrets.PTERO_PANEL_URL }}
+      SERVER_ID: ${{ secrets.PTERO_SERVER_ID }}
+      API_KEY: ${{ secrets.PTERO_API_KEY }}
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Konfiguration prüfen
+        id: config
+        run: |
+          if [ -z "${PANEL_URL}" ] || [ -z "${SERVER_ID}" ] || [ -z "${API_KEY}" ]; then
+            echo "::warning::PTERO_PANEL_URL, PTERO_SERVER_ID oder PTERO_API_KEY fehlt. Deploy wird übersprungen."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Paket erstellen
+        if: steps.config.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          git archive --format=zip --output=update.zip HEAD
+          ls -lh update.zip
+
+      - name: Hochladen und entpacken
+        if: steps.config.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          BASE="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
+          AUTH="Authorization: Bearer ${API_KEY}"
+          JSON=(-H "Accept: application/json" -H "Content-Type: application/json")
+
+          echo "Altes Update-Paket entfernen ..."
+          curl -sS -X POST "${BASE}/files/delete" -H "${AUTH}" "${JSON[@]}" \
+            -d '{"root":"/","files":["update.zip"]}' >/dev/null || true
+
+          echo "update.zip hochladen ..."
+          curl -sS -f -X POST "${BASE}/files/upload?directory=%2F" \
+            -H "${AUTH}" -H "Accept: application/json" \
+            -F "files=@update.zip"
+
+          echo "update.zip entpacken ..."
+          curl -sS -f -X POST "${BASE}/files/decompress" -H "${AUTH}" "${JSON[@]}" \
+            -d '{"root":"/","file":"update.zip"}'
+
+          echo "Aufräumen ..."
+          curl -sS -X POST "${BASE}/files/delete" -H "${AUTH}" "${JSON[@]}" \
+            -d '{"root":"/","files":["update.zip"]}' >/dev/null || true
+
+      - name: Bot neu starten
+        if: steps.config.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          BASE="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
+          AUTH="Authorization: Bearer ${API_KEY}"
+          STATE=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
+            "${BASE}/resources" | jq -r '.attributes.current_state')
+
+          if [ "${STATE}" = "running" ]; then
+            SIGNAL="restart"
+          else
+            SIGNAL="start"
+          fi
+
+          echo "Serverstatus: ${STATE} -> Signal: ${SIGNAL}"
+          curl -sS -f -X POST "${BASE}/power" -H "${AUTH}" \
+            -H "Accept: application/json" -H "Content-Type: application/json" \
+            -d "{\"signal\":\"${SIGNAL}\"}"

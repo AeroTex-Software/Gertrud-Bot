@@ -1,0 +1,167 @@
+# Aerotex Bot
+
+Discord-Bot fuer den Aerotex-Server. JavaScript, discord.js, ohne Emojis. Icons sind als `[icon: xyz]` hinterlegt und koennen spaeter durch Discord-Emojis ersetzt werden.
+
+## Funktionen
+
+- Willkommensnachricht in `1541100920702767164`, mit erzeugtem Bild: Name mittig, Profilbild im Kreis
+- Regeln aus `messages/Regeln.md` im Kanal `1541100982291800075`, automatisch aktuell
+- Gemeindeamt in `1541101902085755010`: Rollen geben und nehmen, Tickets
+- Automod: Schimpfwortfilter, Nachricht loeschen, private Verwahrung, Auszeiten bei schweren Woertern
+- Mod-Log in `1565789723698536580`
+- Status wechselt alle 10 Minuten zwischen Aktivitaeten wie Tee kochen, Stricken oder Kuchen essen
+
+## Einrichtung
+
+1. Node 20 oder neuer installieren.
+2. `.env.example` nach `.env` kopieren und ausfuellen:
+
+```
+DISCORD_TOKEN=...
+GUILD_ID=...
+```
+
+3. Im Discord Developer Portal beim Bot aktivieren:
+   - `SERVER MEMBERS INTENT`
+   - `MESSAGE CONTENT INTENT`
+4. Bot einladen mit den Berechtigungen:
+   - Nachrichten verwalten
+   - Mitglieder moderieren
+   - Rollen verwalten
+   - Private Threads erstellen
+   - Threads verwalten
+   - Nachrichten senden
+   - Nachrichten in Threads senden
+   - Links einbetten
+   - Nachrichtenverlauf lesen
+   - Dateien anhaengen
+5. Starten:
+
+```
+npm install
+npm start
+```
+
+`data/profanity-de.txt` und `data/profanity-en.txt` sind bereits enthalten. Mit `npm run update-words` lassen sie sich aus den öffentlichen Listen von LDNOOBW aktualisieren.
+
+## Konfiguration
+
+`config.json`:
+
+- `guildId`: Server-ID, alternativ `GUILD_ID` in `.env`
+- `channels`: Kanaele fuer Willkommen, Regeln, Gemeindeamt, Tickets und Mod-Log
+- `roles.staffNames` / `roles.staffIds`: Team-Rollen. Diese Rollen sind vom Automod ausgenommen.
+- `roles.selfAssignable`: Rollen fuer das Gemeindeamt. Entweder `roleId` setzen oder `roleName` exakt wie die Rolle benennen. Nicht gefundene Rollen werden ausgeblendet.
+- `welcome.title`, `welcome.text`: Titel und Text der Willkommensnachricht. Platzhalter: `{mention}`, `{count}`, `{server}`, `{rules}`
+- `welcome.banner`: Vorlage, Schrift und Positionen fuer Name und Profilbild
+- `automod.whitelist`: harmlose Woerter, die nicht gefiltert werden
+- `automod.extraWords`: eigene Woerter fuer den normalen Filter
+- `automod.severe.extraWords`: eigene Woerter fuer schwere Verstoesse
+- `automod.severe.ladder`: Auszeit-Stufen. Standard: 1. Verstoss 30 Minuten, 2. 2 Stunden, 3. 1 Tag, 4. 7 Tage.
+- `automod.severe.resetAfterDays`: Zeitraum, nach dem Verwahrungen verfallen
+- `tickets.transcriptLimit`: Anzahl Nachrichten im Protokoll
+- `commands.clear.roleIds`: Rollen, die `/clear` ausfuehren duerfen (Standard: Team-Rolle)
+- `presence.intervalMinutes`: Wechsel des Status (Standard: 10)
+- `presence.type`: Anzeigetyp, `watching`, `playing`, `listening` oder `competing`
+- `presence.activities`: Liste der Status-Texte. Jede Runde wird gemischt, keine direkte Wiederholung.
+
+## Willkommen
+
+Beim Beitritt erzeugt der Bot ein Bild aus `assets/welcome-banner.png`. Der Anzeigename wird mittig gesetzt, das Profilbild in den Kreis rechts. Beides wird bei jedem Beitritt neu gezeichnet.
+
+- `welcome.banner.file`: Vorlage, Standard 1024x202
+- `welcome.banner.avatar`: `x`, `y` und `radius` des Kreisbereichs
+- `welcome.banner.name`: `x`, `y`, `maxWidth`, `maxSize`, `minSize`
+- `welcome.banner.font`: Schriftdatei, Standard `assets/fonts/BebasNeue-Regular.ttf` (OFL)
+- `welcome.banner.ringColor` / `welcome.banner.ringWidth`: optionaler Rand um das Profilbild
+
+Der Text der Nachricht kommt aus `welcome.text`. Schlaegt das Bild fehl, wird die Nachricht ohne Bild gesendet.
+
+## Status
+
+Der Bot zeigt alle 10 Minuten eine andere Aktivitaet aus `presence.activities`. Die Reihenfolge wird gemischt, damit nicht zweimal hintereinander derselbe Text erscheint. Nach Aenderungen an der Liste den Bot neu starten.
+
+## Regeln
+
+`messages/Regeln.md` bearbeiten. Der Bot erkennt Aenderungen automatisch und aktualisiert den Regel-Kanal. Zusaetzlich wird alle 15 Minuten abgeglichen und geloeschte Beitraege werden neu erstellt.
+
+Der Regel-Kanal muss ein normaler Textkanal sein, kein nativer Discord-Regelkanal.
+
+Manuell: `/regeln`
+
+Aufbau der Datei:
+
+```
+# Titel
+
+## § 1) – Abschnitt
+
+### 1.1 Unterabschnitt
+Text
+```
+
+Jede `##`-Zeile wird eine Seite im Regelbeitrag. `###`-Zeilen werden fett mit Punkt dargestellt, der Text darunter als Blockzitat. Der Bot setzt das Server-Emoji `regeln` automatisch als Icon ein. Der Markenname in der Fusszeile kommt aus `rules.brand`.
+
+Die Regeln werden als ein Beitrag mit mehreren Embeds dargestellt. Bei sehr vielen Seiten wird automatisch auf mehrere Nachrichten verteilt.
+
+## Gemeindeamt
+
+Der Beitrag wird aus `messages/Gemeindeamt.md` gelesen. Der Bot legt ihn beim Start an oder aktualisiert ihn automatisch. Aenderungen an der Datei werden sofort uebernommen. `/gemeindeamt` erzwingt ein Update.
+
+- `Rollen`: Menue mit den konfigurierten Rollen. Erneutes Auswaehlen entzieht die Rolle.
+- `Ticket`: Formular mit Anliegen. Es entsteht ein privater Thread. Das Team wird benachrichtigt.
+- `Schliessen` im Ticket: Protokoll geht ins Mod-Log, Thread wird archiviert.
+
+Team-Mitglieder sehen private Tickets, wenn sie `Threads verwalten` haben oder ueber ihre Team-Rolle im Thread sind. Der Bot fuegt Mitglieder der Team-Rollen beim Oeffnen hinzu.
+
+## Kanal leeren
+
+`/clear` loescht alle Nachrichten im aktuellen Kanal, nach einer Bestaetigung. Zugelassen sind nur Mitglieder mit einer Rolle aus `commands.clear.roleIds` sowie der Serverinhaber.
+
+Der Befehl entfernt auch angepinnte Nachrichten und Nachrichten, die aelter als 14 Tage sind. Das Ergebnis wird im Mod-Log protokolliert. Die Antwort auf den Befehl ist nur fuer den Ausfuehrenden sichtbar.
+
+## Automod
+
+Der Filter nutzt die öffentlichen Listen von LDNOOBW sowie `data/severe.txt` fuer schwere Woerter. Er erkennt auch einfache Schreibweisen mit Zahlen statt Buchstaben.
+
+Ablauf:
+
+1. Nachricht wird geloescht.
+2. Der Nutzer bekommt eine Verwahrung per DM. Ist die DM geschlossen, kann sie nicht zugestellt werden.
+3. Bei schweren Woertern wird zusaetzlich eine Auszeit nach Stufen gesetzt.
+4. Alles wird im Mod-Log protokolliert, inklusive Treffer und Nachricht hinter Spoiler.
+
+Team-Rollen, Team-Rechte und der Mod-Log-Kanal sind ausgenommen. Weitere Ausnahmen: `automod.exemptChannelIds`, `automod.exemptRoleIds`, `automod.exemptRoleNames`.
+
+## Befehle
+
+- `/regeln`: Regeln neu einlesen
+- `/gemeindeamt`: Beitrag sofort aktualisieren
+- `/verwarnung`: Mitglied verwarnen
+- `/auszeit`: Auszeit setzen
+- `/akte`: Verwahrungen und Verwarnungen anzeigen
+- `/clear`: alle Nachrichten im aktuellen Kanal loeschen, nur Team-Rollen aus `commands.clear.roleIds`
+
+## Deployment
+
+Der Workflow `.github/workflows/deploy.yml` laedt bei jedem Push auf `main` den Stand als ZIP auf den Pterodactyl-Server, entpackt ihn und startet den Server neu. Fehlen die Secrets, wird der Deploy uebersprungen.
+
+Secrets im Repository:
+
+- `PTERO_PANEL_URL`: Panel-URL ohne `/api/client`, zum Beispiel `https://panel.example.com`
+- `PTERO_SERVER_ID`: Server-Identifier aus der Panel-URL
+- `PTERO_API_KEY`: Client-API-Key mit Datei- und Power-Rechten
+
+`data/store.json`, `.env` und `node_modules` werden nicht mit hochgeladen und bleiben erhalten. Aendern sich Abhaengigkeiten in `package.json`, einmal `npm install` im Panel-Terminal ausfuehren.
+
+## Icons
+
+Alle sichtbaren Platzhalter haben die Form `[icon: xyz]`. Nach dem Hochladen eigener Emojis den Platzhalter durch `<:name:id>` ersetzen. Dateien mit `check:allow-emoji` duerfen voruebergehend Unicode-Emojis enthalten.
+
+## Pruefen
+
+```
+npm run check
+```
+
+Prueft Syntax, Filtertests und dass keine Emojis in den Dateien stehen.

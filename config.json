@@ -1,0 +1,119 @@
+{
+  "guildId": "",
+  "channels": {
+    "welcome": "1541100920702767164",
+    "rules": "1541100982291800075",
+    "gemeindeamt": "1541101902085755010",
+    "tickets": "1541101902085755010",
+    "modLog": "1565789723698536580"
+  },
+  "roles": {
+    "staffIds": [],
+    "staffNames": ["Team", "Moderation", "Administration"],
+    "selfAssignable": [
+      { "roleId": "", "roleName": "Ankündigungen" },
+      { "roleId": "", "roleName": "Events" }
+    ]
+  },
+  "welcome": {
+    "enabled": true,
+    "title": "Willkommen",
+    "color": "#1e3a8a",
+    "footer": "Aerotex",
+    "text": "Hey {mention}, willkommen auf **{server}**.\n\nMitglied #{count} · Regeln: <#{rules}>",
+    "banner": {
+      "file": "assets/welcome-banner.png",
+      "font": "assets/fonts/BebasNeue-Regular.ttf",
+      "avatar": { "x": 915, "y": 99, "radius": 75 },
+      "name": { "x": 512, "y": 100, "maxWidth": 620, "maxSize": 70, "minSize": 24 }
+    }
+  },
+  "rules": {
+    "refreshMinutes": 15,
+    "brand": "Aerotex"
+  },
+  "automod": {
+    "enabled": true,
+    "exemptChannelIds": [],
+    "exemptRoleIds": [],
+    "exemptRoleNames": ["Team", "Moderation", "Administration"],
+    "whitelist": [
+      "klasse",
+      "klassen",
+      "klassik",
+      "pass",
+      "passt",
+      "passen",
+      "assist",
+      "assistenz",
+      "therapist",
+      "therapists",
+      "therapie",
+      "analyse",
+      "analysen",
+      "analysieren",
+      "analog",
+      "analogie",
+      "dokumentation",
+      "spices",
+      "spicy",
+      "moses",
+      "moser",
+      "moskau",
+      "mosel",
+      "moselle",
+      "kimmel",
+      "pferdeschwanz",
+      "schwalbenschwanz",
+      "schwanzflosse",
+      "schwanzfeder",
+      "schwanzmeise",
+      "schwanzlurch",
+      "sexualitat",
+      "sexualitaten",
+      "penistone",
+      "penistones"
+    ],
+    "extraWords": ["analverkehr", "analsex"],
+    "severe": {
+      "enabled": true,
+      "resetAfterDays": 30,
+      "extraWords": [],
+      "ladder": [
+        { "count": 1, "minutes": 30 },
+        { "count": 2, "minutes": 120 },
+        { "count": 3, "minutes": 1440 },
+        { "count": 4, "minutes": 10080 }
+      ]
+    }
+  },
+  "tickets": {
+    "pingStaff": true,
+    "transcriptLimit": 500
+  },
+  "presence": {
+    "enabled": true,
+    "intervalMinutes": 10,
+    "type": "watching",
+    "status": "online",
+    "activities": [
+      "Tee kochen",
+      "Tee trinken",
+      "Stricken",
+      "Kuchen essen",
+      "Kekse backen",
+      "Musik hören",
+      "Bücher lesen",
+      "Pflanzen gießen",
+      "Marmelade einkochen",
+      "Spazieren gehen",
+      "Schach spielen",
+      "Wollsocken stopfen"
+    ]
+  },
+  "commands": {
+    "clear": {
+      "roleIds": ["1540799230032093214"]
+    }
+  }
+}
