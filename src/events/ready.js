@@ -28,11 +28,17 @@ export default async function ready(client) {
   } catch (error) {
     console.error('Regeln:', error.message);
   }
-
+  
   try {
     await syncPanel(client);
   } catch (error) {
     console.error('Gemeindeamt:', error.message);
+  }
+
+  try {
+    await processVulnerabilities(client);
+  } catch (error) {
+    console.error('Sicherheitslücken, Initialisierung:', error.message);
   }
 
   try {
