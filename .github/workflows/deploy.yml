@@ -48,25 +48,26 @@ jobs:
 
           case "${IMAGE}" in
             *nodejs-14*|*nodejs-16*)
-              echo "::error::Der Server nutzt ${IMAGE}. Benötigt wird Node.js 20+."
+              echo "::error::Der Server nutzt ${IMAGE}. Benötigt wird Node.js 18.17+."
               exit 1
               ;;
           esac
 
-          STATUS=$(curl -sS -o /tmp/package.json -w "%{http_code}" \
-            -H "${AUTH}" -H "Accept: application/json" \
-            "${BASE}/files/contents?file=package.json")
+          FILES=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
+            "${BASE}/files/list?directory=%2F")
+          HAS_PACKAGE=$(echo "${FILES}" | jq -r '[.data[].attributes.name] | index("package.json") != null')
 
-          if [ "${STATUS}" = "200" ]; then
+          if [ "${HAS_PACKAGE}" = "true" ]; then
+            curl -sS -f -o /tmp/package.json -H "${AUTH}" -H "Accept: application/json" \
+              "${BASE}/files/contents?file=package.json"
             NAME=$(jq -r '.name // ""' /tmp/package.json)
             echo "Gefundenes Projekt: ${NAME:-unbekannt}"
             if [ "${NAME}" != "aerotex-bot" ] && [ "${ALLOW_REPLACE}" != "true" ]; then
               echo "::error::Auf dem Server läuft '${NAME}'. Deploy abgebrochen. Repository-Variable PTERO_ALLOW_REPLACE=true setzen, um das zu überschreiben."
               exit 1
             fi
-          elif [ "${STATUS}" != "404" ]; then
-            echo "::error::package.json konnte nicht geprüft werden (HTTP ${STATUS})."
-            exit 1
+          else
+            echo "Kein package.json auf dem Server – leerer Zielserver."
           fi
 
       - name: Paket erstellen
