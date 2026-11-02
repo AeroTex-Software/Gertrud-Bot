@@ -12,19 +12,24 @@ async function initializeAdmin() {
   let adminConfig = null;
   try {
     const configPath = path.join(process.cwd(), 'admin-config.json');
+    console.log('[AdminJS] Lade Konfiguration von:', configPath);
     const content = await fs.readFile(configPath, 'utf8');
     adminConfig = JSON.parse(content);
     console.log('[AdminJS] Konfiguration erfolgreich geladen.');
+    if (adminConfig && adminConfig.admin) {
+      console.log('[AdminJS] Port gefunden:', adminConfig.admin.port);
+    }
   } catch (e) {
     console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
     return null;
   }
 
-  if (!adminConfig || !adminConfig.auth) {
-    console.error('[AdminJS] KRITISCHER FEHLER: auth-Sektion in admin-config.json fehlt.');
+  if (!adminConfig || !adminConfig.admin || !adminConfig.admin.auth) {
+    console.error('[AdminJS] KRITISCHER FEHLER: admin.auth-Sektion in admin-config.json fehlt.');
     return null;
   }
 
+  const auth = adminConfig.admin.auth;
   const app = express();
 
   // Session config for Passport
@@ -43,12 +48,12 @@ async function initializeAdmin() {
 
   // OpenID Connect Strategy
   passport.use(new OpenIDConnectStrategy({
-    issuer: adminConfig.auth.issuer,
-    authorizationURL: adminConfig.auth.authorizationEndpoint,
-    tokenURL: adminConfig.auth.tokenEndpoint,
-    userInfoURL: adminConfig.auth.userInfoEndpoint,
-    clientID: adminConfig.auth.clientId,
-    clientSecret: adminConfig.auth.clientSecret,
+    issuer: auth.issuer,
+    authorizationURL: auth.authorizationEndpoint,
+    tokenURL: auth.tokenEndpoint,
+    userInfoURL: auth.userInfoEndpoint,
+    clientID: auth.clientId,
+    clientSecret: auth.clientSecret,
     callbackURL: '/auth/callback'
   }, (issuer, profile, done) => {
     return done(null, profile);
@@ -84,8 +89,7 @@ async function initializeAdmin() {
 
   app.use(adminRouter);
 
-  const PORT = adminConfig.port || 8080;
-  // Bind to 0.0.0.0 to ensure it is accessible from outside the container
+  const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[AdminJS] Web UI running on http://0.0.0.0:${PORT}/admin`);
   });
