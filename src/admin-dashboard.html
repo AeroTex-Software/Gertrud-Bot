@@ -82,7 +82,7 @@ body{
   background:linear-gradient(145deg,var(--accent),#c53127 70%);
   display:grid;place-items:center;
   font-family:'Bricolage Grotesque';font-weight:800;font-size:18px;color:#fff;
-  box-shadow:0 8px 22px rgba(255,90,78,.32), inset 0 1px 0 rgba(255,255,255,.3);
+  border:1px solid rgba(255,255,255,.16);
 }
 .brand-text{display:flex;flex-direction:column;line-height:1.1}
 .brand-name{font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;letter-spacing:.04em}
@@ -110,7 +110,6 @@ body{
 .nav-item.active::before{
   content:'';position:absolute;left:-18px;top:50%;transform:translateY(-50%);
   width:3px;height:20px;border-radius:0 3px 3px 0;background:var(--accent);
-  box-shadow:0 0 14px var(--accent);
 }
 .nav-item .badge{
   margin-left:auto;font-family:'JetBrains Mono';font-size:10px;
@@ -156,8 +155,7 @@ body{
   background:var(--panel-soft);border:1px solid var(--line);color:var(--muted);
 }
 .dot{width:6px;height:6px;border-radius:50%;background:var(--muted-2)}
-.dot.live{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.9);animation:pulse 2.4s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.dot.live{background:var(--ok)}
 
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:34px}
 .scroll::-webkit-scrollbar{width:10px}
@@ -249,21 +247,13 @@ h1 span{color:var(--muted-2)}
   background:linear-gradient(180deg,rgba(20,23,33,.9),rgba(12,14,20,.92));
   border:1px solid var(--line-strong);border-radius:26px;
   padding:46px 42px 38px;text-align:center;
-  box-shadow:0 40px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
   position:relative;overflow:hidden;
-}
-.login-card::before{
-  content:'';position:absolute;top:-160px;left:50%;transform:translateX(-50%);
-  width:520px;height:320px;border-radius:50%;
-  background:radial-gradient(circle,rgba(111,139,255,.24),transparent 68%);
-  filter:blur(18px);
 }
 .bot-avatar{
   width:96px;height:96px;border-radius:50%;margin:0 auto 20px;position:relative;
   background:linear-gradient(145deg,#242b3d,#0e121a);
   border:1px solid rgba(255,255,255,.16);
   display:grid;place-items:center;overflow:hidden;
-  box-shadow:0 18px 44px rgba(0,0,0,.55);
 }
 .bot-avatar img{width:100%;height:100%;object-fit:cover}
 .bot-avatar .fallback{font-family:'Bricolage Grotesque';font-size:34px;font-weight:800;color:#8c96ae}
@@ -304,10 +294,9 @@ h1 span{color:var(--muted-2)}
   padding:15px 26px;border:none;border-radius:13px;cursor:pointer;
   background:linear-gradient(180deg,#5865f2,#4752c4);
   color:#fff;font-family:'Instrument Sans';font-size:15px;font-weight:600;
-  box-shadow:0 12px 30px rgba(88,101,242,.36), inset 0 1px 0 rgba(255,255,255,.24);
-  transition:transform .18s,box-shadow .18s,filter .18s;
+  transition:transform .18s,filter .18s;
 }
-.btn-discord:hover{transform:translateY(-2px);box-shadow:0 18px 42px rgba(88,101,242,.48);filter:brightness(1.06)}
+.btn-discord:hover{transform:translateY(-2px);filter:brightness(1.06)}
 .btn-discord:active{transform:translateY(0)}
 .btn-discord:disabled{opacity:.6;cursor:progress;transform:none}
 
@@ -343,7 +332,6 @@ h1 span{color:var(--muted-2)}
 .ws-server.active{
   background:linear-gradient(145deg,var(--accent),#c53127);
   border-color:transparent;color:#fff;
-  box-shadow:0 8px 20px rgba(255,90,78,.34);
 }
 .ws-rail hr{width:26px;border:none;border-top:1px solid var(--line);margin:4px 0}
 
@@ -401,6 +389,60 @@ h1 span{color:var(--muted-2)}
 .ws-empty h3{font-family:'Bricolage Grotesque';font-size:18px;font-weight:600;margin-bottom:6px}
 .ws-empty p{color:var(--muted-2);font-size:13.5px}
 
+/* Messages */
+.msgs{display:flex;flex-direction:column;gap:2px}
+.msg{display:flex;gap:12px;padding:8px 10px;border-radius:10px;transition:background .15s}
+.msg:hover{background:rgba(255,255,255,.035)}
+.msg-avatar{
+  width:34px;height:34px;border-radius:50%;flex:none;overflow:hidden;
+  background:linear-gradient(145deg,#262d40,#12151f);
+  border:1px solid var(--line);
+  display:grid;place-items:center;font-size:12.5px;font-weight:600;color:#c2c9dc;
+}
+.msg-avatar img{width:100%;height:100%;object-fit:cover}
+.msg-col{min-width:0;flex:1}
+.msg-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.msg-author{font-size:13.5px;font-weight:600;color:#fff}
+.msg-bot{
+  font-size:9.5px;font-weight:700;letter-spacing:.08em;
+  padding:1px 5px;border-radius:4px;
+  background:var(--cool-soft);color:#a8b8ff;
+  border:1px solid rgba(111,139,255,.3);
+}
+.msg-time{font-size:10.5px;color:var(--muted-2);font-family:'JetBrains Mono'}
+.msg-text{
+  font-size:14px;color:#d7dbe6;white-space:pre-wrap;word-break:break-word;margin-top:2px;
+}
+.msg-text a{color:#a8b8ff;text-decoration:none}
+.msg-text a:hover{text-decoration:underline}
+.msg-img{
+  max-width:min(420px,100%);border-radius:10px;margin-top:8px;display:block;
+  border:1px solid var(--line);
+}
+.msg-file{
+  display:inline-flex;align-items:center;gap:7px;margin-top:8px;
+  font-size:12.5px;color:#a8b8ff;text-decoration:none;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  border-radius:8px;padding:6px 11px;
+}
+.msg-embed{
+  border-left:3px solid var(--cool);
+  background:rgba(255,255,255,.03);
+  border-radius:0 10px 10px 0;
+  padding:10px 14px;margin-top:8px;max-width:520px;
+}
+.msg-embed b{display:block;font-size:13px;margin-bottom:3px;color:#fff}
+.msg-embed p{font-size:12.5px;color:var(--muted);white-space:pre-wrap;margin:0}
+.dayline{
+  display:flex;align-items:center;gap:12px;margin:16px 0 10px;
+  color:var(--muted-2);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+}
+.dayline::before,.dayline::after{content:'';flex:1;height:1px;background:var(--line)}
+.live-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:10.5px;color:var(--muted-2);font-family:'JetBrains Mono';font-weight:400;
+}
+
 .composer{
   flex:none;padding:14px 18px 18px;border-top:1px solid var(--line);
 }
@@ -421,7 +463,6 @@ h1 span{color:var(--muted-2)}
   flex:none;width:38px;height:38px;border-radius:10px;border:none;cursor:pointer;
   background:linear-gradient(145deg,var(--accent),#c53127);color:#fff;
   display:grid;place-items:center;
-  box-shadow:0 8px 20px rgba(255,90,78,.32);
   transition:transform .16s,filter .16s;
 }
 .send:hover{transform:translateY(-1px);filter:brightness(1.08)}
@@ -441,8 +482,8 @@ h1 span{color:var(--muted-2)}
 }
 .toast.show{transform:none;opacity:1}
 .toast .dot{width:8px;height:8px}
-.toast.err .dot{background:var(--accent);box-shadow:0 0 8px rgba(255,90,78,.8)}
-.toast.ok .dot{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.8)}
+.toast.err .dot{background:var(--accent)}
+.toast.ok .dot{background:var(--ok)}
 
 /* ---------- Settings ---------- */
 .setting-row{
@@ -694,7 +735,7 @@ h1 span{color:var(--muted-2)}
               <div class="ws-main-head">
                 <span class="hash">#</span>
                 <span id="activeChannelName">wähle einen Kanal</span>
-                <small id="activeChannelId"></small>
+                <small><span class="live-badge" id="liveBadge" style="display:none"><span class="dot live"></span> live</span> <span id="activeChannelId"></span></small>
               </div>
               <div class="ws-body" id="wsBody">
                 <div class="ws-empty">
@@ -1053,24 +1094,229 @@ function selectChannel(channel) {
 
   els.activeChannelName.textContent = channel.name;
   els.activeChannelId.textContent = channel.id;
+
+  if (!channel.writable) {
+    stopPolling();
+    document.getElementById('liveBadge').style.display = 'none';
+    els.input.disabled = true;
+    els.btnSend.disabled = true;
+    els.input.placeholder = 'In diesem Kanaltyp kann der Bot nicht schreiben.';
+    els.wsBody.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">#</div>
+        <h3>${escapeHtml(channel.name)}</h3>
+        <p>In Forum- und Media-Kanälen kann der Bot nicht direkt schreiben. Wähle einen Textkanal.</p>
+      </div>`;
+    return;
+  }
+
   els.input.disabled = false;
   els.btnSend.disabled = false;
   els.input.placeholder = `Nachricht an #${channel.name} senden…`;
   els.input.focus();
 
+  loadChannelMessages(channel);
+}
+
+/* ---------- Live messages ---------- */
+let pollTimer = null;
+let lastMessageId = null;
+let loading = false;
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(pollNewMessages, 4000);
+}
+
+function isNearBottom() {
+  return els.wsBody.scrollHeight - els.wsBody.scrollTop - els.wsBody.clientHeight < 160;
+}
+
+function messageElement(message) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg';
+
+  const displayName = message.author.displayName || message.author.username || 'Unbekannt';
+  const initial = escapeHtml((displayName[0] || '?').toUpperCase());
+  const avatar = message.author.avatar
+    ? `<img src="${message.author.avatar}" alt="" loading="lazy" />`
+    : initial;
+
+  const botTag = message.author.bot ? '<span class="msg-bot">BOT</span>' : '';
+  const time = new Date(message.createdTimestamp).toLocaleTimeString('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  const text = message.content ? `<div class="msg-text">${linkify(message.content)}</div>` : '';
+
+  const images = message.attachments
+    .filter((file) => (file.contentType || '').startsWith('image/'))
+    .map((file) => `<img class="msg-img" src="${file.url}" alt="${escapeHtml(file.name || '')}" loading="lazy" />`)
+    .join('');
+
+  const files = message.attachments
+    .filter((file) => !(file.contentType || '').startsWith('image/'))
+    .map(
+      (file) =>
+        `<a class="msg-file" href="${file.url}" target="_blank" rel="noreferrer noopener">📎 ${escapeHtml(file.name || 'Datei')}</a>`,
+    )
+    .join('');
+
+  const embeds = message.embeds
+    .map(
+      (embed) =>
+        `<div class="msg-embed">${embed.title ? `<b>${escapeHtml(embed.title)}</b>` : ''}${
+          embed.description ? `<p>${escapeHtml(embed.description)}</p>` : ''
+        }</div>`,
+    )
+    .join('');
+
+  wrap.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-col">
+      <div class="msg-head">
+        <span class="msg-author">${escapeHtml(displayName)}</span>
+        ${botTag}
+        <span class="msg-time">${time}</span>
+      </div>
+      ${text}
+      ${images}
+      ${files}
+      ${embeds}
+    </div>`;
+
+  return wrap;
+}
+
+async function loadChannelMessages(channel) {
+  stopPolling();
+  lastMessageId = null;
   els.wsBody.innerHTML = `
     <div class="ws-empty">
       <div class="glyph">#</div>
-      <h3>#${escapeHtml(channel.name)}</h3>
-      <p>Du schreibst jetzt als <b>${escapeHtml(state.bot?.username ?? 'Bot')}</b>. Nachrichten werden sofort im Kanal veröffentlicht.</p>
+      <h3>Nachrichten werden geladen</h3>
+      <p>#${escapeHtml(channel.name)}</p>
     </div>`;
+
+  try {
+    const res = await fetch(`/api/channels/${channel.id}/messages?limit=50`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Nachrichten konnten nicht geladen werden.');
+    }
+
+    const data = await res.json();
+    els.wsBody.innerHTML = '';
+
+    if (data.messages.length === 0) {
+      els.wsBody.innerHTML = `
+        <div class="ws-empty">
+          <div class="glyph">#</div>
+          <h3>Noch keine Nachrichten</h3>
+          <p>Schreibe die erste Nachricht in #${escapeHtml(channel.name)}.</p>
+        </div>`;
+    } else {
+      const list = document.createElement('div');
+      list.className = 'msgs';
+      list.appendChild(daylineFor(data.messages[0].createdTimestamp));
+
+      for (const message of data.messages) {
+        list.appendChild(messageElement(message));
+        lastMessageId = message.id;
+      }
+
+      els.wsBody.appendChild(list);
+      els.wsBody.scrollTop = els.wsBody.scrollHeight;
+    }
+
+    document.getElementById('liveBadge').style.display = 'inline-flex';
+    startPolling();
+  } catch (error) {
+    els.wsBody.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">!</div>
+        <h3>Keine Nachrichten</h3>
+        <p>${escapeHtml(error.message)}</p>
+      </div>`;
+    document.getElementById('liveBadge').style.display = 'none';
+    toast(error.message, 'err');
+  }
+}
+
+async function pollNewMessages() {
+  if (!state.activeChannel || !lastMessageId || loading) return;
+  if (document.visibilityState !== 'visible') return;
+  if (!document.getElementById('page-botlogin').classList.contains('active')) return;
+
+  loading = true;
+  const channel = state.activeChannel;
+  const nearBottom = isNearBottom();
+
+  try {
+    const res = await fetch(
+      `/api/channels/${channel.id}/messages?after=${lastMessageId}&limit=50`,
+    );
+    if (!res.ok) return;
+
+    const data = await res.json();
+    if (state.activeChannel?.id !== channel.id || data.messages.length === 0) return;
+
+    let list = els.wsBody.querySelector('.msgs');
+    if (!list) {
+      els.wsBody.innerHTML = '';
+      list = document.createElement('div');
+      list.className = 'msgs';
+      list.appendChild(daylineFor(data.messages[0].createdTimestamp));
+      els.wsBody.appendChild(list);
+    }
+
+    for (const message of data.messages) {
+      list.appendChild(messageElement(message));
+      lastMessageId = message.id;
+    }
+
+    if (nearBottom) els.wsBody.scrollTop = els.wsBody.scrollHeight;
+  } catch {
+    // Netzwerkfehler: nächster Poll versucht es erneut.
+  } finally {
+    loading = false;
+  }
+}
+
+function daylineFor(timestamp) {
+  const line = document.createElement('div');
+  line.className = 'dayline';
+  const date = new Date(timestamp);
+  const today = new Date();
+  const sameDay = date.toDateString() === today.toDateString();
+  line.textContent = sameDay
+    ? 'Heute'
+    : date.toLocaleDateString('de-DE', { day: '2-digit', month: 'long', year: 'numeric' });
+  return line;
+}
+
+function linkify(value) {
+  return escapeHtml(value).replace(
+    /(https?:\/\/[^\s<]+)/g,
+    '<a href="$1" target="_blank" rel="noreferrer noopener">$1</a>',
+  );
 }
 
 document.getElementById('wsBack').addEventListener('click', () => {
+  stopPolling();
+  document.getElementById('liveBadge').style.display = 'none';
   els.loginView.style.display = 'block';
   els.workspaceView.style.display = 'none';
   els.btnLogin.disabled = false;
-  els.btnLogin.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.5A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18.3 18.3 0 0 0-5.5 0L8.7 3a19.8 19.8 0 0 0-4.9 1.5C.6 9.4-.3 14.2.2 18.9a19.9 19.9 0 0 0 6 3l1.2-2a12.8 12.8 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.8 12.8 0 0 1-2 1l1.2 2a19.9 19.9 0 0 0 6-3c.6-5.5-.9-10.2-3.5-14.4zM8.3 16c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg> Mit Discord anmelden`;
+  els.btnLogin.innerHTML = els.btnLogin.dataset.original || 'Mit Discord anmelden';
 });
 
 /* ---------- Composer ---------- */
@@ -1104,16 +1350,13 @@ async function sendMessage() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Senden fehlgeschlagen.');
 
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    bubble.style.cssText =
-      'align-self:flex-end;max-width:78%;background:rgba(255,90,78,.14);border:1px solid rgba(255,90,78,.28);border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:13.5px;';
-    bubble.textContent = content;
-    els.wsBody.appendChild(bubble);
-    els.wsBody.scrollTop = els.wsBody.scrollHeight;
-
     els.input.value = '';
     els.input.style.height = 'auto';
+
+    els.wsBody.scrollTop = els.wsBody.scrollHeight;
+    await pollNewMessages();
+    els.wsBody.scrollTop = els.wsBody.scrollHeight;
+
     toast('Nachricht gesendet.');
   } catch (error) {
     toast(error.message, 'err');

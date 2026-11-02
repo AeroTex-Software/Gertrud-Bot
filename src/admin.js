@@ -24,6 +24,7 @@ function channelGroupedStructure(client) {
       type: channel.type,
       parentId: channel.parentId ?? null,
       position: channel.position ?? 0,
+      writable: channel.type === 0 || channel.type === 5,
     }))
     .sort((a, b) => a.position - b.position);
 
@@ -56,6 +57,48 @@ function channelGroupedStructure(client) {
     },
     groups,
   };
+}
+
+function mapMessage(message) {
+  return {
+    id: message.id,
+    content: message.content ?? '',
+    createdTimestamp: message.createdTimestamp,
+    author: {
+      id: message.author?.id ?? null,
+      username: message.author?.username ?? 'Unbekannt',
+      displayName:
+        message.member?.displayName ?? message.author?.globalName ?? message.author?.username ?? 'Unbekannt',
+      avatar: message.author?.displayAvatarURL
+        ? message.author.displayAvatarURL({ extension: 'png', size: 64 })
+        : null,
+      bot: Boolean(message.author?.bot),
+    },
+    attachments: [...(message.attachments?.values() ?? [])].map((attachment) => ({
+      url: attachment.url,
+      name: attachment.name,
+      contentType: attachment.contentType ?? null,
+      width: attachment.width ?? null,
+      height: attachment.height ?? null,
+    })),
+    embeds: (message.embeds ?? []).slice(0, 3).map((embed) => ({
+      title: embed.title ?? null,
+      description: embed.description ?? null,
+      color: embed.color ?? null,
+      image: embed.image?.url ?? null,
+      thumbnail: embed.thumbnail?.url ?? null,
+      footer: embed.footer?.text ?? null,
+    })),
+  };
+}
+
+async function fetchMessages(channel, { limit = 50, after = null } = {}) {
+  const options = { limit };
+  if (after) options.after = after;
+  const collection = await channel.messages.fetch(options);
+  return [...collection.values()]
+    .sort((a, b) => a.createdTimestamp - b.createdTimestamp)
+    .map(mapMessage);
 }
 
 export async function initializeAdmin(client) {
@@ -172,6 +215,30 @@ export async function initializeAdmin(client) {
     const structure = channelGroupedStructure(client);
     if (!structure) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
     res.json(structure);
+  });
+
+  app.get('/api/channels/:channelId/messages', requireAuth, async (req, res) => {
+    const { channelId } = req.params;
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+    const after = typeof req.query.after === 'string' && /^\d{5,25}$/.test(req.query.after)
+      ? req.query.after
+      : null;
+
+    try {
+      const channel = await client.channels.fetch(channelId).catch(() => null);
+      if (!channel?.isTextBased?.()) {
+        return res.status(404).json({ error: 'Kanal nicht gefunden.' });
+      }
+
+      const messages = await fetchMessages(channel, { limit, after });
+      res.json({
+        channel: { id: channel.id, name: channel.name },
+        messages,
+      });
+    } catch (error) {
+      console.error('[WebUI] Nachrichten laden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Nachrichten konnten nicht geladen werden.' });
+    }
   });
 
   app.post('/api/bot/send', requireAuth, async (req, res) => {
