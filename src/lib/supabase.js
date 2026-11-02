@@ -24,32 +24,45 @@ export async function getSupabaseClient() {
 
 export async function saveModAction(userId, guildId, action, reason, duration = null, extra = {}) {
   const client = await getSupabaseClient();
-  const { data, error } = await client
-    .from('mod_actions')
-    .insert([
-      { 
-        user_id: userId, 
-        guild_id: guildId, 
-        action: action, 
-        reason: reason, 
-        duration: duration, 
-        extra: extra,
-        created_at: new Date().toISOString() 
-      },
-    ]);
+  
+  // Wir holen erst den aktuellen Nutzer, um seine Historie zu laden
+  const { data: user } = await client
+    .from('users')
+    .select('mod_history')
+    .eq('user_id', userId)
+    .single();
+
+  const history = user?.mod_history || [];
+  const newAction = {
+    id: Date.now().toString(),
+    action,
+    reason,
+    duration,
+    extra,
+    created_at: new Date().toISOString(),
+    guild_id: guildId
+  };
+
+  const { error } = await client
+    .from('users')
+    .upsert({ 
+      user_id: userId, 
+      mod_history: [...history, newAction] 
+    }, { onConflict: 'user_id' });
+
   if (error) console.error('[Supabase] saveModAction Error:', error);
-  return data;
 }
 
 export async function getUserActions(userId) {
   const client = await getSupabaseClient();
   const { data, error } = await client
-    .from('mod_actions')
-    .select('*')
+    .from('users')
+    .select('mod_history')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .single();
+  
   if (error) console.error('[Supabase] getUserActions Error:', error);
-  return data || [];
+  return data?.mod_history || [];
 }
 
 export async function saveUser(userId, username) {

@@ -1,6 +1,7 @@
 import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
 import { channelId, config } from '../config.js';
 import { buildWelcomeBanner } from '../lib/welcomeBanner.js';
+import { saveUser } from '../lib/supabase.js';
 
 function parseColor(value, fallback) {
   const hex = String(value ?? '')
@@ -12,7 +13,14 @@ function parseColor(value, fallback) {
 
 export default async function guildMemberAdd(member) {
   try {
-    // 1. Automatische Vergabe der Unverifiziert-Rolle
+    // 1. Nutzer in Supabase DB speichern (beim Beitritt)
+    try {
+      await saveUser(member.id, member.user.username);
+    } catch (e) {
+      console.error('[Supabase] Fehler beim Speichern des neuen Nutzers:', e.message);
+    }
+
+    // 2. Automatische Vergabe der Unverifiziert-Rolle
     const UNVERIFIED_ROLE = '1566489787953586328';
     await member.roles.add(UNVERIFIED_ROLE).catch(() => {});
 

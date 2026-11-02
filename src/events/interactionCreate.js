@@ -33,7 +33,7 @@ export default async function interactionCreate(interaction) {
             actions.slice(0, 25).map((action, index) => ({
               label: `${action.action} - ${action.reason?.slice(0, 50) || 'Kein Grund'}`,
               description: `Datum: ${action.created_at?.split('T')[0] || 'Unbekannt'}`,
-              value: `${index}:${action.id}`,
+              value: `${index}`,
             }))
           );
 
@@ -51,14 +51,18 @@ export default async function interactionCreate(interaction) {
 
     if (interaction.isStringSelectMenu()) {
       if (interaction.customId === 'mod:appeal_select') {
-        const selected = interaction.values[0];
-        const [index, actionId] = selected.split(':');
+        const selectedIndex = parseInt(interaction.values[0]);
         
         const actions = await getUserActions(interaction.user.id);
-        const action = actions[parseInt(index)];
+        const action = actions[selectedIndex];
+
+        if (!action) {
+          await interaction.reply({ content: 'Aktion nicht gefunden.', ephemeral: true });
+          return;
+        }
 
         const modal = new ModalBuilder()
-          .setCustomId(`mod:appeal_modal:${actionId}`)
+          .setCustomId(`mod:appeal_modal:${selectedIndex}`)
           .setTitle('Einspruch einlegen');
 
         const reasonInput = new TextInputBuilder()
@@ -80,9 +84,9 @@ export default async function interactionCreate(interaction) {
       if (interaction.customId.startsWith('mod:appeal_modal:')) {
         await interaction.deferReply({ ephemeral: true });
         
-        const actionId = interaction.customId.split(':')[2];
+        const index = parseInt(interaction.customId.split(':')[2]);
         const actions = await getUserActions(interaction.user.id);
-        const action = actions.find(a => a.id === actionId);
+        const action = actions[index];
         
         const caseType = action ? action.action : 'Unbekannte Aktion';
         const reason = interaction.fields.getTextInputValue('appeal_reason');
