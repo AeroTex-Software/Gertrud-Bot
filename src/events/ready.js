@@ -54,8 +54,9 @@ export default async function ready(client) {
     const captchaChannel = await client.channels.fetch('1566490391753265402').catch(() => null);
     if (captchaChannel) {
       const { sendCaptchaStart } = await import('../lib/captcha.js');
-      await sendCaptchaStart(captchaChannel);
-      console.log('[Ready] Verifizierungsnachricht gesendet.');
+      const result = await sendCaptchaStart(captchaChannel);
+      const status = result.created ? 'gesendet' : result.updated ? 'repariert' : 'unverändert';
+      console.log(`[Ready] Verifizierungsnachricht ${status}.`);
     }
   } catch (error) {
     console.error('[Ready] Fehler bei Captcha-Startnachricht:', error.message);

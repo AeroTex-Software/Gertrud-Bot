@@ -120,13 +120,12 @@ async function processVulnerabilities(client) {
       });
 
       seen[item.id] = { postedAt: new Date().toISOString() };
+      saveSeen(seen);
       await new Promise(resolve => setTimeout(resolve, 2000));
     } catch (e) {
       console.error(`Fehler beim Posten von ${item.title}:`, e.message);
     }
   }
-
-  saveSeen(seen);
 }
 
 export { processVulnerabilities };

@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EmbedBuilder } from 'discord.js';
 import { channelId, config, messagesDir } from '../config.js';
-import { deleteBotMessages } from './cleanup.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
 import { splitMessage } from './text.js';
@@ -231,48 +230,94 @@ export async function syncRules(client) {
   const parsed = parseRules(raw);
   const embeds = buildEmbeds(parsed, channel.guild);
   const groups = groupEmbeds(embeds);
+  const brand = config.rules?.brand || 'Aerotex';
+  const botId = client.user.id;
+
+  const isRulesMessage = (message) => {
+    if (message.author?.id !== botId) return false;
+    return (message.embeds ?? []).some((embed) => {
+      const footer = embed.footer?.text ?? '';
+      return footer.includes(brand) && /•\s*\d+\s*\/\s*\d+\s*$/.test(footer);
+    });
+  };
+
+  // Bestehende Regel-Nachrichten ermitteln (gespeicherte IDs zuerst).
   const stored = store.get('rulesMessageIds', []);
-  const ids = Array.isArray(stored) ? [...stored] : [];
+  const storedIds = Array.isArray(stored) ? stored : [];
+  const existing = [];
+  const seen = new Set();
 
-  let unchanged = ids.length === groups.length;
+  for (const id of storedIds) {
+    const message = await channel.messages.fetch(id).catch(() => null);
+    if (!message || !isRulesMessage(message)) continue;
+    seen.add(message.id);
+    existing.push(message);
+  }
 
-  if (unchanged) {
-    for (let index = 0; index < groups.length; index++) {
-      const message = await channel.messages.fetch(ids[index]).catch(() => null);
-      if (!message || !sameMessage(message.embeds, groups[index])) {
-        unchanged = false;
-        break;
-      }
+  const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  if (recent) {
+    const detected = [...recent.values()]
+      .filter((message) => isRulesMessage(message) && !seen.has(message.id))
+      .sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+
+    for (const message of detected) {
+      seen.add(message.id);
+      existing.push(message);
     }
   }
 
-  if (unchanged) {
-    const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
-    const botMessages = recent
-      ? [...recent.values()].filter(
-          (message) => message.author.id === client.user.id && !message.system,
-        ).length
-      : 0;
+  // Wenn alles bereits exakt stimmt: nichts anfassen.
+  if (existing.length === groups.length) {
+    const identical = existing.every((message, index) =>
+      sameMessage(message.embeds, groups[index]),
+    );
 
-    if (botMessages !== groups.length) unchanged = false;
+    if (identical) {
+      store.set('rulesMessageIds', existing.map((message) => message.id));
+      return {
+        created: 0,
+        updated: 0,
+        removed: 0,
+        pages: embeds.length,
+        changed: false,
+      };
+    }
   }
 
-  if (unchanged) {
-    return {
-      created: 0,
-      updated: 0,
-      removed: 0,
-      pages: embeds.length,
-      changed: false,
-    };
-  }
-
-  // Vor dem Update alle alten Bot-Nachrichten im Kanal entfernen.
-  const removed = await deleteBotMessages(channel, client.user.id);
-  const nextIds = [];
+  // Vorhandene Nachrichten bearbeiten (löst keine Benachrichtigung aus).
+  let edited = 0;
   let created = 0;
+  let removed = 0;
+  const nextIds = [];
 
-  for (let index = 0; index < groups.length; index++) {
+  const paired = Math.min(existing.length, groups.length);
+
+  for (let index = 0; index < paired; index++) {
+    const message = existing[index];
+
+    if (!sameMessage(message.embeds, groups[index])) {
+      const ok = await message
+        .edit({ content: '', embeds: groups[index] })
+        .then(() => true)
+        .catch((error) => {
+          console.error('Regeln, bearbeiten:', error.message);
+          return false;
+        });
+
+      if (ok) edited += 1;
+    }
+
+    nextIds.push(message.id);
+  }
+
+  // Überzählige Seiten entfernen (nur echte Regel-Nachrichten).
+  for (const surplus of existing.slice(groups.length)) {
+    const ok = await surplus.delete().then(() => true).catch(() => false);
+    if (ok) removed += 1;
+  }
+
+  // Fehlende Seiten ergänzen.
+  for (let index = paired; index < groups.length; index++) {
     const message = await channel
       .send({ content: '', embeds: groups[index] })
       .catch((error) => {
@@ -283,26 +328,27 @@ export async function syncRules(client) {
     if (!message) continue;
     nextIds.push(message.id);
     created += 1;
-
-    if (index === 0) {
-      // Keine Pin-Aktion mehr.
-    }
-
   }
 
   store.set('rulesMessageIds', nextIds);
 
-  const changed = created + removed > 0;
+  const changed = created + edited + removed > 0;
   if (changed) {
     await logMod(client, {
       kind: 'rules',
       action: 'Regeln aktualisiert',
       channelId: channel.id,
-      reason: `${created} neu, ${removed} entfernt, ${embeds.length} Seiten.`,
+      reason: `${created} neu, ${edited} bearbeitet, ${removed} entfernt, ${embeds.length} Seiten.`,
     });
   }
 
-  return { created, updated: 0, removed, pages: embeds.length, changed };
+  return {
+    created,
+    updated: edited,
+    removed,
+    pages: embeds.length,
+    changed,
+  };
 }
 
 export function watchRules(client) {

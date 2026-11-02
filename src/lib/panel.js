@@ -11,7 +11,6 @@ import {
 import { channelId, messagesDir, rootDir } from '../config.js';
 import * as store from './store.js';
 import { truncate } from './text.js';
-import { deleteBotMessages } from './cleanup.js';
 
 // check:allow-emoji
 // Voruebergehend Unicode-Emojis. Spaeter koennen hier Server-Emojis stehen.
@@ -131,6 +130,52 @@ function panelSignature(guild) {
     .digest('hex');
 }
 
+function panelButtonIds(message) {
+  const ids = new Set();
+  for (const row of message.components ?? []) {
+    for (const component of row.components ?? []) {
+      if (component.customId) ids.add(component.customId);
+    }
+  }
+  return ids;
+}
+
+function isPanelMessage(message, botId) {
+  if (message.author?.id !== botId) return false;
+  const ids = panelButtonIds(message);
+  return ids.has('gm:roles') && ids.has('gm:ticket');
+}
+
+function isPanelIntact(message, botId) {
+  if (!isPanelMessage(message, botId)) return false;
+
+  const textEmbed = (message.embeds ?? []).find(
+    (embed) => embed.description && embed.description.length > 0,
+  );
+  if (!textEmbed) return false;
+  if ((textEmbed.description ?? '').trim() !== panelText().trim()) return false;
+
+  if (fs.existsSync(BANNER_PATH)) {
+    const hasBanner =
+      (message.attachments?.size ?? 0) > 0 ||
+      (message.embeds ?? []).some((embed) => Boolean(embed.image?.url));
+    if (!hasBanner) return false;
+  }
+
+  const rules = channelId('rules');
+  if (rules) {
+    const hasRulesLink = [...(message.components ?? [])].some((row) =>
+      row.components?.some(
+        (component) =>
+          component.style === ButtonStyle.Link && (component.url ?? '').includes(rules),
+      ),
+    );
+    if (!hasRulesLink) return false;
+  }
+
+  return true;
+}
+
 export async function syncPanel(client) {
   const id = channelId('gemeindeamt');
   if (!id) throw new Error('Gemeindeamt-Kanal fehlt.');
@@ -141,35 +186,81 @@ export async function syncPanel(client) {
   }
 
   const guild = channel.guild;
+  const botId = client.user.id;
   const signature = panelSignature(guild);
-  const existingId = store.get('panelMessageId', null);
+  const payload = panelPayload(guild);
 
-  if (existingId && store.get('panelSignature', null) === signature) {
-    const existing = await channel.messages.fetch(existingId).catch(() => null);
-    if (existing) {
-      const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
-      const botMessages = recent
-        ? [...recent.values()].filter(
-            (message) => message.author.id === client.user.id && !message.system,
-          ).length
-        : 0;
+  const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+  const candidates = recent
+    ? [...recent.values()].filter((message) => isPanelMessage(message, botId))
+    : [];
 
-      if (botMessages === 1) {
-        return { created: false, edited: false, removed: 0, changed: false };
+  const storedId = store.get('panelMessageId', null);
+  const current =
+    candidates.find((message) => message.id === storedId) ?? candidates[0] ?? null;
+
+  // Nachricht ist vorhanden und inhaltlich korrekt: nichts senden.
+  if (current && isPanelIntact(current, botId)) {
+    const duplicateCount = candidates.length - 1;
+    for (const duplicate of candidates) {
+      if (duplicate.id === current.id) continue;
+      await duplicate.delete().catch(() => {});
+    }
+
+    store.set('panelMessageId', current.id);
+    store.set('panelSignature', signature);
+
+    return {
+      created: false,
+      edited: false,
+      removed: duplicateCount,
+      changed: duplicateCount > 0,
+    };
+  }
+
+  // Vorhandene, aber fehlerhafte Nachricht: bearbeiten statt neu senden.
+  if (current) {
+    const edited = await current
+      .edit(payload)
+      .then(() => true)
+      .catch((error) => {
+        console.error('Gemeindeamt, bearbeiten:', error.message);
+        return false;
+      });
+
+    if (edited) {
+      for (const duplicate of candidates) {
+        if (duplicate.id === current.id) continue;
+        await duplicate.delete().catch(() => {});
       }
+
+      store.set('panelMessageId', current.id);
+      store.set('panelSignature', signature);
+
+      return {
+        created: false,
+        edited: true,
+        removed: Math.max(0, candidates.length - 1),
+        changed: true,
+      };
     }
   }
 
-  const payload = panelPayload(guild);
-  
-  // Vor dem Update alle alten Bot-Nachrichten im Kanal entfernen.
-  const removed = await deleteBotMessages(channel, client.user.id);
-  
+  // Keine passende Nachricht vorhanden: eine neue anlegen.
+  for (const candidate of candidates) {
+    await candidate.delete().catch(() => {});
+  }
+
   const message = await channel.send(payload);
   store.set('panelMessageId', message.id);
   store.set('panelSignature', signature);
-  
-  return { created: removed === 0, edited: removed > 0, removed, changed: true };
+
+  return {
+    created: true,
+    edited: false,
+    removed: candidates.length,
+    changed: true,
+  };
 }
 
 export function watchPanel(client) {
