@@ -79,11 +79,12 @@ export default async function ready(client) {
   
   // Dynamischer Import des Admin-Panels mit präziser Fehlerausgabe
   try {
-    console.log('[Ready] Versuche AdminJS WebUI zu laden...');
-    await import('../admin.js');
-    console.log('[Ready] AdminJS WebUI erfolgreich geladen.');
+    console.log('[Ready] Versuche WebUI zu laden...');
+    const { initializeAdmin } = await import('../admin.js');
+    await initializeAdmin(client);
+    console.log('[Ready] WebUI erfolgreich geladen.');
   } catch (error) {
-    console.error('[Ready] AdminJS WebUI konnte nicht gestartet werden:');
+    console.error('[Ready] WebUI konnte nicht gestartet werden:');
     console.error(error);
     console.log('[Ready] Der Bot läuft trotzdem normal weiter.');
   }

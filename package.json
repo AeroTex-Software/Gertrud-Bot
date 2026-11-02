@@ -13,10 +13,8 @@
     "update-words": "node scripts/update-words.js"
   },
   "dependencies": {
-    "@adminjs/express": "^6.1.1",
     "@napi-rs/canvas": "^1.1.0",
     "@supabase/supabase-js": "^2.118.0",
-    "adminjs": "^7.8.17",
     "discord.js": "^14.27.0",
     "express": "^5.3.0",
     "express-session": "^1.19.0",

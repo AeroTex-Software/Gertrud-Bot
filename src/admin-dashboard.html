@@ -1,467 +1,1137 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aerotex | Bot Control Center</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=JetBrains+Mono:wght@300;500&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-deep: #0a0a0c;
-            --bg-surface: #141417;
-            --accent: #ff3e3e;
-            --accent-glow: rgba(255, 62, 62, 0.3);
-            --text-main: #e2e2e6;
-            --text-dim: #88888d;
-            --border: #2a2a2e;
-            --glass: rgba(20, 20, 23, 0.8);
-        }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aerotex · Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
+<style>
+:root{
+  --ink:#05060a;
+  --ink-2:#0a0c12;
+  --panel:rgba(17,20,29,.72);
+  --panel-solid:#11141d;
+  --panel-soft:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.075);
+  --line-strong:rgba(255,255,255,.14);
+  --text:#eef1f7;
+  --muted:#8b93a7;
+  --muted-2:#5f6678;
+  --accent:#ff5a4e;
+  --accent-soft:rgba(255,90,78,.14);
+  --cool:#6f8bff;
+  --cool-soft:rgba(111,139,255,.14);
+  --ok:#3ddc97;
+  --radius:18px;
+  --radius-sm:12px;
+  --sidebar:264px;
+}
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ink);
+  color:var(--text);
+  font-family:'Instrument Sans',system-ui,sans-serif;
+  font-size:15px;
+  line-height:1.55;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
 
-        body {
-            background-color: var(--bg-deep);
-            color: var(--text-main);
-            font-family: 'JetBrains Mono', monospace;
-            overflow: hidden;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+/* ---------- Background layers ---------- */
+#vanta-bg{position:fixed;inset:0;z-index:0}
+.bg-fallback{
+  position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(1100px 700px at 18% 8%, rgba(111,139,255,.16), transparent 60%),
+    radial-gradient(900px 600px at 92% 92%, rgba(255,90,78,.10), transparent 62%),
+    #05060a;
+}
+.grain{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.28;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+.vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%);
+}
 
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: url('https://grainy-gradients.vercel.app/noise.svg');
-            opacity: 0.05;
-            pointer-events: none;
-            z-index: 100;
-        }
+/* ---------- Shell ---------- */
+.shell{
+  position:relative;z-index:2;
+  display:grid;grid-template-columns:var(--sidebar) 1fr;
+  height:100vh;
+}
 
-        .container {
-            width: 95vw;
-            height: 90vh;
-            display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 20px;
-            position: relative;
-            animation: reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-        }
+/* ---------- Sidebar ---------- */
+.sidebar{
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(12,14,20,.92),rgba(8,9,14,.88));
+  backdrop-filter:blur(24px) saturate(130%);
+  border-right:1px solid var(--line);
+  padding:26px 18px 18px;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 28px}
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  background:linear-gradient(145deg,var(--accent),#c53127 70%);
+  display:grid;place-items:center;
+  font-family:'Bricolage Grotesque';font-weight:800;font-size:18px;color:#fff;
+  box-shadow:0 8px 22px rgba(255,90,78,.32), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.1}
+.brand-name{font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;letter-spacing:.04em}
+.brand-sub{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
 
-        @keyframes reveal {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+.nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.nav-label{
+  font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted-2);padding:0 12px;margin:8px 0 8px;
+}
+.nav-item{
+  position:relative;display:flex;align-items:center;gap:12px;
+  padding:11px 12px;border-radius:11px;cursor:pointer;
+  color:var(--muted);font-weight:500;font-size:14.5px;
+  border:1px solid transparent;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+  user-select:none;
+}
+.nav-item svg{width:18px;height:18px;flex:none;opacity:.85}
+.nav-item:hover{background:var(--panel-soft);color:var(--text)}
+.nav-item.active{
+  background:linear-gradient(90deg,rgba(255,90,78,.16),rgba(255,90,78,.03));
+  color:#fff;border-color:rgba(255,90,78,.28);
+}
+.nav-item.active::before{
+  content:'';position:absolute;left:-18px;top:50%;transform:translateY(-50%);
+  width:3px;height:20px;border-radius:0 3px 3px 0;background:var(--accent);
+  box-shadow:0 0 14px var(--accent);
+}
+.nav-item .badge{
+  margin-left:auto;font-family:'JetBrains Mono';font-size:10px;
+  padding:2px 6px;border-radius:6px;background:var(--cool-soft);color:#a8b8ff;
+  border:1px solid rgba(111,139,255,.25);
+}
 
-        .sidebar {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            padding: 24px;
-            position: relative;
-            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), 0 100%);
-        }
+.sidebar-footer{
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;
+}
+.avatar-me{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  background:linear-gradient(140deg,#2b3247,#151a26);
+  border:1px solid var(--line-strong);
+  display:grid;place-items:center;font-weight:600;font-size:13px;color:#cfd5e6;
+  overflow:hidden;
+}
+.avatar-me img{width:100%;height:100%;object-fit:cover}
+.me-meta{flex:1;min-width:0}
+.me-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-role{font-size:11px;color:var(--muted-2)}
+.logout{
+  width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  color:var(--muted);border:1px solid transparent;text-decoration:none;
+  transition:.18s;
+}
+.logout:hover{background:var(--panel-soft);color:var(--text);border-color:var(--line)}
 
-        .brand {
-            font-family: 'Syncopate', sans-serif;
-            font-weight: 700;
-            font-size: 1.5rem;
-            letter-spacing: -1px;
-            color: var(--accent);
-            margin-bottom: 40px;
-            text-transform: uppercase;
-            border-left: 4px solid var(--accent);
-            padding-left: 12px;
-        }
+/* ---------- Main ---------- */
+.main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.topbar{
+  height:70px;flex:none;display:flex;align-items:center;gap:16px;
+  padding:0 34px;border-bottom:1px solid var(--line);
+  background:rgba(6,7,11,.45);backdrop-filter:blur(18px);
+}
+.crumbs{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted-2)}
+.crumbs b{color:var(--text);font-weight:600;font-size:14px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pill{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;
+  background:var(--panel-soft);border:1px solid var(--line);color:var(--muted);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted-2)}
+.dot.live{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.9);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
-        .nav-group {
-            margin-bottom: 30px;
-        }
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:34px}
+.scroll::-webkit-scrollbar{width:10px}
+.scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:8px;border:3px solid transparent;background-clip:content-box}
+.scroll::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.13);background-clip:content-box}
 
-        .nav-label {
-            font-size: 0.7rem;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 12px;
-            display: block;
-        }
+.page{display:none;animation:rise .42s cubic-bezier(.2,.7,.2,1) both}
+.page.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
-        .nav-item {
-            display: block;
-            padding: 12px;
-            color: var(--text-main);
-            text-decoration: none;
-            font-size: 0.9rem;
-            border: 1px solid transparent;
-            transition: all 0.2s ease;
-            cursor: pointer;
-            margin-bottom: 8px;
-            background: transparent;
-            width: 100%;
-            text-align: left;
-            font-family: inherit;
-        }
+/* ---------- Overview ---------- */
+.hero{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+  margin-bottom:30px;flex-wrap:wrap;
+}
+.eyebrow{
+  font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--accent);font-weight:600;margin-bottom:10px;
+}
+h1{
+  font-family:'Bricolage Grotesque';
+  font-size:clamp(28px,3.4vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.08;
+}
+h1 span{color:var(--muted-2)}
+.hero p{color:var(--muted);max-width:56ch;margin-top:12px;font-size:15px}
 
-        .nav-item:hover {
-            background: var(--border);
-            border-color: var(--accent);
-            padding-left: 18px;
-            color: #fff;
-        }
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(196px,1fr));margin-bottom:26px}
+.card{
+  position:relative;overflow:hidden;
+  background:var(--panel);backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;
+  transition:transform .25s cubic-bezier(.2,.7,.2,1),border-color .25s;
+}
+.card::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.06),transparent 42%);
+}
+.card:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.stat-label{
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted-2);margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.stat-value{
+  font-family:'Bricolage Grotesque';font-size:34px;font-weight:800;
+  letter-spacing:-.02em;line-height:1;
+}
+.stat-value small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.stat-foot{margin-top:12px;font-size:12px;color:var(--muted-2);display:flex;align-items:center;gap:6px}
 
-        .nav-item.active {
-            background: var(--accent);
-            color: #fff;
-            border-color: var(--accent);
-        }
+.two-col{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+@media(max-width:1080px){.two-col{grid-template-columns:1fr}}
 
-        .main-content {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            display: grid;
-            grid-template-columns: 260px 1fr;
-            overflow: hidden;
-            position: relative;
-        }
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-family:'Bricolage Grotesque';font-size:16px;font-weight:600;letter-spacing:-.01em}
+.section-more{font-size:12px;color:var(--muted-2)}
 
-        .channel-list {
-            background: rgba(0,0,0,0.2);
-            border-right: 1px solid var(--border);
-            padding: 20px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+.activity{display:flex;flex-direction:column;gap:2px}
+.act{
+  display:flex;gap:12px;padding:12px 10px;border-radius:10px;
+  transition:background .18s;
+}
+.act:hover{background:var(--panel-soft)}
+.act-ico{
+  width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;
+  background:var(--panel-soft);border:1px solid var(--line);
+}
+.act-body{min-width:0}
+.act-title{font-size:13.5px;font-weight:500}
+.act-meta{font-size:11.5px;color:var(--muted-2);margin-top:1px}
+.act-time{margin-left:auto;font-size:11px;color:var(--muted-2);font-family:'JetBrains Mono';white-space:nowrap}
 
-        .channel-item {
-            padding: 8px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            color: var(--text-dim);
-            display: flex;
-            align-items: center;
-            transition: background 0.2s;
-        }
+.services{display:flex;flex-direction:column;gap:10px}
+.svc{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 14px;border-radius:12px;
+  background:var(--panel-soft);border:1px solid var(--line);
+}
+.svc-name{font-size:13.5px;font-weight:500}
+.svc-state{margin-left:auto;font-size:11.5px;color:var(--ok);display:flex;align-items:center;gap:6px}
 
-        .channel-item:hover {
-            background: var(--border);
-            color: var(--text-main);
-        }
+/* ---------- Bot login (scnx style) ---------- */
+.login-wrap{
+  min-height:calc(100vh - 210px);display:grid;place-items:center;padding:10px 0 30px;
+}
+.login-card{
+  width:min(720px,100%);
+  background:linear-gradient(180deg,rgba(20,23,33,.9),rgba(12,14,20,.92));
+  border:1px solid var(--line-strong);border-radius:26px;
+  padding:46px 42px 38px;text-align:center;
+  box-shadow:0 40px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
+  position:relative;overflow:hidden;
+}
+.login-card::before{
+  content:'';position:absolute;top:-160px;left:50%;transform:translateX(-50%);
+  width:520px;height:320px;border-radius:50%;
+  background:radial-gradient(circle,rgba(111,139,255,.24),transparent 68%);
+  filter:blur(18px);
+}
+.bot-avatar{
+  width:96px;height:96px;border-radius:50%;margin:0 auto 20px;position:relative;
+  background:linear-gradient(145deg,#242b3d,#0e121a);
+  border:1px solid rgba(255,255,255,.16);
+  display:grid;place-items:center;overflow:hidden;
+  box-shadow:0 18px 44px rgba(0,0,0,.55);
+}
+.bot-avatar img{width:100%;height:100%;object-fit:cover}
+.bot-avatar .fallback{font-family:'Bricolage Grotesque';font-size:34px;font-weight:800;color:#8c96ae}
+.online-ring{
+  position:absolute;bottom:4px;right:4px;width:20px;height:20px;border-radius:50%;
+  background:var(--ok);border:4px solid #141722;
+}
+.login-card h2{
+  font-family:'Bricolage Grotesque';font-size:30px;font-weight:800;
+  letter-spacing:-.02em;margin-bottom:8px;position:relative;
+}
+.bot-tag{
+  font-family:'JetBrains Mono';font-size:12.5px;color:var(--muted);
+  position:relative;margin-bottom:16px;
+}
+.verified{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;color:#a8b8ff;background:var(--cool-soft);
+  border:1px solid rgba(111,139,255,.3);border-radius:999px;
+  padding:3px 10px;margin-left:8px;vertical-align:middle;
+}
+.login-lead{color:var(--muted);max-width:46ch;margin:0 auto 26px;position:relative}
 
-        .channel-item.active {
-            background: rgba(255, 62, 62, 0.1);
-            color: var(--accent);
-            font-weight: 500;
-        }
+.scope-list{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+  margin-bottom:30px;position:relative;
+}
+.scope{
+  font-family:'JetBrains Mono';font-size:11px;
+  padding:5px 11px;border-radius:8px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  color:var(--muted);
+}
 
-        .chat-area {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            background: radial-gradient(circle at top right, #1a1a1f, var(--bg-surface));
-        }
+.btn-discord{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:11px;
+  width:100%;max-width:360px;margin:0 auto;
+  padding:15px 26px;border:none;border-radius:13px;cursor:pointer;
+  background:linear-gradient(180deg,#5865f2,#4752c4);
+  color:#fff;font-family:'Instrument Sans';font-size:15px;font-weight:600;
+  box-shadow:0 12px 30px rgba(88,101,242,.36), inset 0 1px 0 rgba(255,255,255,.24);
+  transition:transform .18s,box-shadow .18s,filter .18s;
+}
+.btn-discord:hover{transform:translateY(-2px);box-shadow:0 18px 42px rgba(88,101,242,.48);filter:brightness(1.06)}
+.btn-discord:active{transform:translateY(0)}
+.btn-discord:disabled{opacity:.6;cursor:progress;transform:none}
 
-        .chat-header {
-            padding: 16px 24px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: var(--glass);
-            backdrop-filter: blur(10px);
-        }
+.login-foot{
+  margin-top:22px;font-size:12.5px;color:var(--muted-2);position:relative;
+}
+.login-foot a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line-strong)}
+.login-foot a:hover{color:var(--text)}
 
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
+/* ---------- Workspace ---------- */
+.workspace{
+  display:grid;grid-template-columns:68px 246px 1fr;
+  height:calc(100vh - 138px);
+  min-height:520px;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:rgba(9,10,15,.82);
+  backdrop-filter:blur(18px);
+  box-shadow:0 30px 70px rgba(0,0,0,.5);
+}
+.ws-rail{
+  background:rgba(6,7,11,.9);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;
+}
+.ws-server{
+  width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+  font-family:'Bricolage Grotesque';font-weight:700;font-size:15px;color:#cfd5e6;
+  cursor:default;overflow:hidden;
+}
+.ws-server img{width:100%;height:100%;object-fit:cover}
+.ws-server.active{
+  background:linear-gradient(145deg,var(--accent),#c53127);
+  border-color:transparent;color:#fff;
+  box-shadow:0 8px 20px rgba(255,90,78,.34);
+}
+.ws-rail hr{width:26px;border:none;border-top:1px solid var(--line);margin:4px 0}
 
-        .message {
-            display: flex;
-            gap: 12px;
-            animation: slideIn 0.3s ease-out;
-        }
+.ws-channels{
+  background:rgba(11,13,19,.85);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;
+}
+.ws-head{
+  height:52px;flex:none;display:flex;align-items:center;padding:0 16px;
+  border-bottom:1px solid var(--line);
+  font-family:'Bricolage Grotesque';font-weight:600;font-size:14px;letter-spacing:-.01em;
+}
+.ws-scroll{overflow-y:auto;padding:12px 10px;flex:1}
+.ws-scroll::-webkit-scrollbar{width:8px}
+.ws-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:8px}
+.ws-group{margin-bottom:14px}
+.ws-group-title{
+  font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted-2);padding:0 8px 6px;font-weight:600;
+}
+.ws-chan{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 9px;border-radius:8px;cursor:pointer;
+  color:var(--muted);font-size:13.5px;
+  transition:background .15s,color .15s;
+}
+.ws-chan:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.ws-chan.active{background:rgba(255,90,78,.13);color:#fff}
+.ws-chan svg{width:15px;height:15px;flex:none;opacity:.6}
+.ws-chan.active svg{opacity:1;color:var(--accent)}
+.ws-chan span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-        @keyframes slideIn {
-            from { opacity: 0; transform: translateX(-10px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
+.ws-main{display:flex;flex-direction:column;min-width:0;background:rgba(13,15,22,.6)}
+.ws-main-head{
+  height:52px;flex:none;display:flex;align-items:center;gap:9px;
+  padding:0 18px;border-bottom:1px solid var(--line);
+  font-weight:600;font-size:14px;
+}
+.ws-main-head .hash{color:var(--accent);font-family:'Bricolage Grotesque';font-size:19px}
+.ws-main-head small{
+  margin-left:auto;font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);font-weight:400;
+}
+.ws-body{
+  flex:1;overflow-y:auto;padding:26px;display:flex;flex-direction:column;gap:14px;
+}
+.ws-empty{
+  margin:auto;text-align:center;max-width:40ch;
+}
+.ws-empty .glyph{
+  width:64px;height:64px;margin:0 auto 18px;border-radius:20px;
+  display:grid;place-items:center;
+  background:var(--panel-soft);border:1px solid var(--line);
+  font-size:26px;
+}
+.ws-empty h3{font-family:'Bricolage Grotesque';font-size:18px;font-weight:600;margin-bottom:6px}
+.ws-empty p{color:var(--muted-2);font-size:13.5px}
 
-        .msg-avatar {
-            width: 40px;
-            height: 40px;
-            background: var(--accent);
-            border-radius: 50%;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            color: #fff;
-            box-shadow: 0 0 10px var(--accent-glow);
-        }
+.composer{
+  flex:none;padding:14px 18px 18px;border-top:1px solid var(--line);
+}
+.composer-box{
+  display:flex;align-items:flex-end;gap:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  border-radius:14px;padding:10px 10px 10px 14px;
+  transition:border-color .18s,background .18s;
+}
+.composer-box:focus-within{border-color:rgba(255,90,78,.45);background:rgba(255,255,255,.06)}
+.composer textarea{
+  flex:1;resize:none;border:none;outline:none;background:transparent;
+  color:var(--text);font-family:'Instrument Sans';font-size:14px;line-height:1.5;
+  max-height:140px;padding:6px 0;
+}
+.composer textarea::placeholder{color:var(--muted-2)}
+.send{
+  flex:none;width:38px;height:38px;border-radius:10px;border:none;cursor:pointer;
+  background:linear-gradient(145deg,var(--accent),#c53127);color:#fff;
+  display:grid;place-items:center;
+  box-shadow:0 8px 20px rgba(255,90,78,.32);
+  transition:transform .16s,filter .16s;
+}
+.send:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.send:disabled{opacity:.5;cursor:default;transform:none}
+.send svg{width:17px;height:17px}
 
-        .msg-content {
-            display: flex;
-            flex-direction: column;
-        }
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;bottom:26px;right:26px;z-index:60;
+  display:flex;align-items:center;gap:10px;
+  padding:13px 18px;border-radius:12px;
+  background:rgba(20,23,33,.96);border:1px solid var(--line-strong);
+  box-shadow:0 20px 50px rgba(0,0,0,.5);
+  font-size:13.5px;
+  transform:translateY(24px);opacity:0;pointer-events:none;
+  transition:.32s cubic-bezier(.2,.7,.2,1);
+}
+.toast.show{transform:none;opacity:1}
+.toast .dot{width:8px;height:8px}
+.toast.err .dot{background:var(--accent);box-shadow:0 0 8px rgba(255,90,78,.8)}
+.toast.ok .dot{background:var(--ok);box-shadow:0 0 8px rgba(61,220,151,.8)}
 
-        .msg-header {
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
-            margin-bottom: 4px;
-        }
+/* ---------- Settings ---------- */
+.setting-row{
+  display:flex;align-items:center;gap:16px;
+  padding:18px 20px;border-bottom:1px solid var(--line);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-row .txt{flex:1;min-width:0}
+.setting-row .txt b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}
+.setting-row .txt span{font-size:12.5px;color:var(--muted-2)}
+.mono{
+  font-family:'JetBrains Mono';font-size:12px;color:var(--muted);
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  border-radius:8px;padding:5px 10px;
+}
 
-        .msg-user {
-            font-weight: 700;
-            color: var(--accent);
-            font-size: 0.9rem;
-        }
-
-        .msg-time {
-            font-size: 0.7rem;
-            color: var(--text-dim);
-        }
-
-        .msg-text {
-            font-size: 0.95rem;
-            line-height: 1.5;
-            color: var(--text-main);
-        }
-
-        .chat-input-area {
-            padding: 24px;
-            background: var(--bg-surface);
-            border-top: 1px solid var(--border);
-        }
-
-        .input-wrapper {
-            background: var(--bg-deep);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            display: flex;
-            padding: 8px;
-            transition: border-color 0.3s ease;
-        }
-
-        .input-wrapper:focus-within {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 1px var(--accent);
-        }
-
-        #msgInput {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text-main);
-            padding: 10px;
-            font-family: inherit;
-            outline: none;
-            font-size: 0.9rem;
-        }
-
-        .send-btn {
-            background: var(--accent);
-            color: #fff;
-            border: none;
-            padding: 8px 20px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-family: 'Syncopate', sans-serif;
-            font-weight: 700;
-            font-size: 0.7rem;
-            transition: transform 0.1s, filter 0.2s;
-        }
-
-        .send-btn:hover {
-            filter: brightness(1.2);
-        }
-
-        .send-btn:active {
-            transform: scale(0.95);
-        }
-
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: var(--bg-deep);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 10px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--text-dim);
-        }
-    </style>
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .scroll{padding:22px}
+  .workspace{grid-template-columns:1fr}
+  .ws-rail,.ws-channels{display:none}
+}
+</style>
 </head>
 <body>
+<div class="bg-fallback"></div>
+<div id="vanta-bg"></div>
+<div class="grain"></div>
+<div class="vignette"></div>
 
-<div class="container">
-    <aside class="sidebar">
-        <div class="brand">Aerotex</div>
-        
-        <div class="nav-group">
-            <span class="nav-label">System</span>
-            <button class="nav-item active">Dashboard</button>
-            <button class="nav-item">Bot Control</button>
-            <button class="nav-item">User Logs</button>
+<div class="shell">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-text">
+        <div class="brand-name">AEROTEX</div>
+        <div class="brand-sub">Control Center</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-label">Verwaltung</div>
+
+      <div class="nav-item active" data-page="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+        <span>Dashboard</span>
+      </div>
+
+      <div class="nav-item" data-page="botlogin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V3.5"/><circle cx="9" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1.1" fill="currentColor" stroke="none"/><path d="M9.5 16.2h5"/></svg>
+        <span>Als Bot anmelden</span>
+        <span class="badge">NEU</span>
+      </div>
+
+      <div class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6 1.7 1.7 0 0 0 10 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        <span>Einstellungen</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="avatar-me" id="meAvatar">A</div>
+      <div class="me-meta">
+        <div class="me-name" id="meName">Administrator</div>
+        <div class="me-role">OIDC · Angemeldet</div>
+      </div>
+      <a class="logout" href="/auth/logout" title="Abmelden">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <span>Aerotex</span>
+        <span>/</span>
+        <b id="crumbCurrent">Dashboard</b>
+      </div>
+      <div class="topbar-right">
+        <span class="pill"><span class="dot live"></span> Bot verbunden</span>
+        <span class="pill" id="pingPill">— ms</span>
+      </div>
+    </header>
+
+    <div class="scroll" id="scrollArea">
+
+      <!-- ============ OVERVIEW ============ -->
+      <section class="page active" id="page-overview">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Übersicht</div>
+            <h1 id="greeting">Willkommen zurück<span>.</span></h1>
+            <p>Alles auf einen Blick: Serverstatus, Mitglieder und die wichtigsten Kennzahlen deines Bots – live und in Echtzeit.</p>
+          </div>
         </div>
 
-        <div class="nav-group">
-            <span class="nav-label">Admin</span>
-            <button class="nav-item">Settings</button>
-            <button class="nav-item">API Keys</button>
+        <div class="grid stats">
+          <div class="card">
+            <div class="stat-label">Mitglieder</div>
+            <div class="stat-value" id="statMembers">—</div>
+            <div class="stat-foot"><span class="dot live"></span> Server aktiv</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Kanäle</div>
+            <div class="stat-value" id="statChannels">—</div>
+            <div class="stat-foot">Text, Voice &amp; Forum</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Offene Tickets</div>
+            <div class="stat-value" id="statTickets">—</div>
+            <div class="stat-foot">Support &amp; Einsprüche</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">Latenz</div>
+            <div class="stat-value"><span id="statPing">—</span><small>ms</small></div>
+            <div class="stat-foot">Gateway-Verbindung</div>
+          </div>
         </div>
-    </aside>
 
-    <main class="main-content">
-        <div class="channel-list" id="channelList">
-            <div class="channel-item active" data-id="general"># general</div>
-            <div class="channel-item" data-id="mod-logs"># mod-logs</div>
-            <div class="channel-item" data-id="tickets"># tickets</div>
-            <div class="channel-item" data-id="announcements"># announcements</div>
-        </div>
-
-        <div class="chat-area">
-            <header class="chat-header">
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <span style="color:var(--text-dim)">#</span>
-                    <span id="currentChannel" style="font-weight:bold; font-family:'Syncopate'">general</span>
+        <div class="two-col">
+          <div class="card">
+            <div class="section-head">
+              <div class="section-title">Letzte Aktivität</div>
+              <div class="section-more">Live</div>
+            </div>
+            <div class="activity">
+              <div class="act">
+                <div class="act-ico">🛡️</div>
+                <div class="act-body">
+                  <div class="act-title">Verifizierungssystem aktiv</div>
+                  <div class="act-meta">Neue Mitglieder werden automatisch geprüft</div>
                 </div>
-                <div style="font-size: 0.7rem; color: var(--text-dim)">CONNECTED // AEROTEX_CORE</div>
-            </header>
-
-            <div class="chat-messages" id="chatMessages">
-                <div class="message">
-                    <div class="msg-avatar">G</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="msg-user">Gertrud Bot</span>
-                            <span class="msg-time">Heute 12:00</span>
-                        </div>
-                        <div class="msg-text">Willkommen im Aerotex Command Center. Wähle einen Kanal und sende Nachrichten als Bot.</div>
-                    </div>
+                <div class="act-time">jetzt</div>
+              </div>
+              <div class="act">
+                <div class="act-ico">📡</div>
+                <div class="act-body">
+                  <div class="act-title">Schwachstellen-Tracker</div>
+                  <div class="act-meta">CVE- und BSI-Feeds werden überwacht</div>
                 </div>
+                <div class="act-time">10 min</div>
+              </div>
+              <div class="act">
+                <div class="act-ico">📜</div>
+                <div class="act-body">
+                  <div class="act-title">Regeln synchronisiert</div>
+                  <div class="act-meta">Gemeindeamt &amp; Regeln aktuell</div>
+                </div>
+                <div class="act-time">15 min</div>
+              </div>
+              <div class="act">
+                <div class="act-ico">🎫</div>
+                <div class="act-body">
+                  <div class="act-title">Ticket-System bereit</div>
+                  <div class="act-meta">Kanäle werden automatisch erstellt</div>
+                </div>
+                <div class="act-time">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <div class="section-title">Systemstatus</div>
+            </div>
+            <div class="services">
+              <div class="svc">
+                <div class="act-ico">🤖</div>
+                <div class="svc-name">Bot Gateway</div>
+                <div class="svc-state"><span class="dot live"></span> Online</div>
+              </div>
+              <div class="svc">
+                <div class="act-ico">🗄️</div>
+                <div class="svc-name">Supabase</div>
+                <div class="svc-state"><span class="dot live"></span> Verbunden</div>
+              </div>
+              <div class="svc">
+                <div class="act-ico">🔐</div>
+                <div class="svc-name">OIDC Login</div>
+                <div class="svc-state"><span class="dot live"></span> Aktiv</div>
+              </div>
+              <div class="svc">
+                <div class="act-ico">⏱️</div>
+                <div class="svc-name">Uptime</div>
+                <div class="svc-state" id="svcUptime">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ BOT LOGIN ============ -->
+      <section class="page" id="page-botlogin">
+        <div id="loginView">
+          <div class="login-wrap">
+            <div class="login-card">
+              <div class="bot-avatar" id="botAvatar">
+                <span class="fallback">G</span>
+                <span class="online-ring"></span>
+              </div>
+              <h2>
+                <span id="botName">Gertrud</span>
+                <span class="verified">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 2.1 3.2-.4 1.2 3 2.9 1.3-.8 3.1 1.6 2.8-2.4 2.1.2 3.2-3.1.9-1.7 2.7-3-1.1-3 1.1-1.7-2.7-3.1-.9.2-3.2L3.5 15l1.6-2.8-.8-3.1L7.2 7.8l1.2-3 3.2.4L12 2z"/><path d="M8.6 12.4l2.3 2.3 4.5-4.6" stroke="#0a0c12" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Verifiziert
+                </span>
+              </h2>
+              <div class="bot-tag" id="botTag">TEX.Gertrud#0000</div>
+              <p class="login-lead">Melde den Bot an, um deine Serverstruktur zu sehen, Kanäle zu verwalten und direkt Nachrichten zu senden – ohne Discord zu verlassen.</p>
+
+              <div class="scope-list">
+                <span class="scope">channels.read</span>
+                <span class="scope">messages.send</span>
+                <span class="scope">guilds.read</span>
+                <span class="scope">moderation</span>
+              </div>
+
+              <button class="btn-discord" id="btnLogin">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.5A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18.3 18.3 0 0 0-5.5 0L8.7 3a19.8 19.8 0 0 0-4.9 1.5C.6 9.4-.3 14.2.2 18.9a19.9 19.9 0 0 0 6 3l1.2-2a12.8 12.8 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.8 12.8 0 0 1-2 1l1.2 2a19.9 19.9 0 0 0 6-3c.6-5.5-.9-10.2-3.5-14.4zM8.3 16c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
+                Mit Discord anmelden
+              </button>
+
+              <div class="login-foot">
+                Beim Anmelden wird der Bot als Anwendung verbunden. <a href="#" id="inviteLink">Bot zu einem Server hinzufügen</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="workspaceView" style="display:none">
+          <div class="workspace">
+            <div class="ws-rail">
+              <div class="ws-server active" id="wsGuildIcon">A</div>
+              <hr />
+              <div class="ws-server" title="Bot-Profil">🤖</div>
+              <div class="ws-server" title="Zurück" id="wsBack">←</div>
             </div>
 
-            <div class="chat-input-area">
-                <div class="input-wrapper">
-                    <input type="text" id="msgInput" placeholder="Nachricht an den Bot senden...">
-                    <button class="send-btn" id="sendBtn">SENDEN</button>
-                </div>
+            <div class="ws-channels">
+              <div class="ws-head" id="wsGuildName">Server</div>
+              <div class="ws-scroll" id="channelList"></div>
             </div>
+
+            <div class="ws-main">
+              <div class="ws-main-head">
+                <span class="hash">#</span>
+                <span id="activeChannelName">wähle einen Kanal</span>
+                <small id="activeChannelId"></small>
+              </div>
+              <div class="ws-body" id="wsBody">
+                <div class="ws-empty">
+                  <div class="glyph">📡</div>
+                  <h3>Bot ist angemeldet</h3>
+                  <p>Wähle links einen Kanal aus, um direkt als Bot zu schreiben.</p>
+                </div>
+              </div>
+              <div class="composer">
+                <div class="composer-box">
+                  <textarea id="messageInput" rows="1" placeholder="Nachricht als Bot senden…" disabled></textarea>
+                  <button class="send" id="btnSend" disabled title="Senden">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-    </main>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="page" id="page-settings">
+        <div class="hero" style="margin-bottom:24px">
+          <div>
+            <div class="eyebrow">Konfiguration</div>
+            <h1>Einstellungen<span>.</span></h1>
+            <p>Verbindungsdaten und Identität dieser Verwaltung.</p>
+          </div>
+        </div>
+        <div class="card" style="padding:0">
+          <div class="setting-row">
+            <div class="txt"><b>Identity Provider</b><span>OIDC-Sitzung für den Zugriff auf dieses Panel</span></div>
+            <div class="mono">auth.maximilian-grimm.de</div>
+          </div>
+          <div class="setting-row">
+            <div class="txt"><b>Bot-Anwendung</b><span>Discord-Benutzer, der mit dieser Oberfläche verbunden ist</span></div>
+            <div class="mono" id="setBotTag">—</div>
+          </div>
+          <div class="setting-row">
+            <div class="txt"><b>API-Endpunkt</b><span>Geschützte Schnittstelle für Nachrichtenversand</span></div>
+            <div class="mono">POST /api/bot/send</div>
+          </div>
+          <div class="setting-row">
+            <div class="txt"><b>Sitzung beenden</b><span>Meldet dich von der Verwaltung ab</span></div>
+            <a class="mono" href="/auth/logout" style="text-decoration:none">Abmelden →</a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
 </div>
 
+<div class="toast" id="toast"><span class="dot"></span><span id="toastText"></span></div>
+
 <script>
-    const msgInput = document.getElementById('msgInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const chatMessages = document.getElementById('chatMessages');
-    const channelItems = document.querySelectorAll('.channel-item');
-    const currentChannelLabel = document.getElementById('currentChannel');
-
-    let activeChannelId = 'general';
-
-    channelItems.forEach(item => {
-        item.addEventListener('click', () => {
-            channelItems.forEach(i => i.classList.remove('active'));
-            item.classList.add('active');
-            activeChannelId = item.getAttribute('data-id');
-            currentChannelLabel.innerText = item.innerText.replace('# ', '');
-            
-            chatMessages.innerHTML = `
-                <div class="message">
-                    <div class="msg-avatar">G</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="msg-user">Gertrud Bot</span>
-                            <span class="msg-time">System</span>
-                        </div>
-                        <div class="msg-text">Kanal ${activeChannelId} geladen. Bereit für Übermittlung.</div>
-                    </div>
-                </div>
-            `;
-        });
+/* ---------- Background ---------- */
+(function initBackground(){
+  if (typeof VANTA === 'undefined' || typeof THREE === 'undefined') return;
+  try {
+    VANTA.NET({
+      el: '#vanta-bg',
+      mouseControls: true,
+      touchControls: true,
+      gyroControls: false,
+      minHeight: 200,
+      minWidth: 200,
+      scale: 1,
+      scaleMobile: 1,
+      color: 0x6f8bff,
+      backgroundColor: 0x05060a,
+      points: 11,
+      maxDistance: 24,
+      spacing: 16,
+      showDots: true,
     });
+  } catch (err) {
+    console.warn('Vanta konnte nicht geladen werden:', err);
+  }
+})();
 
-    async function sendMessage() {
-        const content = msgInput.value.trim();
-        if (!content) return;
+/* ---------- State ---------- */
+const state = {
+  user: null,
+  bot: null,
+  structure: null,
+  activeChannel: null,
+};
 
-        const msgDiv = document.createElement('div');
-        msgDiv.className = 'message';
-        msgDiv.innerHTML = `
-            <div class="msg-avatar" style="background:var(--border)">U</div>
-            <div class="msg-content">
-                <div class="msg-header">
-                    <span class="msg-user" style="color:var(--text-dim)">Administrator</span>
-                    <span class="msg-time">Jetzt</span>
-                </div>
-                <div class="msg-text">${content}</div>
-            </div>
-        `;
-        chatMessages.appendChild(msgDiv);
-        msgInput.value = '';
-        chatMessages.scrollTop = chatMessages.scrollHeight;
+const els = {
+  meName: document.getElementById('meName'),
+  meAvatar: document.getElementById('meAvatar'),
+  crumb: document.getElementById('crumbCurrent'),
+  scroll: document.getElementById('scrollArea'),
+  botName: document.getElementById('botName'),
+  botTag: document.getElementById('botTag'),
+  botAvatar: document.getElementById('botAvatar'),
+  btnLogin: document.getElementById('btnLogin'),
+  invite: document.getElementById('inviteLink'),
+  loginView: document.getElementById('loginView'),
+  workspaceView: document.getElementById('workspaceView'),
+  channelList: document.getElementById('channelList'),
+  wsGuildName: document.getElementById('wsGuildName'),
+  wsGuildIcon: document.getElementById('wsGuildIcon'),
+  activeChannelName: document.getElementById('activeChannelName'),
+  activeChannelId: document.getElementById('activeChannelId'),
+  wsBody: document.getElementById('wsBody'),
+  input: document.getElementById('messageInput'),
+  btnSend: document.getElementById('btnSend'),
+  toast: document.getElementById('toast'),
+  toastText: document.getElementById('toastText'),
+};
 
-        try {
-            const response = await fetch('/admin/api/bot/send', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    channelId: activeChannelId,
-                    content: content
-                })
-            });
+const PAGE_TITLES = {
+  overview: 'Dashboard',
+  botlogin: 'Als Bot anmelden',
+  settings: 'Einstellungen',
+};
 
-            if (!response.ok) throw new Error('API Error');
-            
-            setTimeout(() => {
-                const botMsg = document.createElement('div');
-                botMsg.className = 'message';
-                botMsg.innerHTML = `
-                    <div class="msg-avatar">G</div>
-                    <div class="msg-content">
-                        <div class="msg-header">
-                            <span class="msg-user">Gertrud Bot</span>
-                            <span class="msg-time">Jetzt</span>
-                        </div>
-                        <div class="msg-text">Nachricht erfolgreich an <#${activeChannelId}> gesendet.</div>
-                    </div>
-                `;
-                chatMessages.appendChild(botMsg);
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }, 500);
+/* ---------- Navigation ---------- */
+document.querySelectorAll('.nav-item').forEach((item) => {
+  item.addEventListener('click', () => openPage(item.dataset.page));
+});
 
-        } catch (e) {
-            console.error('Send failed:', e);
-            alert('Fehler beim Senden der Nachricht. Bist du eingeloggt?');
-        }
+function openPage(pageId) {
+  document.querySelectorAll('.nav-item').forEach((n) => {
+    n.classList.toggle('active', n.dataset.page === pageId);
+  });
+  document.querySelectorAll('.page').forEach((p) => {
+    p.classList.toggle('active', p.id === `page-${pageId}`);
+  });
+  els.crumb.textContent = PAGE_TITLES[pageId] ?? '';
+  els.scroll.scrollTop = 0;
+
+  if (pageId === 'botlogin' && state.structure) {
+    showWorkspace();
+  }
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(message, kind = 'ok') {
+  els.toastText.textContent = message;
+  els.toast.classList.remove('ok', 'err');
+  els.toast.classList.add('show', kind);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 3800);
+}
+
+/* ---------- Boot ---------- */
+async function boot() {
+  // Default-Avatar Buchstabe
+  els.meAvatar.textContent = 'A';
+  updateGreeting();
+
+  try {
+    const res = await fetch('/api/session');
+    if (res.ok) {
+      const data = await res.json();
+      state.user = data.user;
+      state.bot = data.bot;
+      applySession();
+    }
+  } catch {}
+
+  loadStats();
+  setInterval(loadStats, 20000);
+
+  // Vorherige Bot-Anmeldung wiederherstellen
+  if (localStorage.getItem('aerotex_bot_connected') === '1') {
+    connectBot(true);
+  }
+}
+
+function applySession() {
+  const { user, bot } = state;
+
+  if (user?.name) {
+    els.meName.textContent = user.name;
+    els.meAvatar.textContent = (user.name[0] || 'A').toUpperCase();
+    if (user.picture) {
+      const img = document.createElement('img');
+      img.src = user.picture;
+      img.alt = user.name;
+      els.meAvatar.textContent = '';
+      els.meAvatar.appendChild(img);
+    }
+  }
+
+  if (bot) {
+    els.botName.textContent = bot.username;
+    els.botTag.textContent = bot.tag;
+    document.getElementById('setBotTag').textContent = bot.tag;
+    if (bot.avatar) {
+      const img = document.createElement('img');
+      img.src = bot.avatar;
+      img.alt = bot.username;
+      const ring = els.botAvatar.querySelector('.online-ring');
+      els.botAvatar.innerHTML = '';
+      els.botAvatar.appendChild(img);
+      if (ring) els.botAvatar.appendChild(ring);
+    } else {
+      const fallback = els.botAvatar.querySelector('.fallback');
+      if (fallback) fallback.textContent = (bot.username[0] || 'G').toUpperCase();
+    }
+    els.invite.href = bot.inviteUrl;
+    els.invite.target = '_blank';
+    els.invite.rel = 'noreferrer noopener';
+  }
+}
+
+function updateGreeting() {
+  const hour = new Date().getHours();
+  const part = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend';
+  document.getElementById('greeting').innerHTML = `${part}<span>.</span>`;
+}
+
+/* ---------- Stats ---------- */
+async function loadStats() {
+  try {
+    const res = await fetch('/api/stats');
+    if (!res.ok) return;
+    const s = await res.json();
+
+    animateValue('statMembers', s.members);
+    animateValue('statChannels', s.channels);
+    animateValue('statTickets', s.tickets);
+    animateValue('statPing', s.ping);
+
+    document.getElementById('pingPill').textContent = `${s.ping} ms`;
+    document.getElementById('svcUptime').textContent = formatUptime(s.uptime);
+  } catch {}
+}
+
+const lastValues = {};
+function animateValue(id, value) {
+  const el = document.getElementById(id);
+  if (!el || value == null) return;
+  const target = Number(value);
+  const from = Number(lastValues[id] ?? 0);
+  if (from === target) return;
+  lastValues[id] = target;
+
+  const duration = 520;
+  const start = performance.now();
+  function frame(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (target - from) * eased).toLocaleString('de-DE');
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function formatUptime(ms) {
+  if (!ms) return '—';
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d} T ${h} Std`;
+  if (h > 0) return `${h} Std ${m} Min`;
+  return `${m} Min`;
+}
+
+/* ---------- Bot login ---------- */
+els.btnLogin.addEventListener('click', () => connectBot(false));
+
+async function connectBot(silent) {
+  if (!silent) {
+    els.btnLogin.disabled = true;
+    els.btnLogin.dataset.original = els.btnLogin.innerHTML;
+    els.btnLogin.innerHTML = 'Verbinde mit Discord…';
+  }
+
+  try {
+    const res = await fetch('/api/discord/structure');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Bot ist noch nicht bereit.');
+    }
+    state.structure = await res.json();
+    localStorage.setItem('aerotex_bot_connected', '1');
+    renderWorkspace();
+    showWorkspace();
+    if (!silent) toast(`Erfolgreich angemeldet als ${state.bot?.username ?? 'Bot'}`);
+  } catch (error) {
+    localStorage.removeItem('aerotex_bot_connected');
+    if (!silent) {
+      toast(error.message || 'Anmeldung fehlgeschlagen', 'err');
+      els.btnLogin.disabled = false;
+      els.btnLogin.innerHTML = els.btnLogin.dataset.original || 'Mit Discord anmelden';
+    }
+  }
+}
+
+function showWorkspace() {
+  els.loginView.style.display = 'none';
+  els.workspaceView.style.display = 'block';
+  renderWorkspace();
+}
+
+function renderWorkspace() {
+  const s = state.structure;
+  if (!s) return;
+
+  els.wsGuildName.textContent = s.guild.name;
+  if (s.guild.icon) {
+    els.wsGuildIcon.innerHTML = `<img src="${s.guild.icon}" alt="">`;
+  } else {
+    els.wsGuildIcon.textContent = (s.guild.name[0] || 'A').toUpperCase();
+  }
+
+  els.channelList.innerHTML = '';
+
+  for (const group of s.groups) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ws-group';
+
+    const title = document.createElement('div');
+    title.className = 'ws-group-title';
+    title.textContent = group.name;
+    wrap.appendChild(title);
+
+    for (const channel of group.channels) {
+      const row = document.createElement('div');
+      row.className = 'ws-chan';
+      row.dataset.id = channel.id;
+      row.dataset.name = channel.name;
+      row.innerHTML = `${channelIcon(channel.type)}<span>${escapeHtml(channel.name)}</span>`;
+      row.addEventListener('click', () => selectChannel(channel));
+      wrap.appendChild(row);
     }
 
-    sendBtn.addEventListener('click', sendMessage);
-    msgInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') sendMessage();
+    els.channelList.appendChild(wrap);
+  }
+}
+
+function channelIcon(type) {
+  if (type === 15 || type === 16) {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+  }
+  if (type === 5) {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h13M4 12h16M4 18h9"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4L8 20M16 4l-2 16M4 9h16M3 15h16"/></svg>`;
+}
+
+function selectChannel(channel) {
+  state.activeChannel = channel;
+
+  document.querySelectorAll('.ws-chan').forEach((el) => {
+    el.classList.toggle('active', el.dataset.id === channel.id);
+  });
+
+  els.activeChannelName.textContent = channel.name;
+  els.activeChannelId.textContent = channel.id;
+  els.input.disabled = false;
+  els.btnSend.disabled = false;
+  els.input.placeholder = `Nachricht an #${channel.name} senden…`;
+  els.input.focus();
+
+  els.wsBody.innerHTML = `
+    <div class="ws-empty">
+      <div class="glyph">#</div>
+      <h3>#${escapeHtml(channel.name)}</h3>
+      <p>Du schreibst jetzt als <b>${escapeHtml(state.bot?.username ?? 'Bot')}</b>. Nachrichten werden sofort im Kanal veröffentlicht.</p>
+    </div>`;
+}
+
+document.getElementById('wsBack').addEventListener('click', () => {
+  els.loginView.style.display = 'block';
+  els.workspaceView.style.display = 'none';
+  els.btnLogin.disabled = false;
+  els.btnLogin.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.5A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18.3 18.3 0 0 0-5.5 0L8.7 3a19.8 19.8 0 0 0-4.9 1.5C.6 9.4-.3 14.2.2 18.9a19.9 19.9 0 0 0 6 3l1.2-2a12.8 12.8 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.8 12.8 0 0 1-2 1l1.2 2a19.9 19.9 0 0 0 6-3c.6-5.5-.9-10.2-3.5-14.4zM8.3 16c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg> Mit Discord anmelden`;
+});
+
+/* ---------- Composer ---------- */
+els.input.addEventListener('input', () => {
+  els.input.style.height = 'auto';
+  els.input.style.height = `${Math.min(els.input.scrollHeight, 140)}px`;
+});
+
+els.input.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+els.btnSend.addEventListener('click', sendMessage);
+
+async function sendMessage() {
+  const content = els.input.value.trim();
+  if (!content || !state.activeChannel) return;
+
+  els.btnSend.disabled = true;
+
+  try {
+    const res = await fetch('/api/bot/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channelId: state.activeChannel.id, content }),
     });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Senden fehlgeschlagen.');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.style.cssText =
+      'align-self:flex-end;max-width:78%;background:rgba(255,90,78,.14);border:1px solid rgba(255,90,78,.28);border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:13.5px;';
+    bubble.textContent = content;
+    els.wsBody.appendChild(bubble);
+    els.wsBody.scrollTop = els.wsBody.scrollHeight;
+
+    els.input.value = '';
+    els.input.style.height = 'auto';
+    toast('Nachricht gesendet.');
+  } catch (error) {
+    toast(error.message, 'err');
+  } finally {
+    els.btnSend.disabled = false;
+  }
+}
+
+/* ---------- Utils ---------- */
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+boot();
 </script>
 </body>
 </html>

@@ -5,19 +5,72 @@ import OpenIDConnectStrategy from 'passport-openidconnect';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-async function initializeAdmin() {
+function discordAvatarUrl(client) {
+  if (!client?.user) return null;
+  return client.user.displayAvatarURL({ extension: 'png', size: 256 });
+}
+
+function channelGroupedStructure(client) {
+  const guild = client?.guilds?.cache?.first();
+  if (!guild) return null;
+
+  const channels = guild.channels.cache
+    .filter((channel) =>
+      channel.type === 0 || channel.type === 5 || channel.type === 15 || channel.type === 16,
+    )
+    .map((channel) => ({
+      id: channel.id,
+      name: channel.name,
+      type: channel.type,
+      parentId: channel.parentId ?? null,
+      position: channel.position ?? 0,
+    }))
+    .sort((a, b) => a.position - b.position);
+
+  const categories = guild.channels.cache
+    .filter((channel) => channel.type === 4)
+    .map((channel) => ({
+      id: channel.id,
+      name: channel.name,
+      position: channel.position ?? 0,
+    }))
+    .sort((a, b) => a.position - b.position);
+
+  const groups = categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    channels: channels.filter((channel) => channel.parentId === category.id),
+  }));
+
+  const orphans = channels.filter((channel) => !channel.parentId);
+  if (orphans.length > 0) {
+    groups.unshift({ id: 'none', name: 'Ohne Kategorie', channels: orphans });
+  }
+
+  return {
+    guild: {
+      id: guild.id,
+      name: guild.name,
+      icon: guild.iconURL({ extension: 'png', size: 128 }),
+      memberCount: guild.memberCount,
+    },
+    groups,
+  };
+}
+
+export async function initializeAdmin(client) {
   let adminConfig = null;
   try {
     const configPath = path.join(process.cwd(), 'admin-config.json');
     const content = await fs.readFile(configPath, 'utf8');
     adminConfig = JSON.parse(content);
   } catch (e) {
-    console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
+    console.error('[WebUI] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
     return null;
   }
 
   if (!adminConfig || !adminConfig.admin || !adminConfig.admin.auth) {
-    console.error('[AdminJS] KRITISCHER FEHLER: admin.auth-Sektion in admin-config.json fehlt.');
+    console.error('[WebUI] KRITISCHER FEHLER: admin.auth-Sektion in admin-config.json fehlt.');
     return null;
   }
 
@@ -27,14 +80,14 @@ async function initializeAdmin() {
   app.use(express.urlencoded({ extended: true }));
 
   app.use(session({
-    secret: 'aerotex-admin-secret-key-ultra-secure',
+    secret: process.env.SESSION_SECRET || 'aerotex-admin-secret-key-ultra-secure',
     resave: false,
     saveUninitialized: false,
-    cookie: { 
-      secure: false, 
+    cookie: {
+      secure: false,
       httpOnly: true,
-      sameSite: 'lax'
-    } 
+      sameSite: 'lax',
+    },
   }));
 
   app.use(passport.initialize());
@@ -50,54 +103,112 @@ async function initializeAdmin() {
     userInfoURL: auth.userInfoEndpoint,
     clientID: auth.clientId,
     clientSecret: auth.clientSecret,
-    callbackURL: '/auth/callback'
-  }, (issuer, profile, done) => {
-    return done(null, profile);
-  }));
+    callbackURL: '/auth/callback',
+    scope: ['openid', 'profile', 'email'],
+  }, (_issuer, profile, done) => done(null, profile)));
 
   app.get('/auth/login', passport.authenticate('openidconnect'));
   app.get('/auth/callback', passport.authenticate('openidconnect', {
-    successRedirect: '/', 
+    successRedirect: '/',
     failureRedirect: '/auth/login',
   }));
   app.get('/auth/logout', (req, res) => {
-    req.logout(() => {
-      res.redirect('/auth/login');
+    req.logout(() => res.redirect('/auth/login'));
+  });
+
+  const requireAuth = (req, res, next) => {
+    if (req.isAuthenticated()) return next();
+    if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Unauthorized' });
+    return res.redirect('/auth/login');
+  };
+
+  // --- API --------------------------------------------------------------
+
+  app.get('/api/session', requireAuth, (req, res) => {
+    const user = req.user ?? {};
+    res.json({
+      authenticated: true,
+      user: {
+        name: user.displayName ?? user.name ?? user.username ?? 'Administrator',
+        email: user.emails?.[0]?.value ?? null,
+        picture: user.photos?.[0]?.value ?? null,
+      },
+      bot: client?.user
+        ? {
+            id: client.user.id,
+            tag: client.user.tag,
+            username: client.user.username,
+            avatar: discordAvatarUrl(client),
+            inviteUrl: `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=8&scope=bot%20applications.commands`,
+          }
+        : null,
     });
   });
 
-  app.post('/api/bot/send', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const { channelId, content } = req.body;
-    if (!channelId || !content) {
-      return res.status(400).json({ error: 'channelId and content are required' });
-    }
+  app.get('/api/stats', requireAuth, async (req, res) => {
     try {
-      console.log(`[AdminJS API] SECURE SEND -> Channel: ${channelId} | Content: ${content}`);
-      res.json({ success: true, message: 'Nachricht wurde an die Queue gesendet.' });
-    } catch (e) {
-      res.status(500).json({ success: false, error: 'Internal Server Error' });
+      const guild = client?.guilds?.cache?.first();
+      let tickets = 0;
+      try {
+        const mod = await import('./lib/store.js');
+        const openTickets = mod.get('tickets', {});
+        tickets = Object.values(openTickets).filter((ticket) => ticket.status === 'open').length;
+      } catch {}
+      res.json({
+        guilds: client?.guilds?.cache?.size ?? 0,
+        members: guild?.memberCount ?? 0,
+        channels: guild?.channels?.cache?.size ?? 0,
+        tickets,
+        ping: client?.ws?.ping ?? 0,
+        uptime: client?.uptime ?? 0,
+        ready: Boolean(client?.isReady?.()),
+      });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
     }
   });
 
-  app.get('/', async (req, res) => {
-    if (!req.isAuthenticated()) return res.redirect('/auth/login');
+  app.get('/api/discord/structure', requireAuth, (req, res) => {
+    const structure = channelGroupedStructure(client);
+    if (!structure) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+    res.json(structure);
+  });
+
+  app.post('/api/bot/send', requireAuth, async (req, res) => {
+    const { channelId, content } = req.body ?? {};
+    if (!channelId || !content) {
+      return res.status(400).json({ error: 'channelId und content sind erforderlich.' });
+    }
     try {
-      const html = await fs.readFile(path.join(process.cwd(), 'src/admin-dashboard.html'), 'utf8');
-      res.send(html);
+      const channel = await client.channels.fetch(channelId).catch(() => null);
+      if (!channel?.isTextBased?.()) {
+        return res.status(404).json({ error: 'Kanal nicht gefunden oder nicht beschreibbar.' });
+      }
+      const message = await channel.send(String(content).slice(0, 2000));
+      res.json({ success: true, messageId: message.id });
+    } catch (error) {
+      console.error('[WebUI] Senden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Nachricht konnte nicht gesendet werden.' });
+    }
+  });
+
+  // --- Pages ------------------------------------------------------------
+
+  app.get('/', requireAuth, async (req, res) => {
+    try {
+      const html = await fs.readFile(path.join(process.cwd(), 'src', 'admin-dashboard.html'), 'utf8');
+      res.type('html').send(html);
     } catch (e) {
-      res.status(500).send('Dashboard file not found');
+      res.status(500).send('Dashboard-Datei nicht gefunden.');
     }
   });
 
   const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[AdminJS] Aerotex Web Verwaltung läuft sicher auf http://0.0.0.0:${PORT}/`);
+    console.log(`[WebUI] Aerotex Verwaltung läuft auf http://0.0.0.0:${PORT}/`);
   });
 
   return app;
 }
-
-initializeAdmin().catch(err => console.error('[AdminJS] Startup failed:', err));
 
 export default initializeAdmin;
