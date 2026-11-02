@@ -7,77 +7,93 @@ import OpenIDConnectStrategy from 'passport-openidconnect';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-// Load Admin Config
-let adminConfig;
-try {
-  const content = await fs.readFile(path.join(process.cwd(), 'admin-config.json'), 'utf8');
-  adminConfig = JSON.parse(content);
-} catch (e) {
-  console.error('[AdminJS] Config not found');
-}
+// Load Admin Config with robust error handling
+async function initializeAdmin() {
+  let adminConfig = null;
+  try {
+    const configPath = path.join(process.cwd(), 'admin-config.json');
+    const content = await fs.readFile(configPath, 'utf8');
+    adminConfig = JSON.parse(content);
+    console.log('[AdminJS] Konfiguration erfolgreich geladen.');
+  } catch (e) {
+    console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
+    return null;
+  }
 
-const app = express();
+  if (!adminConfig || !adminConfig.auth) {
+    console.error('[AdminJS] KRITISCHER FEHLER: auth-Sektion in admin-config.json fehlt.');
+    return null;
+  }
 
-// Session config for Passport
-app.use(session({
-  secret: 'aerotex-admin-secret-key',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { secure: false } // Set to true if using HTTPS
-}));
+  const app = express();
 
-app.use(passport.initialize());
-app.use(passport.session());
+  // Session config for Passport
+  app.use(session({
+    secret: 'aerotex-admin-secret-key',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { secure: false } // Set to true if using HTTPS
+  }));
 
-passport.serializeUser((user, done) => done(null, user));
-passport.deserializeUser((obj, done) => done(null, obj));
+  app.use(passport.initialize());
+  app.use(passport.session());
 
-// OpenID Connect Strategy
-passport.use(new OpenIDConnectStrategy({
-  issuer: adminConfig.auth.issuer,
-  authorizationURL: adminConfig.auth.authorizationEndpoint,
-  tokenURL: adminConfig.auth.tokenEndpoint,
-  userInfoURL: adminConfig.auth.userInfoEndpoint,
-  clientID: adminConfig.auth.clientId,
-  clientSecret: adminConfig.auth.clientSecret,
-  callbackURL: '/auth/callback'
-}, (issuer, profile, done) => {
-  return done(null, profile);
-}));
+  passport.serializeUser((user, done) => done(null, user));
+  passport.deserializeUser((obj, done) => done(null, obj));
 
-// Auth Routes
-app.get('/auth/login', passport.authenticate('openidconnect'));
-app.get('/auth/callback', passport.authenticate('openidconnect', {
-  successRedirect: '/admin',
-  failureRedirect: '/auth/login',
-}));
-app.get('/auth/logout', (req, res) => {
-  req.logout(() => {
+  // OpenID Connect Strategy
+  passport.use(new OpenIDConnectStrategy({
+    issuer: adminConfig.auth.issuer,
+    authorizationURL: adminConfig.auth.authorizationEndpoint,
+    tokenURL: adminConfig.auth.tokenEndpoint,
+    userInfoURL: adminConfig.auth.userInfoEndpoint,
+    clientID: adminConfig.auth.clientId,
+    clientSecret: adminConfig.auth.clientSecret,
+    callbackURL: '/auth/callback'
+  }, (issuer, profile, done) => {
+    return done(null, profile);
+  }));
+
+  // Auth Routes
+  app.get('/auth/login', passport.authenticate('openidconnect'));
+  app.get('/auth/callback', passport.authenticate('openidconnect', {
+    successRedirect: '/admin',
+    failureRedirect: '/auth/login',
+  }));
+  app.get('/auth/logout', (req, res) => {
+    req.logout(() => {
+      res.redirect('/auth/login');
+    });
+  });
+
+  // AdminJS Setup
+  const admin = new AdminJS({
+    resources: [], // We will add resources (e.g. Supabase) later
+    rootPath: '/admin',
+  });
+
+  const adminRouter = AdminJSExpress.buildRouter(admin);
+
+  // Middleware to protect AdminJS
+  app.use('/admin', (req, res, next) => {
+    if (req.isAuthenticated()) {
+      return next();
+    }
     res.redirect('/auth/login');
   });
-});
 
-// AdminJS Setup
-const admin = new AdminJS({
-  resources: [], // We will add resources (e.g. Supabase) later
-  rootPath: '/admin',
-});
+  app.use(adminRouter);
 
-const adminRouter = AdminJSExpress.buildRouter(admin);
+  const PORT = adminConfig.port || 8080;
+  // Bind to 0.0.0.0 to ensure it is accessible from outside the container
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[AdminJS] Web UI running on http://0.0.0.0:${PORT}/admin`);
+  });
 
-// Middleware to protect AdminJS
-app.use('/admin', (req, res, next) => {
-  if (req.isAuthenticated()) {
-    return next();
-  }
-  res.redirect('/auth/login');
-});
+  return app;
+}
 
-app.use(adminRouter);
+// Start the server
+initializeAdmin().catch(err => console.error('[AdminJS] Startup failed:', err));
 
-const PORT = adminConfig.port || 8080;
-app.listen(PORT, () => {
-  console.log(`[AdminJS] Web UI running on http://localhost:${PORT}/admin`);
-});
-
-export default app;
+export default initializeAdmin;
