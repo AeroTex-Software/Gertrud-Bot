@@ -16,9 +16,6 @@ async function initializeAdmin() {
     const content = await fs.readFile(configPath, 'utf8');
     adminConfig = JSON.parse(content);
     console.log('[AdminJS] Konfiguration erfolgreich geladen.');
-    if (adminConfig && adminConfig.admin) {
-      console.log('[AdminJS] Port gefunden:', adminConfig.admin.port);
-    }
   } catch (e) {
     console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
     return null;
@@ -37,7 +34,7 @@ async function initializeAdmin() {
     secret: 'aerotex-admin-secret-key',
     resave: false,
     saveUninitialized: false,
-    cookie: { secure: false } // Set to true if using HTTPS
+    cookie: { secure: false } 
   }));
 
   app.use(passport.initialize());
@@ -62,7 +59,7 @@ async function initializeAdmin() {
   // Auth Routes
   app.get('/auth/login', passport.authenticate('openidconnect'));
   app.get('/auth/callback', passport.authenticate('openidconnect', {
-    successRedirect: '/admin',
+    successRedirect: '/admin/', // Slash am Ende ist oft wichtig für AdminJS
     failureRedirect: '/auth/login',
   }));
   app.get('/auth/logout', (req, res) => {
@@ -73,10 +70,11 @@ async function initializeAdmin() {
 
   // AdminJS Setup
   const admin = new AdminJS({
-    resources: [], // We will add resources (e.g. Supabase) later
+    resources: [], 
     rootPath: '/admin',
   });
 
+  // Correct way to integrate AdminJS with Express
   const adminRouter = AdminJSExpress.buildRouter(admin);
 
   // Middleware to protect AdminJS
@@ -91,7 +89,7 @@ async function initializeAdmin() {
 
   const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[AdminJS] Web UI running on http://0.0.0.0:${PORT}/admin`);
+    console.log(`[AdminJS] Web UI running on http://0.0.0.0:${PORT}/admin/`);
   });
 
   return app;
