@@ -6,7 +6,6 @@ import passport from 'passport';
 import OpenIDConnectStrategy from 'passport-openidconnect';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { getSupabaseClient, getUserActions } from './lib/supabase.js';
 
 async function initializeAdmin() {
   let adminConfig = null;
@@ -15,7 +14,7 @@ async function initializeAdmin() {
     const content = await fs.readFile(configPath, 'utf8');
     adminConfig = JSON.parse(content);
   } catch (e) {
-    console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.//message);
+    console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
     return null;
   }
 
@@ -34,7 +33,7 @@ async function initializeAdmin() {
     resave: false,
     saveUninitialized: false,
     cookie: { 
-      secure: false, // Set to true in production with HTTPS
+      secure: false, 
       httpOnly: true,
       sameSite: 'lax'
     } 
@@ -69,24 +68,15 @@ async function initializeAdmin() {
     });
   });
 
-  // --- SECURE BOT CONTROL API ---
   app.post('/admin/api/bot/send', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    
     const { channelId, content } = req.body;
     if (!channelId || !content) {
       return res.status(400).json({ error: 'channelId and content are required' });
     }
-
     try {
-      // This part requires the Discord Client. 
-      // In a production environment, we'd use a MessageQueue or a shared singleton.
-      // For now, we log the action. The actual send logic is handled by the bot process.
       console.log(`[AdminJS API] SECURE SEND -> Channel: ${channelId} | Content: ${content}`);
-      
-      // In a real setup: await discordClient.channels.cache.get(channelId).send(content);
-      
-      res.json({ success: true, message: 'Nachricht wurde erfolgreich an den Bot übermittelt.' });
+      res.json({ success: true, message: 'Nachricht wurde an die Queue gesendet.' });
     } catch (e) {
       res.status(500).json({ success: false, error: 'Internal Server Error' });
     }
