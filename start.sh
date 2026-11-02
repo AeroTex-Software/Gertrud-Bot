@@ -1,6 +1,5 @@
-#!/bin/sh
-set -e
-
-# Abhaengigkeiten installieren bzw. aktualisieren und danach den Bot starten.
-npm install --omit=dev
-exec node src/index.js
+#!/bin/bash
+echo "Installing dependencies..."
+npm install
+echo "Starting Aerotex Bot..."
+node src/index.js
