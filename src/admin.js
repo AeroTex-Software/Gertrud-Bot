@@ -92,10 +92,12 @@ async function initializeAdmin() {
       const html = await fs.readFile(path.join(process.cwd(), 'src/admin-dashboard.html'), 'utf8');
       res.send(html);
     } catch (e) {
+      console.error('[AdminJS] Dashboard read error:', e);
       res.status(500).send('Dashboard file not found');
     }
   });
 
+  // IMPORTANT: Move the AdminJS Router AFTER the custom dashboard route
   const admin = new AdminJS({
     resources: [], 
     rootPath: '/admin',
