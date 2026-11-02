@@ -28,6 +28,9 @@ async function initializeAdmin() {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
+  // Serve static files for the dashboard
+  app.use(express.static(path.join(process.cwd(), 'src')));
+
   app.use(session({
     secret: 'aerotex-admin-secret-key-ultra-secure',
     resave: false,
@@ -59,7 +62,7 @@ async function initializeAdmin() {
 
   app.get('/auth/login', passport.authenticate('openidconnect'));
   app.get('/auth/callback', passport.authenticate('openidconnect', {
-    successRedirect: '/admin',
+    successRedirect: '/admin/dashboard',
     failureRedirect: '/auth/login',
   }));
   app.get('/auth/logout', (req, res) => {
@@ -79,6 +82,17 @@ async function initializeAdmin() {
       res.json({ success: true, message: 'Nachricht wurde an die Queue gesendet.' });
     } catch (e) {
       res.status(500).json({ success: false, error: 'Internal Server Error' });
+    }
+  });
+
+  // Custom Route for the High-End Dashboard
+  app.get('/admin/dashboard', async (req, res) => {
+    if (!req.isAuthenticated()) return res.redirect('/auth/login');
+    try {
+      const html = await fs.readFile(path.join(process.cwd(), 'src/admin-dashboard.html'), 'utf8');
+      res.send(html);
+    } catch (e) {
+      res.status(500).send('Dashboard file not found');
     }
   });
 
@@ -103,6 +117,7 @@ async function initializeAdmin() {
   const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[AdminJS] Aerotex Web Verwaltung läuft sicher auf http://0.0.0.0:${PORT}/admin`);
+    console.log(`[AdminJS] Dashboard erreichbar unter: http://0.0.0.0:${PORT}/admin/dashboard`);
   });
 
   return app;
