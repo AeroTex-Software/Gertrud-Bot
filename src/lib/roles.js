@@ -52,9 +52,26 @@ export function resolveSelfRoles(guild) {
       role = guild.roles.cache.find((item) => item.name.toLowerCase() === name) ?? null;
     }
 
-    if (!role || seen.has(role.id)) continue;
-    if (role.id === guild.id || role.managed) continue;
-    if (role.position >= me.roles.highest.position) continue;
+    if (!role) {
+      console.warn(
+        `[Rollen] Rolle "${entry.roleName ?? entry.roleId}" nicht gefunden. Prüfe ID/Name und Server.`,
+      );
+      continue;
+    }
+
+    if (seen.has(role.id)) continue;
+
+    if (role.id === guild.id || role.managed) {
+      console.warn(`[Rollen] "${role.name}" kann nicht vergeben werden (Server-Rolle oder verwaltet).`);
+      continue;
+    }
+
+    if (role.position >= me.roles.highest.position) {
+      console.warn(
+        `[Rollen] "${role.name}" steht in der Hierarchie nicht unter der Bot-Rolle.`,
+      );
+      continue;
+    }
 
     seen.add(role.id);
     roles.push(role);

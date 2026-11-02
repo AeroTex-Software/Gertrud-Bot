@@ -30,8 +30,8 @@ const DEFAULT_TEXT = [
   `<:verifizierung:1566507029835817111> **Willkommen im Gemeindeamt**`,
   'Hier bekommst du deine Rollen und erreichst das Team direkt.',
   '',
-  `<:rolle:1566507026828230818> **Rollen**`,
-  'Wähle deine Rollen selbst aus. Erneutes Anklicken entfernt sie wieder.',
+  `<:rolle:1566507026828230818> **Ping-Rollen**`,
+  'Neuigkeiten, Giveaway oder Umfragen: Wähle, worüber du benachrichtigt werden möchtest. Erneutes Anklicken entfernt die Rolle.',
   '',
   `<:ticket:1566507028388520131> **Ticket**`,
   'Schildere dein Anliegen. Es entsteht ein eigener privater Kanal mit dem Team.',
@@ -78,7 +78,7 @@ export function panelPayload(guild) {
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('gm:roles')
-      .setLabel('Rollen')
+      .setLabel('Ping-Rollen')
       .setEmoji('1566507026828230818')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()

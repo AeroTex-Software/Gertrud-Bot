@@ -12,12 +12,21 @@ import { closeTicket, openTicket } from './tickets.js';
 
 export function roleMenuPayload(guild, member) {
   // check:allow-emoji – voruebergehend Unicode-Emojis.
-  const content = ['🎭 Rollen', 'Auswahl erneut anklicken zum Entfernen.'].join('\n');
+  const content = [
+    '🔔 Ping-Rollen',
+    'Wähle, worüber du benachrichtigt werden möchtest. Erneutes Anklicken entfernt die Rolle wieder.',
+    '',
+    'Neuigkeiten · Giveaway · Umfragen',
+  ].join('\n');
   const roles = resolveSelfRoles(guild);
 
   if (roles.length === 0) {
     return {
-      content: 'Keine Rollen konfiguriert.',
+      content: [
+        'Keine Ping-Rollen verfügbar.',
+        '',
+        'Die Rollen müssen auf dem Server existieren und **unter** der Bot-Rolle stehen.',
+      ].join('\n'),
       components: [],
       allowedMentions: { parse: [] },
     };
@@ -25,7 +34,7 @@ export function roleMenuPayload(guild, member) {
 
   const select = new StringSelectMenuBuilder()
     .setCustomId('gm:roles:select')
-    .setPlaceholder('Rollen')
+    .setPlaceholder('Ping-Rollen auswählen')
     .setMinValues(1)
     .setMaxValues(Math.min(roles.length, 25));
 
@@ -33,7 +42,7 @@ export function roleMenuPayload(guild, member) {
     select.addOptions({
       label: role.name.slice(0, 100),
       value: role.id,
-      description: member.roles.cache.has(role.id) ? 'Aktiv' : 'Inaktiv',
+      description: member.roles.cache.has(role.id) ? 'Aktiv – erneut wählen zum Entfernen' : 'Inaktiv – wählen zum Aktivieren',
     });
   }
 

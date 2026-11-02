@@ -1,8 +1,8 @@
 ### 🏛️ Willkommen im Gemeindeamt
 Hier bekommst du deine Rollen und erreichst das Team direkt.
 
-🎭 **Rollen**
-Wähle deine Rollen selbst aus. Erneutes Anklicken entfernt sie wieder.
+🎭 **Ping-Rollen**
+Neuigkeiten, Giveaway oder Umfragen: Wähle, worüber du benachrichtigt werden möchtest. Erneutes Anklicken entfernt die Rolle.
 
 🎫 **Ticket**
 Schildere dein Anliegen. Es entsteht ein eigener privater Kanal mit dem Team.

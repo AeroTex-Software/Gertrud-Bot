@@ -15,8 +15,9 @@
     ],
     "staffNames": ["◈ Team", "◈ Leitung", "◈ Co-Leitung"],
     "selfAssignable": [
-      { "roleId": "", "roleName": "Ankündigungen" },
-      { "roleId": "", "roleName": "Events" }
+      { "roleId": "1541141522874105916", "roleName": "Neuigkeiten" },
+      { "roleId": "1541141748687048825", "roleName": "Giveaway" },
+      { "roleId": "1541392256282394685", "roleName": "Umfragen" }
     ]
   },
   "welcome": {
