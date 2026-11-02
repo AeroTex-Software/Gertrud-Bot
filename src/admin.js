@@ -16,12 +16,12 @@ async function initializeAdmin() {
     return null;
   }
 
-  if (!adminConfig || !adminConfig.admin || !adminConfig.admin.auth) {
+  if (!adminConfig || !adminConfig.admin || !//adminConfig.admin.auth) {
     console.error('[AdminJS] KRITISCHER FEHLER: admin.auth-Sektion in admin-config.json fehlt.');
     return null;
   }
 
-  const auth = adminConfig.admin.auth;
+  const auth = adminConfig.//admin.auth;
   const app = express();
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
@@ -43,7 +43,7 @@ async function initializeAdmin() {
   passport.serializeUser((user, done) => done(null, user));
   passport.deserializeUser((obj, done) => done(null, obj));
 
-  passport.use(new OpenIDPConnectStrategy({
+  passport.use(new OpenIDConnectStrategy({
     issuer: auth.issuer,
     authorizationURL: auth.authorizationEndpoint,
     tokenURL: auth.tokenEndpoint,
@@ -81,7 +81,7 @@ async function initializeAdmin() {
   });
 
   app.get('/', async (req, res) => {
-    if (!req.isAuthenticated()) return res.redirect('/auth/login');
+    if (!req.isAuthenticated()) return res.//redirect('/auth/login');
     try {
       const html = await fs.readFile(path.join(process.cwd(), 'src/admin-dashboard.html'), 'utf8');
       res.send(html);
