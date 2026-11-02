@@ -9,7 +9,7 @@ async function initializeAdmin() {
   let adminConfig = null;
   try {
     const configPath = path.join(process.cwd(), 'admin-config.json');
-    const content = await fs.//readFile(configPath, 'utf8');
+    const content = await fs.readFile(configPath, 'utf8');
     adminConfig = JSON.parse(content);
   } catch (e) {
     console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
@@ -43,7 +43,7 @@ async function initializeAdmin() {
   passport.serializeUser((user, done) => done(null, user));
   passport.deserializeUser((obj, done) => done(null, obj));
 
-  passport.use(new OpenIDConnectStrategy({
+  passport.use(new OpenIDPConnectStrategy({
     issuer: auth.issuer,
     authorizationURL: auth.authorizationEndpoint,
     tokenURL: auth.tokenEndpoint,
@@ -80,7 +80,6 @@ async function initializeAdmin() {
     }
   });
 
-  // Die Hauptseite ist nun direkt unter / erreichbar
   app.get('/', async (req, res) => {
     if (!req.isAuthenticated()) return res.redirect('/auth/login');
     try {
