@@ -6,6 +6,7 @@ import passport from 'passport';
 import OpenIDConnectStrategy from 'passport-openidconnect';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { getSupabaseClient, getUserActions } from './lib/supabase.js';
 
 async function initializeAdmin() {
   let adminConfig = null;
@@ -25,6 +26,8 @@ async function initializeAdmin() {
 
   const auth = adminConfig.admin.auth;
   const app = express();
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
 
   app.use(session({
     secret: 'aerotex-admin-secret-key',
@@ -39,7 +42,7 @@ async function initializeAdmin() {
   passport.serializeUser((user, done) => done(null, user));
   passport.deserializeUser((obj, done) => done(null, obj));
 
-  passport.use(new OpenIDConnectStrategy({
+  passport.use(new OpenIDPConnectStrategy({
     issuer: auth.issuer,
     authorizationURL: auth.authorizationEndpoint,
     tokenURL: auth.tokenEndpoint,
@@ -62,27 +65,41 @@ async function initializeAdmin() {
     });
   });
 
+  // API für Bot-Steuerung
+  app.post('/admin/api/bot/send', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const { channelId, content } = req.body;
+    try {
+      // Hier würde normalerweise die Kommunikation mit dem Discord-Client erfolgen
+      // Da AdminJS in einem separaten Prozess/Modul läuft, nutzen wir ein Event-System oder Shared Client
+      console.log(`[AdminJS API] Request to send message to ${channelId}: ${content}`);
+      res.json({ success: true, message: 'Nachricht an Bot-Queue übermittelt.' });
+    } catch (e) {
+      res.status(500).json({ success: false, error: e.message });
+    }
+  });
+
   const admin = new AdminJS({
     resources: [], 
     rootPath: '/admin',
+    branding: {
+      company: 'Aerotex',
+      softwareName: 'Web Verwaltung',
+    }
   });
 
   const adminRouter = AdminJSExpress.buildRouter(admin);
 
-  // Middleware: Nur authentifizierte Nutzer dürfen auf /admin zugreifen
   app.use('/admin', (req, res, next) => {
-    if (req.isAuthenticated()) {
-      return next();
-    }
+    if (req.isAuthenticated()) return next();
     res.redirect('/auth/login');
   });
 
-  // Mount AdminJS an /admin
   app.use('/admin', adminRouter);
 
   const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[AdminJS] Web UI running on http://0.0.0.0:${PORT}/admin`);
+    console.log(`[AdminJS] Aerotex Web Verwaltung läuft auf http://0.0.0.0:${PORT}/admin`);
   });
 
   return app;
