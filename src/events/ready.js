@@ -77,14 +77,15 @@ export default async function ready(client) {
     console.error('[Ready] Fehler beim Starten des Regeln-Watchers:', error.message);
   }
   
-  // Dynamischer Import des Admin-Panels, um Abstürze durch Node.js Versionskonflikte zu verhindern
+  // Dynamischer Import des Admin-Panels mit präziser Fehlerausgabe
   try {
     console.log('[Ready] Versuche AdminJS WebUI zu laden...');
     await import('../admin.js');
     console.log('[Ready] AdminJS WebUI erfolgreich geladen.');
   } catch (error) {
-    console.error('[Ready] AdminJS WebUI konnte nicht gestartet werden. Grund: Node.js Version v19 unterstützt die benötigten Import-Attribute von AdminJS nicht.');
-    console.error('[Ready] Der Bot läuft trotzdem normal weiter.');
+    console.error('[Ready] AdminJS WebUI konnte nicht gestartet werden:');
+    console.error(error);
+    console.log('[Ready] Der Bot läuft trotzdem normal weiter.');
   }
   
   const minutes = Math.max(1, Number(config.rules?.refreshMinutes) || 15);
