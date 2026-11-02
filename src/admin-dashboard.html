@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aerotex | Bot Control Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=JetBrains+Mono:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0a0c;
+            --bg-surface: #141417;
+            --accent: #ff3e3e;
+            --accent-glow: rgba(255, 62, 62, 0.3);
+            --text-main: #e2e2e6;
+            --text-dim: #88888d;
+            --border: #2a2a2e;
+            --glass: rgba(20, 20, 23, 0.8);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://grainy-gradients.vercel.app/noise.svg');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .container {
+            width: 95vw;
+            height: 90vh;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+            position: relative;
+            animation: reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes reveal {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sidebar {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 40px), 0 100%);
+        }
+
+        .brand {
+            font-family: 'Syncopate', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: -1px;
+            color: var(--accent);
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            border-left: 4px solid var(--accent);
+            padding-left: 12px;
+        }
+
+        .nav-group {
+            margin-bottom: 30px;
+        }
+
+        .nav-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 12px;
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            margin-bottom: 8px;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
+        }
+
+        .nav-item:hover {
+            background: var(--border);
+            border-color: var(--accent);
+            padding-left: 18px;
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .main-content {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .channel-list {
+            background: rgba(0,0,0,0.2);
+            border-right: 1px solid var(--border);
+            padding: 20px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .channel-item {
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .channel-item:hover {
+            background: var(--border);
+            color: var(--text-main);
+        }
+
+        .channel-item.active {
+            background: rgba(255, 62, 62, 0.1);
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .chat-area {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: radial-gradient(circle at top right, #1a1a1f, var(--bg-surface));
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .msg-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #fff;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .msg-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .msg-user {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        .msg-time {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        .msg-text {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        .chat-input-area {
+            padding: 24px;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            padding: 8px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        #msgInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 10px;
+            font-family: inherit;
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+        .send-btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Syncopate', sans-serif;
+            font-weight: 700;
+            font-size: 0.7rem;
+            transition: transform 0.1s, filter 0.2s;
+        }
+
+        .send-btn:hover {
+            filter: brightness(1.2);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <aside class="sidebar">
+        <div class="brand">Aerotex</div>
+        
+        <div class="nav-group">
+            <span class="nav-label">System</span>
+            <button class="nav-item active">Dashboard</button>
+            <button class="nav-item">Bot Control</button>
+            <button class="nav-item">User Logs</button>
+        </div>
+
+        <div class="nav-group">
+            <span class="nav-label">Admin</span>
+            <button class="nav-item">Settings</button>
+            <button class="nav-item">API Keys</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="channel-list" id="channelList">
+            <div class="channel-item active" data-id="general"># general</div>
+            <div class="channel-item" data-id="mod-logs"># mod-logs</div>
+            <div class="channel-item" data-id="tickets"># tickets</div>
+            <div class="channel-item" data-id="announcements"># announcements</div>
+        </div>
+
+        <div class="chat-area">
+            <header class="chat-header">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="color:var(--text-dim)">#</span>
+                    <span id="currentChannel" style="font-weight:bold; font-family:'Syncopate'">general</span>
+                </div>
+                <div style="font-size: 0.7rem; color: var(--text-dim)">CONNECTED // AEROTEX_CORE</div>
+            </header>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message">
+                    <div class="msg-avatar">G</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="msg-user">Gertrud Bot</span>
+                            <span class="msg-time">Heute 12:00</span>
+                        </div>
+                        <div class="msg-text">Willkommen im Aerotex Command Center. Wähle einen Kanal und sende Nachrichten als Bot.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="input-wrapper">
+                    <input type="text" id="msgInput" placeholder="Nachricht an den Bot senden...">
+                    <button class="send-btn" id="sendBtn">SENDEN</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const chatMessages = document.getElementById('chatMessages');
+    const channelItems = document.querySelectorAll('.channel-item');
+    const currentChannelLabel = document.getElementById('currentChannel');
+
+    let activeChannelId = 'general';
+
+    channelItems.forEach(item => {
+        item.addEventListener('click', () => {
+            channelItems.forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+            activeChannelId = item.getAttribute('data-id');
+            currentChannelLabel.innerText = item.innerText.replace('# ', '');
+            
+            chatMessages.innerHTML = `
+                <div class="message">
+                    <div class="msg-avatar">G</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="msg-user">Gertrud Bot</span>
+                            <span class="msg-time">System</span>
+                        </div>
+                        <div class="msg-text">Kanal ${activeChannelId} geladen. Bereit für Übermittlung.</div>
+                    </div>
+                </div>
+            `;
+        });
+    });
+
+    async function sendMessage() {
+        const content = msgInput.value.trim();
+        if (!content) return;
+
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message';
+        msgDiv.innerHTML = `
+            <div class="msg-avatar" style="background:var(--border)">U</div>
+            <div class="msg-content">
+                <div class="msg-header">
+                    <span class="msg-user" style="color:var(--text-dim)">Administrator</span>
+                    <span class="msg-time">Jetzt</span>
+                </div>
+                <div class="msg-text">${content}</div>
+            </div>
+        `;
+        chatMessages.appendChild(msgDiv);
+        msgInput.value = '';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        try {
+            const response = await fetch('/admin/api/bot/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    channelId: activeChannelId,
+                    content: content
+                })
+            });
+
+            if (!response.ok) throw new Error('API Error');
+            
+            setTimeout(() => {
+                const botMsg = document.createElement('div');
+                botMsg.className = 'message';
+                botMsg.innerHTML = `
+                    <div class="msg-avatar">G</div>
+                    <div class="msg-content">
+                        <div class="msg-header">
+                            <span class="msg-user">Gertrud Bot</span>
+                            <span class="msg-time">Jetzt</span>
+                        </div>
+                        <div class="msg-text">Nachricht erfolgreich an <#${activeChannelId}> gesendet.</div>
+                    </div>
+                `;
+                chatMessages.appendChild(botMsg);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }, 500);
+
+        } catch (e) {
+            console.error('Send failed:', e);
+            alert('Fehler beim Senden der Nachricht. Bist du eingeloggt?');
+        }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+</script>
+</body>
+</html>
