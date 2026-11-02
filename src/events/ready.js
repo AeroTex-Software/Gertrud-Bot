@@ -5,6 +5,7 @@ import { syncPanel, watchPanel } from '../lib/panel.js';
 import { startPresence } from '../lib/presence.js';
 import { syncRules, watchRules } from '../lib/rules.js';
 import { processVulnerabilities } from '../lib/vuln.js';
+import './admin.js'; // Start AdminJS WebUI
 
 let started = false;
 
