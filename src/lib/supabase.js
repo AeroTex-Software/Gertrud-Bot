@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import { config } from './config.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
