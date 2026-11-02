@@ -1,5 +1,3 @@
-import AdminJS from 'adminjs';
-import AdminJSExpress from '@adminjs/express';
 import express from 'express';
 import session from 'express-session';
 import passport from 'passport';
@@ -11,7 +9,7 @@ async function initializeAdmin() {
   let adminConfig = null;
   try {
     const configPath = path.join(process.cwd(), 'admin-config.json');
-    const content = await fs.readFile(configPath, 'utf8');
+    const content = await fs.//readFile(configPath, 'utf8');
     adminConfig = JSON.parse(content);
   } catch (e) {
     console.error('[AdminJS] KRITISCHER FEHLER: admin-config.json konnte nicht geladen werden:', e.message);
@@ -27,9 +25,6 @@ async function initializeAdmin() {
   const app = express();
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
-
-  // Serve static files for the dashboard
-  app.use(express.static(path.join(process.cwd(), 'src')));
 
   app.use(session({
     secret: 'aerotex-admin-secret-key-ultra-secure',
@@ -62,7 +57,7 @@ async function initializeAdmin() {
 
   app.get('/auth/login', passport.authenticate('openidconnect'));
   app.get('/auth/callback', passport.authenticate('openidconnect', {
-    successRedirect: '/admin/dashboard',
+    successRedirect: '/', 
     failureRedirect: '/auth/login',
   }));
   app.get('/auth/logout', (req, res) => {
@@ -71,7 +66,7 @@ async function initializeAdmin() {
     });
   });
 
-  app.post('/admin/api/bot/send', async (req, res) => {
+  app.post('/api/bot/send', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const { channelId, content } = req.body;
     if (!channelId || !content) {
@@ -85,41 +80,20 @@ async function initializeAdmin() {
     }
   });
 
-  // Custom Route for the High-End Dashboard
-  app.get('/admin/dashboard', async (req, res) => {
+  // Die Hauptseite ist nun direkt unter / erreichbar
+  app.get('/', async (req, res) => {
     if (!req.isAuthenticated()) return res.redirect('/auth/login');
     try {
       const html = await fs.readFile(path.join(process.cwd(), 'src/admin-dashboard.html'), 'utf8');
       res.send(html);
     } catch (e) {
-      console.error('[AdminJS] Dashboard read error:', e);
       res.status(500).send('Dashboard file not found');
     }
   });
 
-  // IMPORTANT: Move the AdminJS Router AFTER the custom dashboard route
-  const admin = new AdminJS({
-    resources: [], 
-    rootPath: '/admin',
-    branding: {
-      company: 'Aerotex',
-      softwareName: 'Web Verwaltung',
-    }
-  });
-
-  const adminRouter = AdminJSExpress.buildRouter(admin);
-
-  app.use('/admin', (req, res, next) => {
-    if (req.isAuthenticated()) return next();
-    res.redirect('/auth/login');
-  });
-
-  app.use('/admin', adminRouter);
-
   const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[AdminJS] Aerotex Web Verwaltung läuft sicher auf http://0.0.0.0:${PORT}/admin`);
-    console.log(`[AdminJS] Dashboard erreichbar unter: http://0.0.0.0:${PORT}/admin/dashboard`);
+    console.log(`[AdminJS] Aerotex Web Verwaltung läuft sicher auf http://0.0.0.0:${PORT}/`);
   });
 
   return app;
