@@ -2,23 +2,29 @@ import { createClient } from '@supabase/supabase-js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-// Load Supabase config from a separate file to avoid committing secrets to main config if possible
-// but for now we use the provided credentials.
-let supabaseConfig;
-try {
-  const content = await fs.readFile(path.join(process.cwd(), 'supabase-config.json'), 'utf8');
-  supabaseConfig = JSON.parse(content);
-} catch (e) {
-  console.error('[Supabase] Config file not found');
+async function loadConfig() {
+  try {
+    const content = await fs.readFile(path.join(process.cwd(), 'supabase-config.json'), 'utf8');
+    return JSON.parse(content);
+  } catch (e) {
+    console.error('[Supabase] Config file not found or invalid');
+    return null;
+  }
 }
 
-export const supabase = createClient(
-  supabaseConfig?.url,
-  supabaseConfig?.anonKey
-);
+const configPromise = loadConfig();
+
+export async function getSupabaseClient() {
+  const config = await configPromise;
+  if (!config || !config.url || !config.anonKey) {
+    throw new Error('Supabase URL or Anon Key is missing in supabase-config.json');
+  }
+  return createClient(config.url, config.anonKey);
+}
 
 export async function saveModAction(userId, guildId, action, reason, duration = null, extra = {}) {
-  const { data, error } = await supabase
+  const client = await getSupabaseClient();
+  const { data, error } = await client
     .from('mod_actions')
     .insert([
       { 
@@ -36,7 +42,8 @@ export async function saveModAction(userId, guildId, action, reason, duration = 
 }
 
 export async function getUserActions(userId) {
-  const { data, error } = await supabase
+  const client = await getSupabaseClient();
+  const { data, error } = await client
     .from('mod_actions')
     .select('*')
     .eq('user_id', userId)
@@ -46,7 +53,8 @@ export async function getUserActions(userId) {
 }
 
 export async function saveUser(userId, username) {
-  const { data, error } = await supabase
+  const client = await getSupabaseClient();
+  const { data, error } = await client
     .from('users')
     .upsert({ user_id: userId, username: username }, { onConflict: 'user_id' });
   if (error) console.error('[Supabase] saveUser Error:', error);
