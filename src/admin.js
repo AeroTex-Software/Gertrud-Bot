@@ -14,7 +14,7 @@ import {
 import { addWarning, getStrikes, getWarnings } from './lib/automod.js';
 import { listDms, markDmRead, recordDm, refreshDm, unreadDmCount } from './lib/inbox.js';
 import { logMod } from './lib/modlog.js';
-import { getSupabaseClient, saveModAction, saveUser } from './lib/supabase.js';
+import { getSupabaseClient, loadDbProfiles as loadSupabaseProfiles, saveModAction, saveUser } from './lib/supabase.js';
 
 const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
 const MEMBER_CACHE_TTL = 60_000;
@@ -175,21 +175,7 @@ function roleColor(role) {
 }
 
 async function loadDbProfiles() {
-  try {
-    const supabase = await getSupabaseClient();
-    const { data, error } = await supabase
-      .from('users')
-      .select('user_id, username, display_name, avatar, status, mod_history')
-      .limit(2000);
-    if (error) throw error;
-
-    const map = new Map();
-    for (const row of data ?? []) map.set(String(row.user_id), row);
-    return map;
-  } catch (error) {
-    console.warn('[WebUI] Datenbank nicht erreichbar:', error.message);
-    return new Map();
-  }
+  return loadSupabaseProfiles();
 }
 
 function memberPayload(member, guild, dbMap) {

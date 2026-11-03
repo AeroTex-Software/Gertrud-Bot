@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -43,7 +42,7 @@ async function loadConfig() {
       process.env.SUPABASE_ANON_KEY;
 
     if (!url || !anonKey) return null;
-    return { url, anonKey };
+    return { url: String(url).replace(/\/$/, ''), anonKey };
   } catch (e) {
     console.error('[Supabase] Config file not found or invalid:', e?.message);
     return null;
@@ -57,103 +56,116 @@ export async function getSupabaseClient() {
   if (!config || !config.url || !config.anonKey) {
     throw new Error('Supabase URL or Anon Key is missing in supabase-config.json');
   }
-  return createClient(config.url, config.anonKey);
+  return config;
 }
 
-export async function saveModAction(userId, guildId, action, reason, duration = null, extra = {}) {
-  const client = await getSupabaseClient();
-  
-  // Wir holen erst den aktuellen Nutzer, um seine Historie zu laden
-  const { data: user } = await client
-    .from('users')
-    .select('mod_history')
-    .eq('user_id', userId)
-    .single();
+async function request(pathSuffix, method = 'GET', body = null, extraHeaders = {}) {
+  const config = await configPromise;
+  if (!config) throw new Error('Supabase URL or Anon Key is missing in supabase-config.json');
 
-  const history = user?.mod_history || [];
-  const newAction = {
-    id: Date.now().toString(),
-    action,
-    reason,
-    duration,
-    extra,
-    created_at: new Date().toISOString(),
-    guild_id: guildId
+  const url = `${config.url}/rest/v1${pathSuffix}`;
+  const headers = {
+    apikey: config.anonKey,
+    Authorization: `Bearer ${config.anonKey}`,
+    'Content-Type': 'application/json',
+    ...extraHeaders,
   };
 
-  const { error } = await client
-    .from('users')
-    .upsert({ 
-      user_id: userId, 
-      mod_history: [...history, newAction] 
-    }, { onConflict: 'user_id' });
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
 
-  if (error) console.error('[Supabase] saveModAction Error:', error);
-}
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
 
-export async function getUserActions(userId) {
-  const client = await getSupabaseClient();
-  const { data, error } = await client
-    .from('users')
-    .select('mod_history')
-    .eq('user_id', userId)
-    .single();
-  
-  if (error) console.error('[Supabase] getUserActions Error:', error);
-  return data?.mod_history || [];
-}
+  if (!res.ok) {
+    const message = data?.message || data?.error || res.statusText;
+    throw new Error(`Supabase request failed (${res.status}): ${message}`);
+  }
 
-export async function saveUser(userId, username) {
-  const client = await getSupabaseClient();
-  const { data, error } = await client
-    .from('users')
-    .upsert({ user_id: String(userId), username: username }, { onConflict: 'user_id' });
-  if (error) console.error('[Supabase] saveUser Error:', error);
   return data;
 }
 
+export async function saveUser(userId, username) {
+  try {
+    await request('/users?on_conflict=user_id', 'POST', { user_id: String(userId), username }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  } catch (error) {
+    console.error('[Supabase] saveUser Error:', error?.message ?? error);
+  }
+}
+
+export async function saveModAction(userId, guildId, action, reason, duration = null, extra = {}) {
+  try {
+    const existing = await request(`/users?user_id=eq.${encodeURIComponent(String(userId))}&select=mod_history`, 'GET').catch(() => null);
+    const history = Array.isArray(existing?.[0]?.mod_history) ? existing[0].mod_history : [];
+    const newAction = {
+      id: Date.now().toString(),
+      action,
+      reason,
+      duration,
+      extra,
+      created_at: new Date().toISOString(),
+      guild_id: guildId,
+    };
+    await request('/users?on_conflict=user_id', 'POST', { user_id: String(userId), mod_history: [...history, newAction] }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  } catch (error) {
+    console.error('[Supabase] saveModAction Error:', error?.message ?? error);
+  }
+}
+
+export async function getUserActions(userId) {
+  try {
+    const data = await request(`/users?user_id=eq.${encodeURIComponent(String(userId))}&select=mod_history`, 'GET');
+    return Array.isArray(data?.[0]?.mod_history) ? data[0].mod_history : [];
+  } catch (error) {
+    console.error('[Supabase] getUserActions Error:', error?.message ?? error);
+    return [];
+  }
+}
+
 export async function upsertMember(member) {
-  const client = await getSupabaseClient();
+  try {
+    const userId = String(member.id);
+    const username = member.user?.username ?? null;
+    const displayName = member.displayName ?? member.user?.globalName ?? member.user?.username ?? null;
+    const avatar = member.user?.displayAvatarURL?.({ extension: 'png', size: 128 }) ?? null;
+    const joinedAt = member.joinedTimestamp ? new Date(member.joinedTimestamp).toISOString() : null;
 
-  const userId = String(member.id);
-  const username = member.user?.username ?? null;
-  const displayName = member.displayName ?? member.user?.globalName ?? member.user?.username ?? null;
-  const avatar = member.user?.displayAvatarURL?.({ extension: 'png', size: 128 }) ?? null;
-  const joinedAt = member.joinedTimestamp ? new Date(member.joinedTimestamp).toISOString() : null;
-
-  const { error } = await client
-    .from('users')
-    .upsert(
-      {
-        user_id: userId,
-        username,
-        display_name: displayName,
-        avatar,
-        joined_at: joinedAt,
-        status: 'active',
-        left_at: null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id' },
-    );
-
-  if (error) console.error('[Supabase] upsertMember Error:', error);
+    await request('/users?on_conflict=user_id', 'POST', {
+      user_id: userId,
+      username,
+      display_name: displayName,
+      avatar,
+      joined_at: joinedAt,
+      status: 'active',
+      left_at: null,
+      updated_at: new Date().toISOString(),
+    }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+  } catch (error) {
+    console.error('[Supabase] upsertMember Error:', error?.message ?? error);
+  }
 }
 
 export async function markMemberLeft(userId) {
-  const client = await getSupabaseClient();
-
-  const { error } = await client
-    .from('users')
-    .update({ status: 'left', left_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('user_id', String(userId));
-
-  if (error) console.error('[Supabase] markMemberLeft Error:', error);
+  try {
+    await request(`/users?user_id=eq.${encodeURIComponent(String(userId))}`, 'PATCH', {
+      status: 'left',
+      left_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { Prefer: 'return=minimal' });
+  } catch (error) {
+    console.error('[Supabase] markMemberLeft Error:', error?.message ?? error);
+  }
 }
 
 export async function syncGuildMembers(guild) {
-  const client = await getSupabaseClient();
-
   try {
     if (guild.members.cache.size < guild.memberCount) {
       await guild.members.fetch().catch(() => null);
@@ -166,10 +178,8 @@ export async function syncGuildMembers(guild) {
       await upsertMember(member);
     }
 
-    const { data, error } = await client.from('users').select('user_id,status').limit(5000);
-    if (error) throw error;
-
-    for (const row of data ?? []) {
+    const data = await request('/users?select=user_id,status', 'GET').catch(() => []);
+    for (const row of Array.isArray(data) ? data : []) {
       if (activeIds.has(String(row.user_id))) continue;
       if (row.status === 'left') continue;
       await markMemberLeft(row.user_id);
@@ -179,5 +189,19 @@ export async function syncGuildMembers(guild) {
   } catch (error) {
     console.error('[Supabase] syncGuildMembers Error:', error?.message ?? error);
     return { synced: 0, error: error?.message };
+  }
+}
+
+export async function loadDbProfiles() {
+  try {
+    const data = await request('/users?select=user_id,username,display_name,avatar,status,mod_history', 'GET');
+    const map = new Map();
+    for (const row of Array.isArray(data) ? data : []) {
+      map.set(String(row.user_id), row);
+    }
+    return map;
+  } catch (error) {
+    console.warn('[WebUI] Datenbank nicht erreichbar:', error?.message ?? error);
+    return new Map();
   }
 }
