@@ -68,10 +68,17 @@ function channelGroupedStructure(client) {
       memberCount: guild.memberCount,
     },
     groups,
+    emojis: [...guild.emojis.cache.values()].map((emoji) => ({
+      id: emoji.id,
+      name: emoji.name,
+      animated: Boolean(emoji.animated),
+      url: emoji.imageURL({ extension: emoji.animated ? 'gif' : 'png', size: 32 }),
+    })),
   };
 }
 
 function mapMessage(message) {
+  const mentions = message.mentions;
   return {
     id: message.id,
     content: message.content ?? '',
@@ -86,6 +93,39 @@ function mapMessage(message) {
         : null,
       bot: Boolean(message.author?.bot),
     },
+    users: mentions?.users
+      ? [...mentions.users.values()].map((user) => ({
+          id: user.id,
+          name: user.globalName ?? user.username ?? user.id,
+        }))
+      : [],
+    channels: mentions?.channels
+      ? [...mentions.channels.values()].map((channel) => ({
+          id: channel.id,
+          name: channel.name ?? channel.id,
+        }))
+      : [],
+    roles: mentions?.roles
+      ? [...mentions.roles.values()].map((role) => ({
+          id: role.id,
+          name: role.name ?? role.id,
+        }))
+      : [],
+    reactions: [...(message.reactions?.cache?.values() ?? [])].slice(0, 8).map((reaction) => ({
+      emoji: reaction.emoji.id
+        ? {
+            id: reaction.emoji.id,
+            name: reaction.emoji.name,
+            animated: Boolean(reaction.emoji.animated),
+            url: reaction.emoji.imageURL?.({
+              extension: reaction.emoji.animated ? 'gif' : 'png',
+              size: 32,
+            }) ?? null,
+          }
+        : { id: null, name: reaction.emoji.name, animated: false, url: null },
+      count: reaction.count,
+      me: Boolean(reaction.me),
+    })),
     attachments: [...(message.attachments?.values() ?? [])].map((attachment) => ({
       url: attachment.url,
       name: attachment.name,

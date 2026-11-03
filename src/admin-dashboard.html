@@ -261,6 +261,7 @@ body{
 /* ---------- Main ---------- */
 .main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:30px 34px 44px}
+.scroll.flush{padding:0;overflow:hidden}
 .scroll::-webkit-scrollbar{width:10px}
 .scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:8px;border:3px solid transparent;background-clip:content-box}
 .scroll::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.13);background-clip:content-box}
@@ -368,16 +369,16 @@ h1 span{color:var(--muted-2)}
 .tool-card.wide{grid-column:1/-1}
 
 /* ---------- Workspace ---------- */
+#page-botlogin{height:100%}
+#page-botlogin.active{display:flex;flex-direction:column;height:100%;min-height:0}
+#page-botlogin.active #workspaceView{flex:1;min-height:0}
 .workspace{
   display:grid;grid-template-columns:68px 246px 1fr;
-  height:calc(100vh - 150px);
-  min-height:520px;
-  border:1px solid var(--line);
-  border-radius:var(--radius);
+  height:100%;
+  min-height:0;
   overflow:hidden;
   background:rgba(9,10,15,.82);
   backdrop-filter:blur(18px);
-  box-shadow:0 30px 70px rgba(0,0,0,.5);
 }
 .ws-rail{
   background:rgba(6,7,11,.9);border-right:1px solid var(--line);
@@ -405,7 +406,7 @@ h1 span{color:var(--muted-2)}
   border-bottom:1px solid var(--line);
   font-family:'Bricolage Grotesque';font-weight:600;font-size:14px;letter-spacing:-.01em;
 }
-.ws-scroll{overflow-y:auto;padding:12px 10px;flex:1}
+.ws-scroll{overflow-y:auto;padding:12px 10px;flex:1;min-height:0}
 .ws-scroll::-webkit-scrollbar{width:8px}
 .ws-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:8px}
 .ws-group{margin-bottom:14px}
@@ -420,7 +421,7 @@ h1 span{color:var(--muted-2)}
   transition:background .15s,color .15s;
 }
 .ws-chan:hover{background:rgba(255,255,255,.05);color:var(--text)}
-.ws-chan.active{background:rgba(255,90,78,.13);color:#fff}
+.ws-chan.active{background:rgba(53,196,111,.14);color:#fff}
 .ws-chan svg{width:15px;height:15px;flex:none;opacity:.6}
 .ws-chan.active svg{opacity:1;color:var(--accent)}
 .ws-chan span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -436,7 +437,8 @@ h1 span{color:var(--muted-2)}
   margin-left:auto;font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);font-weight:400;
 }
 .ws-body{
-  flex:1;overflow-y:auto;padding:26px;display:flex;flex-direction:column;gap:14px;
+  flex:1;min-height:0;overflow-y:auto;padding:26px;display:flex;flex-direction:column;gap:14px;
+  scrollbar-gutter:stable;
 }
 .ws-empty{
   margin:auto;text-align:center;max-width:40ch;
@@ -476,6 +478,49 @@ h1 span{color:var(--muted-2)}
 }
 .msg-text a{color:#a8b8ff;text-decoration:none}
 .msg-text a:hover{text-decoration:underline}
+.msg-text strong{color:#fff;font-weight:600}
+.msg-text em{font-style:italic}
+.msg-text code{
+  font-family:'JetBrains Mono';font-size:12.5px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line);
+  border-radius:5px;padding:1px 5px;
+}
+.msg-text pre{
+  font-family:'JetBrains Mono';font-size:12.5px;line-height:1.5;
+  background:rgba(6,9,14,.75);border:1px solid var(--line);
+  border-radius:9px;padding:11px 13px;margin-top:7px;
+  overflow-x:auto;white-space:pre;
+}
+.msg-text pre code{background:none;border:none;padding:0}
+.msg-text u{text-decoration:underline;text-underline-offset:2px}
+.msg-text s{opacity:.72}
+.spoiler{
+  background:rgba(255,255,255,.16);border-radius:4px;
+  color:transparent;padding:0 3px;cursor:pointer;
+  transition:color .14s,background .14s;
+}
+.spoiler:hover{color:inherit;background:rgba(255,255,255,.06)}
+.mention{
+  display:inline-block;padding:0 5px;border-radius:4px;
+  background:rgba(111,139,255,.16);color:#b9c5ff;
+  border:1px solid rgba(111,139,255,.22);
+  font-weight:500;white-space:nowrap;
+}
+.mention.channel{background:rgba(53,196,111,.12);color:#8fe0b2;border-color:rgba(53,196,111,.22)}
+.mention.role{background:rgba(255,176,78,.14);color:#ffc98a;border-color:rgba(255,176,78,.24)}
+.emoji{
+  width:1.45em;height:1.45em;vertical-align:-.3em;margin:0 1px;
+  display:inline-block;
+}
+.reactions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.reaction{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 9px;border-radius:999px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+  font-size:12px;color:var(--muted);
+}
+.reaction.me{background:rgba(111,139,255,.12);border-color:rgba(111,139,255,.28);color:#b9c5ff}
+.reaction img{width:16px;height:16px;object-fit:contain}
 .msg-img{
   max-width:min(420px,100%);border-radius:10px;margin-top:8px;display:block;
   border:1px solid var(--line);
@@ -505,15 +550,59 @@ h1 span{color:var(--muted-2)}
 }
 
 .composer{
-  flex:none;padding:14px 18px 18px;border-top:1px solid var(--line);
+  position:relative;flex:none;padding:14px 18px 18px;border-top:1px solid var(--line);
 }
 .composer-box{
   display:flex;align-items:flex-end;gap:10px;
   background:rgba(255,255,255,.04);border:1px solid var(--line);
-  border-radius:14px;padding:10px 10px 10px 14px;
+  border-radius:14px;padding:10px 10px 10px 8px;
   transition:border-color .18s,background .18s;
 }
-.composer-box:focus-within{border-color:rgba(255,90,78,.45);background:rgba(255,255,255,.06)}
+.composer-box:focus-within{border-color:rgba(53,196,111,.45);background:rgba(255,255,255,.06)}
+.emoji-btn{
+  flex:none;width:38px;height:38px;border-radius:10px;border:none;cursor:pointer;
+  background:transparent;color:var(--muted);display:grid;place-items:center;
+  transition:background .15s,color .15s;
+}
+.emoji-btn:hover{background:rgba(255,255,255,.07);color:var(--text)}
+.emoji-btn svg{width:20px;height:20px}
+.emoji-picker{
+  position:absolute;left:18px;bottom:80px;width:min(360px,calc(100% - 36px));
+  max-height:320px;z-index:25;
+  display:flex;flex-direction:column;
+  background:#131b26;border:1px solid var(--line-strong);border-radius:14px;
+  box-shadow:0 26px 60px rgba(0,0,0,.55);overflow:hidden;
+}
+.emoji-picker[hidden]{display:none}
+.emoji-tabs{display:flex;gap:4px;padding:10px 10px 6px;border-bottom:1px solid var(--line)}
+.emoji-tab{
+  border:none;background:transparent;color:var(--muted);
+  font:inherit;font-size:12.5px;font-weight:500;padding:6px 11px;border-radius:8px;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.emoji-tab:hover{color:var(--text);background:var(--panel-soft)}
+.emoji-tab.active{color:#fff;background:rgba(53,196,111,.14)}
+.emoji-grid{
+  display:grid;grid-template-columns:repeat(8,1fr);gap:2px;
+  padding:10px;overflow-y:auto;
+}
+.emoji-grid::-webkit-scrollbar{width:8px}
+.emoji-grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:8px}
+.emoji-cat{
+  grid-column:1/-1;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted-2);padding:8px 4px 4px;
+}
+.emoji-item{
+  width:34px;height:34px;border:none;border-radius:8px;background:transparent;
+  display:grid;place-items:center;font-size:20px;cursor:pointer;
+  transition:background .12s,transform .12s;
+}
+.emoji-item:hover{background:rgba(255,255,255,.09);transform:scale(1.08)}
+.emoji-item img{width:24px;height:24px;object-fit:contain}
+.emoji-empty{
+  grid-column:1/-1;padding:20px 12px;text-align:center;
+  font-size:12.5px;color:var(--muted-2);
+}
 .composer textarea{
   flex:1;resize:none;border:none;outline:none;background:transparent;
   color:var(--text);font-family:'Instrument Sans';font-size:14px;line-height:1.5;
@@ -894,7 +983,18 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
                 </div>
               </div>
               <div class="composer">
+                <div class="emoji-picker" id="emojiPicker" hidden>
+                  <div class="emoji-tabs">
+                    <button class="emoji-tab active" type="button" data-emoji-tab="server">Server</button>
+                    <button class="emoji-tab" type="button" data-emoji-tab="standard">Standard</button>
+                  </div>
+                  <div class="emoji-grid" id="emojiGrid"></div>
+                </div>
+
                 <div class="composer-box">
+                  <button class="emoji-btn" id="emojiBtn" type="button" title="Emoji einfügen" aria-label="Emoji einfügen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/></svg>
+                  </button>
                   <textarea id="messageInput" rows="1" placeholder="Nachricht als Bot senden…" disabled></textarea>
                   <button class="send" id="btnSend" disabled title="Senden">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
@@ -977,6 +1077,9 @@ const els = {
   wsBody: document.getElementById('wsBody'),
   input: document.getElementById('messageInput'),
   btnSend: document.getElementById('btnSend'),
+  emojiBtn: document.getElementById('emojiBtn'),
+  emojiPicker: document.getElementById('emojiPicker'),
+  emojiGrid: document.getElementById('emojiGrid'),
   toast: document.getElementById('toast'),
   toastText: document.getElementById('toastText'),
   accountBtn: document.getElementById('accountBtn'),
@@ -1047,6 +1150,8 @@ function openPage(pageId) {
     p.classList.toggle('active', p.id === `page-${pageId}`);
   });
   document.title = `${PAGE_TITLES[pageId] ?? 'Dashboard'} · Aerotex Control Center`;
+  els.scroll.classList.toggle('flush', pageId === 'botlogin');
+  if (pageId !== 'botlogin') closeEmojiPicker();
   els.scroll.scrollTop = 0;
 
   if (pageId === 'botlogin') openBotWorkspace();
@@ -1363,7 +1468,7 @@ function messageElement(message) {
     minute: '2-digit',
   });
 
-  const text = message.content ? `<div class="msg-text">${linkify(message.content)}</div>` : '';
+  const text = message.content ? `<div class="msg-text">${renderContent(message)}</div>` : '';
 
   const images = message.attachments
     .filter((file) => (file.contentType || '').startsWith('image/'))
@@ -1378,14 +1483,27 @@ function messageElement(message) {
     )
     .join('');
 
-  const embeds = message.embeds
+  const embeds = (message.embeds ?? [])
     .map(
       (embed) =>
-        `<div class="msg-embed">${embed.title ? `<b>${escapeHtml(embed.title)}</b>` : ''}${
-          embed.description ? `<p>${escapeHtml(embed.description)}</p>` : ''
-        }</div>`,
+        `<div class="msg-embed"${embed.color ? ` style="border-left-color:#${Number(embed.color).toString(16).padStart(6, '0')}"` : ''}>${
+          embed.title ? `<b>${escapeHtml(embed.title)}</b>` : ''
+        }${embed.description ? `<p>${escapeHtml(embed.description)}</p>` : ''}${
+          embed.image ? `<img class="msg-img" src="${embed.image}" alt="" loading="lazy" />` : ''
+        }${embed.footer ? `<span class="msg-time">${escapeHtml(embed.footer)}</span>` : ''}</div>`,
     )
     .join('');
+
+  const reactions = (message.reactions ?? []).length
+    ? `<div class="reactions">${message.reactions
+        .map((reaction) => {
+          const glyph = reaction.emoji?.url
+            ? `<img src="${reaction.emoji.url}" alt="${escapeHtml(reaction.emoji.name || '')}" loading="lazy" />`
+            : escapeHtml(reaction.emoji?.name || '');
+          return `<span class="reaction${reaction.me ? ' me' : ''}">${glyph}<b>${reaction.count}</b></span>`;
+        })
+        .join('')}</div>`
+    : '';
 
   wrap.innerHTML = `
     <div class="msg-avatar">${avatar}</div>
@@ -1399,6 +1517,7 @@ function messageElement(message) {
       ${images}
       ${files}
       ${embeds}
+      ${reactions}
     </div>`;
 
   return wrap;
@@ -1511,11 +1630,123 @@ function daylineFor(timestamp) {
   return line;
 }
 
-function linkify(value) {
-  return escapeHtml(value).replace(
+/* ---------- Nachrichten-Formatierung ---------- */
+function linkifyEscaped(value) {
+  return value.replace(
     /(https?:\/\/[^\s<]+)/g,
     '<a href="$1" target="_blank" rel="noreferrer noopener">$1</a>',
   );
+}
+
+function mentionPill(kind, label) {
+  return `<span class="mention ${kind}">${escapeHtml(label)}</span>`;
+}
+
+function relativeTimeFrom(date) {
+  const diff = date.getTime() - Date.now();
+  const abs = Math.abs(diff);
+  const units = [
+    ['Jahr', 'Jahren', 31536000000],
+    ['Monat', 'Monaten', 2592000000],
+    ['Tag', 'Tagen', 86400000],
+    ['Std.', 'Std.', 3600000],
+    ['Min.', 'Min.', 60000],
+    ['Sek.', 'Sek.', 1000],
+  ];
+  for (const [one, many, size] of units) {
+    if (abs >= size) {
+      const n = Math.round(abs / size);
+      return diff < 0 ? `vor ${n} ${n === 1 ? one : many}` : `in ${n} ${n === 1 ? one : many}`;
+    }
+  }
+  return 'jetzt';
+}
+
+function formatDiscordTimestamp(ms, style = 'f') {
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return '';
+  const time = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const timeSec = date.toLocaleTimeString('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const dateShort = date.toLocaleDateString('de-DE');
+  const dateLong = date.toLocaleDateString('de-DE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const values = {
+    t: time,
+    T: timeSec,
+    d: dateShort,
+    D: dateLong,
+    f: `${dateLong} ${time}`,
+    F: `${dateLong} ${timeSec}`,
+    R: relativeTimeFrom(date),
+  };
+  return mentionPill('', values[style] ?? `${dateLong} ${time}`);
+}
+
+function renderContent(message) {
+  const users = new Map((message.users ?? []).map((user) => [user.id, user.name]));
+  const channels = new Map((message.channels ?? []).map((channel) => [channel.id, channel.name]));
+  const roles = new Map((message.roles ?? []).map((role) => [role.id, role.name]));
+
+  const blocks = [];
+  const inline = [];
+
+  let html = escapeHtml(message.content ?? '');
+
+  // Code zuerst herausnehmen, damit Markdown/Emojis darin nicht greifen.
+  html = html.replace(/```(?:[a-z0-9+#-]+\n)?([\s\S]*?)```/gi, (_, code) => {
+    blocks.push(code.replace(/^\n+|\n+$/g, ''));
+    return `\u0000B${blocks.length - 1}\u0000`;
+  });
+  html = html.replace(/`([^`\n]+)`/g, (_, code) => {
+    inline.push(code);
+    return `\u0000I${inline.length - 1}\u0000`;
+  });
+
+  html = linkifyEscaped(html);
+
+  // Custom-Emojis als Bild
+  html = html.replace(/&lt;(a?):([A-Za-z0-9_~]+):(\d+)&gt;/g, (_, animated, name, id) => {
+    const ext = animated ? 'gif' : 'png';
+    return `<img class="emoji" src="https://cdn.discordapp.com/emojis/${id}.${ext}" alt=":${name}:" title=":${name}:" loading="lazy">`;
+  });
+
+  // Pings: Rollen, User, Kanäle
+  html = html.replace(/&lt;@&amp;(\d+)&gt;/g, (_, id) =>
+    mentionPill('role', `@${roles.get(id) ?? id}`),
+  );
+  html = html.replace(/&lt;@!?(\d+)&gt;/g, (_, id) =>
+    mentionPill('', `@${users.get(id) ?? id}`),
+  );
+  html = html.replace(/&lt;#(\d+)&gt;/g, (_, id) =>
+    mentionPill('channel', `#${channels.get(id) ?? id}`),
+  );
+
+  // Discord-Zeitstempel
+  html = html.replace(/&lt;t:(\d+)(?::([tTdDfFR]))?&gt;/g, (_, ts, style) =>
+    formatDiscordTimestamp(Number(ts) * 1000, style),
+  );
+
+  // Markdown
+  html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/__([^_\n]+)__/g, '<u>$1</u>');
+  html = html.replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
+  html = html.replace(/\|\|([^|\n]+)\|\|/g, '<span class="spoiler">$1</span>');
+  html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+
+  html = html.replace(
+    /\u0000B(\d+)\u0000/g,
+    (_, index) => `<pre><code>${blocks[Number(index)]}</code></pre>`,
+  );
+  html = html.replace(/\u0000I(\d+)\u0000/g, (_, index) => `<code>${inline[Number(index)]}</code>`);
+
+  return html;
 }
 
 document.getElementById('wsBack').addEventListener('click', () => {
@@ -1540,6 +1771,131 @@ els.input.addEventListener('keydown', (event) => {
 });
 
 els.btnSend.addEventListener('click', sendMessage);
+
+/* ---------- Emoji-Picker ---------- */
+const STANDARD_EMOJI_GROUPS = [
+  {
+    name: 'Smileys',
+    emojis: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😋','😛','😜','🤪','😝','🤗','🤭','🤫','🤔','🤨','😐','😑','😶','😏','😒','🙄','😬','😴','🤤','😪','😵','🤯','🥳','🥺','😢','😭','😤','😠','😡','🤬','🤮','🤢','😷','🤒','🤕'],
+  },
+  {
+    name: 'Gesten',
+    emojis: ['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖖','👋','🤝','🙏','💪','🫡','🫶','👏','🙌','🫰'],
+  },
+  {
+    name: 'Herzen',
+    emojis: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝'],
+  },
+  {
+    name: 'Tiere & Natur',
+    emojis: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦄','🐝','🦋','🌸','🌼','🌻','🌈','☀️','🌙','⭐','🔥','💧','❄️'],
+  },
+  {
+    name: 'Essen',
+    emojis: ['🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🥦','🌽','🍞','🧀','🍕','🍔','🍟','🌮','🍣','🍩','🍪','🎂','☕','🍺'],
+  },
+  {
+    name: 'Aktivitäten',
+    emojis: ['⚽','🏀','🎮','🎲','🎯','🎳','🎸','🎧','🎤','🎬','📷','🏆','🥇','🎉','🎊'],
+  },
+  {
+    name: 'Symbole',
+    emojis: ['✅','❌','⚠️','❗','❓','💯','🔥','✨','💡','📌','📎','🔗','🔔','🕐','⏰','🚀','💬','👀','🫂'],
+  },
+];
+
+let emojiTab = 'server';
+
+function toggleEmojiPicker() {
+  if (els.emojiPicker.hasAttribute('hidden')) {
+    renderEmojiPicker();
+    els.emojiPicker.removeAttribute('hidden');
+  } else {
+    closeEmojiPicker();
+  }
+}
+
+function closeEmojiPicker() {
+  if (els.emojiPicker) els.emojiPicker.setAttribute('hidden', '');
+}
+
+function setEmojiTab(tab) {
+  emojiTab = tab;
+  document.querySelectorAll('.emoji-tab').forEach((el) => {
+    el.classList.toggle('active', el.dataset.emojiTab === tab);
+  });
+  renderEmojiPicker();
+}
+
+function renderEmojiPicker() {
+  if (!els.emojiGrid) return;
+
+  if (emojiTab === 'server') {
+    const emojis = state.structure?.emojis ?? [];
+    if (!emojis.length) {
+      els.emojiGrid.innerHTML =
+        '<div class="emoji-empty">Keine Server-Emojis gefunden. Öffne zuerst die Bot-Konsole.</div>';
+      return;
+    }
+    els.emojiGrid.innerHTML = emojis
+      .map(
+        (emoji) => `<button class="emoji-item" type="button" title=":${escapeHtml(emoji.name)}:"
+          data-emoji="${emoji.animated ? 'a' : ''}:${escapeHtml(emoji.name)}:${emoji.id}">
+          <img src="${emoji.url}" alt=":${escapeHtml(emoji.name)}:" loading="lazy">
+        </button>`,
+      )
+      .join('');
+    return;
+  }
+
+  els.emojiGrid.innerHTML = STANDARD_EMOJI_GROUPS.map(
+    (group) => `<div class="emoji-cat">${group.name}</div>${group.emojis
+      .map(
+        (emoji) =>
+          `<button class="emoji-item" type="button" data-emoji-char="${emoji}">${emoji}</button>`,
+      )
+      .join('')}`,
+  ).join('');
+}
+
+function insertEmoji(text) {
+  const input = els.input;
+  if (!input || input.disabled) return;
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? start;
+  input.value = `${input.value.slice(0, start)}${text}${input.value.slice(end)}`;
+  const cursor = start + text.length;
+  input.selectionStart = cursor;
+  input.selectionEnd = cursor;
+  input.focus();
+  input.dispatchEvent(new Event('input'));
+}
+
+els.emojiBtn.addEventListener('click', (event) => {
+  event.stopPropagation();
+  toggleEmojiPicker();
+});
+
+document.querySelectorAll('.emoji-tab').forEach((tab) => {
+  tab.addEventListener('click', () => setEmojiTab(tab.dataset.emojiTab));
+});
+
+els.emojiGrid.addEventListener('click', (event) => {
+  const button = event.target.closest('.emoji-item');
+  if (!button) return;
+  if (button.dataset.emoji) insertEmoji(`<${button.dataset.emoji}>`);
+  else if (button.dataset.emojiChar) insertEmoji(button.dataset.emojiChar);
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('#emojiPicker') && !event.target.closest('#emojiBtn')) {
+    closeEmojiPicker();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeEmojiPicker();
+});
 
 async function sendMessage() {
   const content = els.input.value.trim();
