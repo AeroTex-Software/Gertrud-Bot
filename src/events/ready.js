@@ -2,7 +2,7 @@ import { config } from '../config.js';
 import { registerCommands } from '../lib/commands.js';
 import { filterInfo } from '../lib/filter.js';
 import { syncPanel, watchPanel } from '../lib/panel.js';
-import { startPresence } from '../lib/presence.js';
+import { syncGuildMembers } from '../lib/supabase.js';
 import { syncRules, watchRules } from '../lib/rules.js';
 import { processVulnerabilities } from '../lib/vuln.js';
 
@@ -98,6 +98,15 @@ export default async function ready(client) {
   setInterval(() => {
     processVulnerabilities(client).catch((error) => console.error('Vulnerabilities-Intervall Fehler:', error.message));
   }, 10 * 60 * 1000);
+
+  const guild = client.guilds.cache.first();
+  if (guild) {
+    syncGuildMembers(guild).catch((error) => console.error('Mitglieder-Sync Fehler:', error?.message ?? error));
+    setInterval(() => {
+      const g = client.guilds.cache.first();
+      if (g) syncGuildMembers(g).catch((error) => console.error('Mitglieder-Sync Fehler:', error?.message ?? error));
+    }, 60 * 60 * 1000);
+  }
   
   const info = filterInfo();
   console.log(`Filter: ${info.de} ${info.en} ${info.severe} streng.`);

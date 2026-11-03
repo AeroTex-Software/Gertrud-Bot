@@ -179,7 +179,7 @@ async function loadDbProfiles() {
     const supabase = await getSupabaseClient();
     const { data, error } = await supabase
       .from('users')
-      .select('user_id, username, mod_history')
+      .select('user_id, username, display_name, avatar, status, mod_history')
       .limit(2000);
     if (error) throw error;
 
@@ -216,6 +216,8 @@ function memberPayload(member, guild, dbMap) {
     handle: `@${member.user.username}`,
     avatar: member.user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
     bot: Boolean(member.user.bot),
+    status: row?.status ?? 'active',
+    leftAt: row?.left_at ?? null,
     joinedAt: member.joinedTimestamp ?? null,
     createdAt: member.user.createdTimestamp ?? null,
     roles,
@@ -532,6 +534,36 @@ export async function initializeAdmin(client) {
             if (posA !== posB) return posB - posA;
             return a.displayName.localeCompare(b.displayName, 'de');
           });
+
+        const activeIds = new Set(members.map((member) => String(member.id)));
+        for (const [uid, row] of dbMap) {
+          if (activeIds.has(String(uid))) continue;
+          if (row.status !== 'left') continue;
+
+          const history = Array.isArray(row.mod_history) ? row.mod_history : [];
+          members.push({
+            id: String(uid),
+            username: row.username ?? String(uid),
+            displayName: row.display_name ?? row.username ?? String(uid),
+            handle: `@${row.username ?? uid}`,
+            avatar: row.avatar ?? null,
+            bot: false,
+            joinedAt: row.joined_at ? new Date(row.joined_at).getTime() : null,
+            createdAt: null,
+            roles: [],
+            highestRoleId: null,
+            status: 'left',
+            leftAt: row.left_at ? new Date(row.left_at).getTime() : null,
+            db: {
+              known: true,
+              username: row.username ?? null,
+              actions: history.length,
+              warnings: 0,
+              strikes: 0,
+              lastAction: null,
+            },
+          });
+        }
 
         memberCache = { at: Date.now(), data: members };
       }

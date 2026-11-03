@@ -528,10 +528,12 @@ button.ws-server:hover{background:rgba(255,255,255,.1);border-color:var(--line-s
 .member-row{
   display:flex;align-items:center;gap:11px;
   padding:9px 10px;border-radius:11px;
-  border:1px solid transparent;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.02);
   transition:background .15s,border-color .15s;
 }
-.member-row:hover{background:rgba(255,255,255,.04);border-color:var(--line)}
+.member-row:hover{background:rgba(255,255,255,.04);border-color:var(--line-strong)}
+.member-row.left{opacity:.5;filter:grayscale(.7)}
 .member-ava{
   width:36px;height:36px;border-radius:50%;flex:none;
   display:grid;place-items:center;overflow:hidden;
@@ -2637,7 +2639,7 @@ function memberRow(member) {
   if (member.db.warnings) dbBits.push(`<b>${member.db.warnings} Verw.</b>`);
   dbBits.push(`${member.db.actions} DB`);
 
-  return `<div class="member-row" data-member-id="${member.id}">
+  return `<div class="member-row${member.status === 'left' ? ' left' : ''}" data-member-id="${member.id}">
     <div class="member-ava">${avatar}</div>
     <div class="member-meta">
       <div class="member-name">
@@ -2645,9 +2647,9 @@ function memberRow(member) {
         <span class="member-handle">${escapeHtml(member.handle)}</span>
       </div>
       <div class="member-chips">${chips || '<span class="role-chip">Keine Rolle</span>'}</div>
+      ${member.status === 'left' ? '<div class="member-handle">Ausgetreten</div>' : ''}
     </div>
-    <div class="member-db" title="Verwarnungen · Datenbank-Einträge">${dbBits.join('<br />')}</div>
-    <button class="member-more" type="button" data-member-more="${member.id}" title="Aktionen" aria-label="Aktionen">⋯</button>
+    ${member.status === 'left' ? '' : `<button class="member-more" type="button" data-member-more="${member.id}" title="Aktionen" aria-label="Aktionen">⋯</button>`}
   </div>`;
 }
 

@@ -65,11 +65,72 @@ export async function getUserActions(userId) {
   return data?.mod_history || [];
 }
 
-export async function saveUser(userId, username) {
+export async function upsertMember(member) {
   const client = await getSupabaseClient();
-  const { data, error } = await client
+
+  const userId = String(member.id);
+  const username = member.user?.username ?? null;
+  const displayName = member.displayName ?? member.user?.globalName ?? member.user?.username ?? null;
+  const avatar = member.user?.displayAvatarURL?.({ extension: 'png', size: 128 }) ?? null;
+  const joinedAt = member.joinedTimestamp ? new Date(member.joinedTimestamp).toISOString() : null;
+
+  const { error } = await client
     .from('users')
-    .upsert({ user_id: userId, username: username }, { onConflict: 'user_id' });
-  if (error) console.error('[Supabase] saveUser Error:', error);
-  return data;
+    .upsert(
+      {
+        user_id: userId,
+        username,
+        display_name: displayName,
+        avatar,
+        joined_at: joinedAt,
+        status: 'active',
+        left_at: null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    );
+
+  if (error) console.error('[Supabase] upsertMember Error:', error);
+}
+
+export async function markMemberLeft(userId) {
+  const client = await getSupabaseClient();
+
+  const { error } = await client
+    .from('users')
+    .update({ status: 'left', left_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq('user_id', String(userId));
+
+  if (error) console.error('[Supabase] markMemberLeft Error:', error);
+}
+
+export async function syncGuildMembers(guild) {
+  const client = await getSupabaseClient();
+
+  try {
+    if (guild.members.cache.size < guild.memberCount) {
+      await guild.members.fetch().catch(() => null);
+    }
+
+    const members = [...guild.members.cache.values()].filter((m) => !m.user.bot);
+    const activeIds = new Set(members.map((m) => String(m.id)));
+
+    for (const member of members) {
+      await upsertMember(member);
+    }
+
+    const { data, error } = await client.from('users').select('user_id,status').limit(5000);
+    if (error) throw error;
+
+    for (const row of data ?? []) {
+      if (activeIds.has(String(row.user_id))) continue;
+      if (row.status === 'left') continue;
+      await markMemberLeft(row.user_id);
+    }
+
+    return { synced: members.length };
+  } catch (error) {
+    console.error('[Supabase] syncGuildMembers Error:', error?.message ?? error);
+    return { synced: 0, error: error?.message };
+  }
 }

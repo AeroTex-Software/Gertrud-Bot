@@ -1,7 +1,7 @@
 import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
 import { channelId, config } from '../config.js';
 import { buildWelcomeBanner } from '../lib/welcomeBanner.js';
-import { saveUser } from '../lib/supabase.js';
+import { saveUser, upsertMember } from '../lib/supabase.js';
 
 function parseColor(value, fallback) {
   const hex = String(value ?? '')
@@ -15,7 +15,7 @@ export default async function guildMemberAdd(member) {
   try {
     // 1. Nutzer in Supabase DB speichern (beim Beitritt)
     try {
-      await saveUser(member.id, member.user.username);
+      await upsertMember(member);
     } catch (e) {
       console.error('[Supabase] Fehler beim Speichern des neuen Nutzers:', e.message);
     }

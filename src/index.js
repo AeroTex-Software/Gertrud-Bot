@@ -3,6 +3,7 @@ import { token } from './config.js';
 import { flush } from './lib/store.js';
 import directMessage from './events/directMessage.js';
 import guildMemberAdd from './events/guildMemberAdd.js';
+import guildMemberRemove from './events/guildMemberRemove.js';
 import interactionCreate from './events/interactionCreate.js';
 import messageCreate from './events/messageCreate.js';
 import messageUpdate from './events/messageUpdate.js';
@@ -33,6 +34,10 @@ client.once(Events.ClientReady, (readyClient) => {
 
 client.on(Events.GuildMemberAdd, (member) => {
   guildMemberAdd(member).catch((error) => console.error('Willkommen:', error));
+});
+
+client.on(Events.GuildMemberRemove, (member) => {
+  guildMemberRemove(member).catch((error) => console.error('Austritt:', error));
 });
 
 client.on(Events.MessageCreate, (message) => {
