@@ -1,6 +1,7 @@
 import { Client, Events, GatewayIntentBits, Partials } from 'discord.js';
 import { token } from './config.js';
 import { flush } from './lib/store.js';
+import directMessage from './events/directMessage.js';
 import guildMemberAdd from './events/guildMemberAdd.js';
 import interactionCreate from './events/interactionCreate.js';
 import messageCreate from './events/messageCreate.js';
@@ -17,6 +18,7 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.DirectMessages,
     GatewayIntentBits.MessageContent,
   ],
   partials: [Partials.Channel, Partials.GuildMember, Partials.Message, Partials.User],
@@ -34,6 +36,10 @@ client.on(Events.GuildMemberAdd, (member) => {
 });
 
 client.on(Events.MessageCreate, (message) => {
+  if (!message.inGuild()) {
+    directMessage(message).catch((error) => console.error('Posteingang:', error.message));
+    return;
+  }
   messageCreate(message).catch((error) => console.error('Automod:', error));
 });
 

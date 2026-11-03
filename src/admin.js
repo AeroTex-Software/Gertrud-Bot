@@ -4,8 +4,21 @@ import passport from 'passport';
 import OpenIDConnectStrategy from 'passport-openidconnect';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ChannelType,
+  EmbedBuilder,
+} from 'discord.js';
+import { addWarning, getStrikes, getWarnings } from './lib/automod.js';
+import { ensureDm, listDms, markDmRead, recordDm, unreadDmCount } from './lib/inbox.js';
+import { logMod } from './lib/modlog.js';
+import { getSupabaseClient, saveModAction, saveUser } from './lib/supabase.js';
 
 const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
+const MEMBER_CACHE_TTL = 60_000;
+const MAX_TIMEOUT_MINUTES = 40_320;
 
 function readCookie(req, name) {
   const header = req.headers.cookie;
@@ -153,6 +166,118 @@ async function fetchMessages(channel, { limit = 50, after = null } = {}) {
     .map(mapMessage);
 }
 
+/* ---------- Mitglieder & Moderation ---------------------------------- */
+
+let memberCache = { at: 0, data: null };
+
+function roleColor(role) {
+  return role.hexColor === '#000000' ? null : role.hexColor;
+}
+
+async function loadDbProfiles() {
+  try {
+    const supabase = await getSupabaseClient();
+    const { data, error } = await supabase
+      .from('users')
+      .select('user_id, username, mod_history')
+      .limit(2000);
+    if (error) throw error;
+
+    const map = new Map();
+    for (const row of data ?? []) map.set(String(row.user_id), row);
+    return map;
+  } catch (error) {
+    console.warn('[WebUI] Datenbank nicht erreichbar:', error.message);
+    return new Map();
+  }
+}
+
+function memberPayload(member, guild, dbMap) {
+  const roles = [...member.roles.cache.values()]
+    .filter((role) => role.id !== guild.id)
+    .sort((a, b) => b.position - a.position)
+    .map((role) => ({
+      id: role.id,
+      name: role.name,
+      color: roleColor(role),
+      position: role.position,
+    }));
+
+  const row = dbMap.get(member.id);
+  const history = Array.isArray(row?.mod_history) ? row.mod_history : [];
+  const warnings = getWarnings(guild.id, member.id);
+  const strikes = getStrikes(guild.id, member.id).length;
+  const last = history[history.length - 1] ?? null;
+
+  return {
+    id: member.id,
+    username: member.user.username,
+    displayName: member.displayName ?? member.user.globalName ?? member.user.username,
+    handle: `@${member.user.username}`,
+    avatar: member.user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+    bot: Boolean(member.user.bot),
+    joinedAt: member.joinedTimestamp ?? null,
+    createdAt: member.user.createdTimestamp ?? null,
+    roles,
+    highestRoleId: roles[0]?.id ?? null,
+    db: {
+      known: Boolean(row),
+      username: row?.username ?? null,
+      actions: history.length,
+      warnings: warnings.length,
+      strikes,
+      lastAction: last
+        ? {
+            action: last.action ?? null,
+            reason: last.reason ?? null,
+            duration: last.duration ?? null,
+            at: last.created_at ?? null,
+          }
+        : null,
+    },
+  };
+}
+
+function appealRow() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('mod:appeal')
+      .setLabel('Einspruch einlegen')
+      .setStyle(ButtonStyle.Danger)
+      .setEmoji('⚖️'),
+  );
+}
+
+async function sendMemberNotice(member, { title, color, reason, duration = null }) {
+  const embed = new EmbedBuilder()
+    .setColor(color)
+    .setTitle(title)
+    .setDescription(`**Grund:**\n${String(reason).slice(0, 2000)}`)
+    .setFooter({ text: 'Aerotex Moderation' });
+
+  if (duration) embed.addFields({ name: 'Dauer', value: duration, inline: true });
+
+  return member
+    .send({
+      embeds: [embed],
+      components: [appealRow()],
+      allowedMentions: { parse: [] },
+    })
+    .then(() => true)
+    .catch(() => false);
+}
+
+function actorName(req) {
+  const user = req.user ?? {};
+  return user.displayName ?? user.name ?? user.username ?? 'WebUI';
+}
+
+function formatMinutes(minutes) {
+  if (minutes >= 1440 && minutes % 1440 === 0) return `${minutes / 1440} Tag(e)`;
+  if (minutes >= 60 && minutes % 60 === 0) return `${minutes / 60} Std`;
+  return `${minutes} Min`;
+}
+
 export async function initializeAdmin(client) {
   let adminConfig = null;
   try {
@@ -295,6 +420,7 @@ export async function initializeAdmin(client) {
         members: guild?.memberCount ?? 0,
         channels: guild?.channels?.cache?.size ?? 0,
         tickets,
+        inbox: unreadDmCount(),
         ping: client?.ws?.ping ?? 0,
         uptime: client?.uptime ?? 0,
         ready: Boolean(client?.isReady?.()),
@@ -348,6 +474,400 @@ export async function initializeAdmin(client) {
       res.json({ success: true, messageId: message.id });
     } catch (error) {
       console.error('[WebUI] Senden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Nachricht konnte nicht gesendet werden.' });
+    }
+  });
+
+  // --- Mitglieder -------------------------------------------------------
+
+  const guildOf = () => client?.guilds?.cache?.first() ?? null;
+
+  async function resolveMember(userId) {
+    const guild = guildOf();
+    if (!guild) return { error: 'Bot ist noch nicht bereit.', status: 503 };
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (!member) return { error: 'Mitglied nicht gefunden.', status: 404 };
+    return { guild, member };
+  }
+
+  app.get('/api/members', requireAuth, async (req, res) => {
+    const guild = guildOf();
+    if (!guild) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+
+    try {
+      const force = req.query.force === '1';
+      let members;
+
+      if (!force && memberCache.data && Date.now() - memberCache.at < MEMBER_CACHE_TTL) {
+        members = memberCache.data;
+      } else {
+        let collected = [...guild.members.cache.values()];
+        if (collected.length < guild.memberCount) {
+          const fetched = await guild.members.fetch().catch(() => null);
+          if (fetched) collected = [...fetched.values()];
+        }
+
+        const dbMap = await loadDbProfiles();
+        members = collected
+          .filter((member) => !member.user.bot)
+          .map((member) => memberPayload(member, guild, dbMap))
+          .sort((a, b) => {
+            const posA = a.roles[0]?.position ?? -1;
+            const posB = b.roles[0]?.position ?? -1;
+            if (posA !== posB) return posB - posA;
+            return a.displayName.localeCompare(b.displayName, 'de');
+          });
+
+        memberCache = { at: Date.now(), data: members };
+      }
+
+      const counts = new Map();
+      for (const member of members) {
+        for (const role of member.roles) {
+          counts.set(role.id, (counts.get(role.id) ?? 0) + 1);
+        }
+      }
+
+      const roles = [...guild.roles.cache.values()]
+        .filter((role) => role.id !== guild.id)
+        .sort((a, b) => b.position - a.position)
+        .map((role) => ({
+          id: role.id,
+          name: role.name,
+          color: roleColor(role),
+          position: role.position,
+          count: counts.get(role.id) ?? 0,
+        }))
+        .filter((role) => role.count > 0);
+
+      res.json({
+        guild: {
+          id: guild.id,
+          name: guild.name,
+          icon: guild.iconURL?.({ extension: 'png', size: 128 }) ?? null,
+          memberCount: guild.memberCount,
+        },
+        total: members.length,
+        roles,
+        members,
+        cachedAt: memberCache.at,
+      });
+    } catch (error) {
+      console.error('[WebUI] Mitglieder laden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Mitglieder konnten nicht geladen werden.' });
+    }
+  });
+
+  app.get('/api/members/:userId/history', requireAuth, async (req, res) => {
+    const { userId } = req.params;
+    const resolved = await resolveMember(userId);
+    if (resolved.error) return res.status(resolved.status).json({ error: resolved.error });
+
+    try {
+      const dbMap = await loadDbProfiles();
+      const row = dbMap.get(userId);
+      const history = Array.isArray(row?.mod_history) ? row.mod_history : [];
+
+      res.json({
+        member: memberPayload(resolved.member, resolved.guild, dbMap),
+        warnings: getWarnings(resolved.guild.id, userId),
+        strikes: getStrikes(resolved.guild.id, userId).length,
+        history: history.map((entry) => ({
+          action: entry.action ?? null,
+          reason: entry.reason ?? null,
+          duration: entry.duration ?? null,
+          at: entry.created_at ?? null,
+        })),
+        known: Boolean(row),
+      });
+    } catch (error) {
+      console.error('[WebUI] Akte laden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Akte konnte nicht geladen werden.' });
+    }
+  });
+
+  app.post('/api/members/:userId/warn', requireAuth, async (req, res) => {
+    const reason = String(req.body?.reason ?? '').trim();
+    if (!reason) return res.status(400).json({ error: 'Grund ist erforderlich.' });
+
+    const resolved = await resolveMember(req.params.userId);
+    if (resolved.error) return res.status(resolved.status).json({ error: resolved.error });
+
+    const { guild, member } = resolved;
+    if (member.id === guild.ownerId) {
+      return res.status(400).json({ error: 'Der Serverinhaber kann nicht verwarnt werden.' });
+    }
+
+    try {
+      const trimmed = reason.slice(0, 500);
+      const warnings = addWarning(guild.id, member.id, null, trimmed);
+      const delivered = await sendMemberNotice(member, {
+        title: '⚠️ Verwarnung',
+        color: 0xca8a04,
+        reason: trimmed,
+      });
+
+      await saveUser(member.id, member.user.username).catch(() => {});
+      await saveModAction(member.id, guild.id, 'warn', trimmed).catch(() => {});
+      await logMod(client, {
+        kind: 'warn',
+        action: 'Verwarnung (WebUI)',
+        userId: member.id,
+        reason: trimmed,
+        extra: [
+          { name: 'Von', value: actorName(req), inline: true },
+          { name: 'Verwarnungen', value: String(warnings.length), inline: true },
+          { name: 'Hinweis', value: delivered ? 'zugestellt' : 'nicht zugestellt', inline: true },
+        ],
+      });
+
+      memberCache = { at: 0, data: null };
+      recordDm({
+        userId: member.id,
+        username: member.user.username,
+        displayName: member.displayName,
+        avatar: member.user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+        content: `Verwarnung: ${trimmed}`,
+        direction: 'out',
+      });
+
+      res.json({ ok: true, warnings: warnings.length, delivered });
+    } catch (error) {
+      console.error('[WebUI] Verwarnung fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Verwarnung konnte nicht gespeichert werden.' });
+    }
+  });
+
+  app.post('/api/members/:userId/timeout', requireAuth, async (req, res) => {
+    const minutes = Math.min(
+      Math.max(Math.round(Number(req.body?.minutes) || 0), 1),
+      MAX_TIMEOUT_MINUTES,
+    );
+    const reason = String(req.body?.reason ?? '').trim() || 'Ohne Begründung';
+
+    const resolved = await resolveMember(req.params.userId);
+    if (resolved.error) return res.status(resolved.status).json({ error: resolved.error });
+
+    const { guild, member } = resolved;
+    if (member.id === guild.ownerId) {
+      return res.status(400).json({ error: 'Der Serverinhaber kann keine Auszeit erhalten.' });
+    }
+
+    try {
+      await member.timeout(minutes * 60_000, reason.slice(0, 400));
+      const duration = formatMinutes(minutes);
+      const delivered = await sendMemberNotice(member, {
+        title: '⏳ Auszeit',
+        color: 0x9a3412,
+        reason,
+        duration,
+      });
+
+      await saveUser(member.id, member.user.username).catch(() => {});
+      await saveModAction(member.id, guild.id, 'timeout', reason, duration).catch(() => {});
+      await logMod(client, {
+        kind: 'timeout',
+        action: 'Auszeit (WebUI)',
+        userId: member.id,
+        reason,
+        duration,
+        extra: [{ name: 'Von', value: actorName(req), inline: true }],
+      });
+
+      memberCache = { at: 0, data: null };
+      res.json({ ok: true, delivered, duration });
+    } catch (error) {
+      console.error('[WebUI] Auszeit fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Auszeit konnte nicht gesetzt werden.' });
+    }
+  });
+
+  app.post('/api/members/:userId/kick', requireAuth, async (req, res) => {
+    const reason = String(req.body?.reason ?? '').trim() || 'Ohne Begründung';
+
+    const resolved = await resolveMember(req.params.userId);
+    if (resolved.error) return res.status(resolved.status).json({ error: resolved.error });
+
+    const { guild, member } = resolved;
+    if (member.id === guild.ownerId) {
+      return res.status(400).json({ error: 'Der Serverinhaber kann nicht gekickt werden.' });
+    }
+
+    const me = guild.members.me;
+    if (me && member.roles.highest.position >= me.roles.highest.position) {
+      return res.status(403).json({ error: 'Die Bot-Rolle steht nicht über diesem Mitglied.' });
+    }
+
+    try {
+      const delivered = await sendMemberNotice(member, {
+        title: '👋 Vom Server entfernt',
+        color: 0xb45309,
+        reason,
+      });
+      await member.kick(reason.slice(0, 400));
+
+      await saveUser(member.id, member.user.username).catch(() => {});
+      await saveModAction(member.id, guild.id, 'kick', reason).catch(() => {});
+      await logMod(client, {
+        kind: 'warn',
+        action: 'Kick (WebUI)',
+        userId: member.id,
+        reason,
+        extra: [{ name: 'Von', value: actorName(req), inline: true }],
+      });
+
+      memberCache = { at: 0, data: null };
+      res.json({ ok: true, delivered });
+    } catch (error) {
+      console.error('[WebUI] Kick fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Mitglied konnte nicht gekickt werden.' });
+    }
+  });
+
+  app.post('/api/members/:userId/ban', requireAuth, async (req, res) => {
+    const reason = String(req.body?.reason ?? '').trim() || 'Ohne Begründung';
+    const deleteSeconds = Math.min(Math.max(Math.round(Number(req.body?.deleteSeconds) || 0), 0), 604_800);
+
+    const resolved = await resolveMember(req.params.userId);
+    if (resolved.error) return res.status(resolved.status).json({ error: resolved.error });
+
+    const { guild, member } = resolved;
+    if (member.id === guild.ownerId) {
+      return res.status(400).json({ error: 'Der Serverinhaber kann nicht gebannt werden.' });
+    }
+
+    const me = guild.members.me;
+    if (me && member.roles.highest.position >= me.roles.highest.position) {
+      return res.status(403).json({ error: 'Die Bot-Rolle steht nicht über diesem Mitglied.' });
+    }
+
+    try {
+      const delivered = await sendMemberNotice(member, {
+        title: '🔨 Bann',
+        color: 0x7f1d1d,
+        reason,
+      });
+
+      await member.ban({ reason: reason.slice(0, 400), deleteMessageSeconds: deleteSeconds });
+
+      await saveUser(member.id, member.user.username).catch(() => {});
+      await saveModAction(member.id, guild.id, 'ban', reason).catch(() => {});
+      await logMod(client, {
+        kind: 'severe',
+        action: 'Bann (WebUI)',
+        userId: member.id,
+        reason,
+        extra: [{ name: 'Von', value: actorName(req), inline: true }],
+      });
+
+      memberCache = { at: 0, data: null };
+      res.json({ ok: true, delivered });
+    } catch (error) {
+      console.error('[WebUI] Bann fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Mitglied konnte nicht gebannt werden.' });
+    }
+  });
+
+  // --- Posteingang (DMs) ------------------------------------------------
+
+  app.get('/api/inbox', requireAuth, async (req, res) => {
+    // DM-Kanäle, die Discord noch im Cache hat, in den Posteingang übernehmen.
+    for (const channel of client?.channels?.cache?.values?.() ?? []) {
+      if (channel.type !== ChannelType.DM || !channel.recipient) continue;
+      ensureDm({
+        userId: channel.recipient.id,
+        username: channel.recipient.username,
+        displayName: channel.recipient.globalName ?? channel.recipient.username,
+        avatar: channel.recipient.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+      });
+    }
+
+    const conversations = listDms().map((entry) => {
+      const member = guildOf()?.members?.cache?.get(entry.id) ?? null;
+      return {
+        id: entry.id,
+        username: entry.username ?? entry.id,
+        displayName: entry.displayName ?? entry.username ?? entry.id,
+        avatar: member?.user?.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? entry.avatar ?? null,
+        lastAt: entry.lastAt ?? null,
+        lastMessage: entry.lastMessage ?? '',
+        lastDirection: entry.lastDirection ?? 'in',
+        unread: entry.unread ?? 0,
+        inGuild: Boolean(member),
+      };
+    });
+
+    res.json({ conversations, unread: unreadDmCount() });
+  });
+
+  app.get('/api/inbox/:userId/messages', requireAuth, async (req, res) => {
+    const { userId } = req.params;
+    if (!/^\d{5,25}$/.test(userId)) {
+      return res.status(400).json({ error: 'Ungültige Nutzer-ID.' });
+    }
+
+    try {
+      const user = await client.users.fetch(userId).catch(() => null);
+      if (!user) return res.status(404).json({ error: 'Nutzer nicht gefunden.' });
+
+      const channel = await user.createDM().catch(() => null);
+      if (!channel) {
+        return res.status(403).json({ error: 'DM-Kanal konnte nicht geöffnet werden.' });
+      }
+
+      const messages = await fetchMessages(channel, { limit: 50 });
+      markDmRead(userId);
+      ensureDm({
+        userId: user.id,
+        username: user.username,
+        displayName: user.globalName ?? user.username,
+        avatar: user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+      });
+
+      res.json({
+        user: {
+          id: user.id,
+          username: user.username,
+          displayName: user.globalName ?? user.username,
+          avatar: user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+        },
+        channelId: channel.id,
+        messages,
+      });
+    } catch (error) {
+      console.error('[WebUI] DM laden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Nachrichten konnten nicht geladen werden.' });
+    }
+  });
+
+  app.post('/api/inbox/:userId/send', requireAuth, async (req, res) => {
+    const { userId } = req.params;
+    const content = String(req.body?.content ?? '').trim();
+    if (!content) return res.status(400).json({ error: 'Nachricht ist leer.' });
+
+    try {
+      const user = await client.users.fetch(userId).catch(() => null);
+      if (!user) return res.status(404).json({ error: 'Nutzer nicht gefunden.' });
+
+      const channel = await user.createDM().catch(() => null);
+      if (!channel) {
+        return res.status(403).json({ error: 'DM-Kanal konnte nicht geöffnet werden.' });
+      }
+
+      const message = await channel.send({ content: content.slice(0, 2000), allowedMentions: { parse: [] } });
+
+      recordDm({
+        userId: user.id,
+        username: user.username,
+        displayName: user.globalName ?? user.username,
+        avatar: user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+        content,
+        direction: 'out',
+      });
+
+      res.json({ ok: true, messageId: message.id });
+    } catch (error) {
+      console.error('[WebUI] DM senden fehlgeschlagen:', error.message);
       res.status(500).json({ error: 'Nachricht konnte nicht gesendet werden.' });
     }
   });

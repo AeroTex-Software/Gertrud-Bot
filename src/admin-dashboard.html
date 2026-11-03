@@ -261,7 +261,7 @@ body{
 /* ---------- Main ---------- */
 .main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:30px 34px 44px}
-.scroll.flush{padding:0;overflow:hidden}
+.scroll.flush{position:relative;padding:0;overflow:hidden}
 .scroll::-webkit-scrollbar{width:10px}
 .scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:8px;border:3px solid transparent;background-clip:content-box}
 .scroll::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.13);background-clip:content-box}
@@ -370,8 +370,11 @@ h1 span{color:var(--muted-2)}
 
 /* ---------- Workspace ---------- */
 #page-botlogin{height:100%}
-#page-botlogin.active{display:flex;flex-direction:column;height:100%;min-height:0}
-#page-botlogin.active #workspaceView{flex:1;min-height:0}
+#page-botlogin.active{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  height:auto;min-height:0;
+}
+#page-botlogin.active #workspaceView{flex:1;min-height:0;display:flex;flex-direction:column}
 .workspace{
   display:grid;grid-template-columns:68px 246px 1fr;
   height:100%;
@@ -390,6 +393,7 @@ h1 span{color:var(--muted-2)}
   font-family:'Bricolage Grotesque';font-weight:700;font-size:15px;color:#cfd5e6;
   cursor:default;overflow:hidden;
 }
+#wsGuildIcon{cursor:pointer}
 .ws-server img{width:100%;height:100%;object-fit:cover}
 .ws-server.active{
   background:linear-gradient(145deg,var(--accent),#c53127);
@@ -425,8 +429,13 @@ h1 span{color:var(--muted-2)}
 .ws-chan svg{width:15px;height:15px;flex:none;opacity:.6}
 .ws-chan.active svg{opacity:1;color:var(--accent)}
 .ws-chan span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-chan em{
+  margin-left:auto;font-style:normal;font-family:'JetBrains Mono';
+  font-size:10px;color:var(--muted-2);flex:none;
+}
+.role-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#5a6478}
 
-.ws-main{display:flex;flex-direction:column;min-width:0;background:rgba(13,15,22,.6)}
+.ws-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:rgba(13,15,22,.6)}
 .ws-main-head{
   height:52px;flex:none;display:flex;align-items:center;gap:9px;
   padding:0 18px;border-bottom:1px solid var(--line);
@@ -435,7 +444,15 @@ h1 span{color:var(--muted-2)}
 .ws-main-head .hash{color:var(--accent);font-family:'Bricolage Grotesque';font-size:19px}
 .ws-main-head small{
   margin-left:auto;font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);font-weight:400;
+  display:inline-flex;align-items:center;gap:8px;
 }
+.ws-head-btn{
+  width:24px;height:24px;border-radius:7px;border:1px solid var(--line);
+  background:transparent;color:var(--muted-2);cursor:pointer;
+  font-size:13px;line-height:1;display:grid;place-items:center;
+  transition:background .15s,color .15s;
+}
+.ws-head-btn:hover{background:rgba(255,255,255,.07);color:var(--text)}
 .ws-body{
   flex:1;min-height:0;overflow-y:auto;padding:26px;display:flex;flex-direction:column;gap:14px;
   scrollbar-gutter:stable;
@@ -451,6 +468,226 @@ h1 span{color:var(--muted-2)}
 }
 .ws-empty h3{font-family:'Bricolage Grotesque';font-size:18px;font-weight:600;margin-bottom:6px}
 .ws-empty p{color:var(--muted-2);font-size:13.5px}
+
+/* ---------- Konsole: Tabs & Ansichten ---------- */
+.workspace{grid-template-columns:68px 1fr}
+.ws-shell{display:grid;grid-template-rows:auto 1fr;min-width:0;min-height:0;overflow:hidden}
+.ws-tabs{
+  display:flex;align-items:center;gap:4px;flex:none;
+  height:46px;padding:0 12px;
+  border-bottom:1px solid var(--line);
+  background:rgba(11,13,19,.9);
+}
+.ws-tab{
+  border:none;background:transparent;color:var(--muted);
+  font:inherit;font-size:13px;font-weight:500;
+  padding:7px 13px;border-radius:9px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:background .15s,color .15s;
+}
+.ws-tab:hover{color:var(--text);background:var(--panel-soft)}
+.ws-tab.active{color:#fff;background:rgba(53,196,111,.14);box-shadow:inset 0 0 0 1px rgba(53,196,111,.22)}
+.ws-tab-badge{
+  min-width:17px;height:17px;padding:0 5px;border-radius:999px;
+  background:var(--accent);color:#06120b;font-size:10.5px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.ws-tab-badge[hidden]{display:none}
+.ws-tabs-hint{
+  margin-left:auto;font-family:'JetBrains Mono';font-size:10.5px;
+  color:var(--muted-2);letter-spacing:.04em;
+}
+.ws-views{position:relative;min-height:0;overflow:hidden}
+.ws-view{display:none;height:100%;min-height:0;grid-template-columns:246px 1fr;overflow:hidden}
+.ws-view.active{display:grid}
+button.ws-server{cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+button.ws-server:hover{background:rgba(255,255,255,.1);border-color:var(--line-strong)}
+
+/* ---------- Mitglieder ---------- */
+.members-body{padding:16px 20px 26px;gap:16px;scrollbar-gutter:stable}
+.member-group{display:flex;flex-direction:column;gap:5px}
+.member-group-title{
+  font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted-2);font-weight:600;padding:2px 4px;
+  display:flex;align-items:center;gap:8px;
+}
+.member-group-title em{
+  font-style:normal;font-family:'JetBrains Mono';font-size:10px;
+  letter-spacing:0;color:var(--muted-2);
+}
+.member-row{
+  display:flex;align-items:center;gap:11px;
+  padding:9px 10px;border-radius:11px;
+  border:1px solid transparent;
+  transition:background .15s,border-color .15s;
+}
+.member-row:hover{background:rgba(255,255,255,.04);border-color:var(--line)}
+.member-ava{
+  width:36px;height:36px;border-radius:50%;flex:none;
+  display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(145deg,#242b3d,#0e121a);
+  border:1px solid var(--line);
+  font-weight:700;font-size:13px;color:#cfd5e6;
+}
+.member-ava img{width:100%;height:100%;object-fit:cover}
+.member-meta{min-width:0;flex:1}
+.member-name{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:#e6eaf5}
+.member-handle{font-family:'JetBrains Mono';font-size:11px;color:var(--muted-2);font-weight:400}
+.member-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.role-chip{
+  font-size:10.5px;padding:1px 7px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);
+  color:var(--muted);white-space:nowrap;
+}
+.member-db{
+  font-family:'JetBrains Mono';font-size:10px;color:var(--muted-2);
+  text-align:right;line-height:1.5;white-space:nowrap;
+}
+.member-db b{color:#ffc98a;font-weight:600}
+.member-more{
+  flex:none;width:32px;height:32px;border-radius:9px;
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  cursor:pointer;font-size:17px;line-height:1;display:grid;place-items:center;
+  transition:background .15s,color .15s;
+}
+.member-more:hover{background:rgba(255,255,255,.07);color:var(--text)}
+
+/* ---------- Aktionsmenü ---------- */
+.action-menu{
+  position:fixed;z-index:120;min-width:222px;padding:6px;
+  display:flex;flex-direction:column;gap:1px;
+  background:#131b26;border:1px solid var(--line-strong);border-radius:12px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+.action-menu[hidden]{display:none}
+.action-menu .am-head{
+  padding:7px 10px 9px;margin-bottom:4px;
+  border-bottom:1px solid var(--line);
+  font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.action-menu button{
+  display:flex;align-items:center;gap:10px;
+  border:none;background:transparent;color:var(--text);
+  font:inherit;font-size:13px;text-align:left;
+  padding:8px 10px;border-radius:8px;cursor:pointer;
+}
+.action-menu button:hover{background:rgba(255,255,255,.07)}
+.action-menu button.danger{color:#ff9a92}
+.action-menu button.danger:hover{background:rgba(255,90,78,.12)}
+.action-menu button .ic{width:18px;text-align:center;opacity:.85}
+
+/* ---------- Dialog ---------- */
+.dialog-overlay{
+  position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;
+  background:rgba(4,6,10,.72);backdrop-filter:blur(6px);
+}
+.dialog-overlay[hidden]{display:none}
+.dialog{
+  width:min(520px,100%);
+  background:linear-gradient(180deg,#141b26,#0d121a);
+  border:1px solid var(--line-strong);border-radius:18px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;
+  animation:rise .2s ease both;
+}
+.dialog-head{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.dialog-ava{
+  width:40px;height:40px;border-radius:50%;flex:none;
+  display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(145deg,#242b3d,#0e121a);
+  border:1px solid var(--line);font-weight:700;color:#cfd5e6;
+}
+.dialog-ava img{width:100%;height:100%;object-fit:cover}
+.dialog-meta{min-width:0;flex:1}
+.dialog-meta h3{font-family:'Bricolage Grotesque';font-size:17px;font-weight:600}
+.dialog-meta p{
+  font-size:12px;color:var(--muted-2);font-family:'JetBrains Mono';
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.dialog-close{
+  flex:none;width:32px;height:32px;border-radius:9px;border:none;
+  background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;
+}
+.dialog-close:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.dialog-body{
+  padding:18px 20px;display:flex;flex-direction:column;gap:12px;
+  max-height:52vh;overflow-y:auto;
+}
+.dialog-foot{
+  display:flex;justify-content:flex-end;gap:9px;
+  padding:14px 20px;border-top:1px solid var(--line);
+  background:rgba(255,255,255,.02);
+}
+.dialog-foot[hidden]{display:none}
+.dialog-btn{
+  font:inherit;font-size:13px;font-weight:600;
+  padding:9px 16px;border-radius:10px;cursor:pointer;
+  border:1px solid transparent;
+  transition:filter .15s,background .15s;
+}
+.dialog-btn.ghost{background:transparent;border-color:var(--line-strong);color:var(--muted)}
+.dialog-btn.ghost:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.dialog-btn.primary{background:linear-gradient(180deg,var(--accent),#2aa259);color:#06120b}
+.dialog-btn.primary:hover{filter:brightness(1.07)}
+.dialog-btn.danger{background:linear-gradient(180deg,#ff5a4e,#c53127);color:#fff}
+.dialog-btn:disabled{opacity:.55;cursor:progress}
+.field{display:flex;flex-direction:column;gap:6px}
+.field > span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);font-weight:600}
+.field textarea,.field select,.field input{
+  width:100%;font:inherit;font-size:13.5px;color:var(--text);
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;outline:none;
+}
+.field textarea{min-height:84px;resize:vertical}
+.field textarea:focus,.field select:focus,.field input:focus{border-color:rgba(53,196,111,.5)}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hist-item{
+  display:flex;gap:10px;padding:9px 11px;border-radius:10px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line);
+}
+.hist-ico{flex:none;width:22px;text-align:center}
+.hist-main{min-width:0;flex:1}
+.hist-main b{font-size:12.5px;font-weight:600;display:block;text-transform:capitalize}
+.hist-main span{font-size:11.5px;color:var(--muted-2);display:block;margin-top:2px;word-break:break-word}
+.hist-time{flex:none;font-family:'JetBrains Mono';font-size:10px;color:var(--muted-2);white-space:nowrap}
+.hist-empty{font-size:12.5px;color:var(--muted-2);text-align:center;padding:14px}
+
+/* ---------- Posteingang ---------- */
+.ws-newdm{
+  flex:none;margin:10px 10px 0;padding:8px 10px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px dashed rgba(53,196,111,.35);background:rgba(53,196,111,.08);
+  color:#8fe0b2;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:background .15s;
+}
+.ws-newdm svg{width:15px;height:15px}
+.ws-newdm:hover{background:rgba(53,196,111,.14)}
+.dm-item{
+  display:flex;align-items:center;gap:10px;padding:8px 9px;
+  border-radius:10px;cursor:pointer;transition:background .15s;
+}
+.dm-item:hover{background:rgba(255,255,255,.05)}
+.dm-item.active{background:rgba(53,196,111,.14)}
+.dm-ava{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(145deg,#242b3d,#0e121a);
+  border:1px solid var(--line);font-size:12px;font-weight:700;color:#cfd5e6;
+}
+.dm-ava img{width:100%;height:100%;object-fit:cover}
+.dm-meta{min-width:0;flex:1}
+.dm-name{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#e6eaf5}
+.dm-name time{margin-left:auto;font-family:'JetBrains Mono';font-size:9.5px;color:var(--muted-2);font-weight:400}
+.dm-preview{
+  font-size:11.5px;color:var(--muted-2);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.dm-badge{
+  flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+  background:var(--accent);color:#06120b;font-size:10px;font-weight:700;
+  display:grid;place-items:center;
+}
+.dm-badge[hidden]{display:none}
 
 /* Messages */
 .msgs{display:flex;flex-direction:column;gap:2px}
@@ -696,6 +933,7 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
   .topnav{display:none}
   .scroll{padding:22px}
   .workspace{grid-template-columns:1fr}
+  .ws-view{grid-template-columns:1fr}
   .ws-rail,.ws-channels{display:none}
   .account-name{display:none}
 }
@@ -724,7 +962,6 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
     </nav>
 
     <div class="topbar-right">
-      <span class="pill"><span class="dot live"></span> Bot verbunden</span>
       <span class="pill" id="pingPill">— ms</span>
       <button class="icon-btn" id="notifBtn" type="button" title="Benachrichtigungen" aria-label="Benachrichtigungen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
@@ -787,7 +1024,7 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
       </nav>
 
       <div class="sidebar-foot">
-        <span class="dot live"></span> v1.0 · Verbunden
+        <span class="dot live"></span> v1.0
       </div>
     </aside>
 
@@ -935,6 +1172,22 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
             <span>Mitglieder, Kanäle, Tickets und Latenz neu einlesen.</span>
           </button>
 
+          <button class="tool-card" type="button" data-tool="members">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.6"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.8"/></svg>
+            </span>
+            <b>Mitglieder verwalten</b>
+            <span>Nach Rollen sortiert, mit Akte und Moderationsaktionen.</span>
+          </button>
+
+          <button class="tool-card" type="button" data-tool="inbox">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8"/><path d="M8 12.5h5"/></svg>
+            </span>
+            <b>Posteingang</b>
+            <span>Direktnachrichten mit Mitgliedern lesen und beantworten.</span>
+          </button>
+
           <button class="tool-card" type="button" data-tool="invite">
             <span class="tool-ico">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/><circle cx="12" cy="12" r="9"/></svg>
@@ -958,47 +1211,120 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
         <div id="workspaceView">
           <div class="workspace">
             <div class="ws-rail">
-              <div class="ws-server active" id="wsGuildIcon">A</div>
+              <div class="ws-server" id="wsGuildIcon" data-console-tab="chat" title="Chat">A</div>
               <hr />
-              <div class="ws-server" title="Bot-Profil">🤖</div>
+              <button class="ws-server" type="button" title="Mitglieder" data-console-tab="members">👥</button>
+              <button class="ws-server" type="button" title="Posteingang" data-console-tab="inbox">✉</button>
               <div class="ws-server" title="Zurück" id="wsBack">←</div>
             </div>
 
-            <div class="ws-channels">
-              <div class="ws-head" id="wsGuildName">Server</div>
-              <div class="ws-scroll" id="channelList"></div>
-            </div>
+            <div class="ws-shell">
+              <div class="ws-tabs" role="tablist" aria-label="Bot-Konsole">
+                <button class="ws-tab active" type="button" role="tab" data-console-tab="chat">Chat</button>
+                <button class="ws-tab" type="button" role="tab" data-console-tab="members">Mitglieder</button>
+                <button class="ws-tab" type="button" role="tab" data-console-tab="inbox">
+                  Posteingang
+                  <span class="ws-tab-badge" id="inboxBadge" hidden>0</span>
+                </button>
+                <span class="ws-tabs-hint" id="consoleHint">Als Bot unterwegs</span>
+              </div>
 
-            <div class="ws-main">
-              <div class="ws-main-head">
-                <span class="hash">#</span>
-                <span id="activeChannelName">wähle einen Kanal</span>
-                <small><span class="live-badge" id="liveBadge" style="display:none"><span class="dot live"></span> live</span> <span id="activeChannelId"></span></small>
-              </div>
-              <div class="ws-body" id="wsBody">
-                <div class="ws-empty">
-                  <div class="glyph">📡</div>
-                  <h3>Bot ist angemeldet</h3>
-                  <p>Wähle links einen Kanal aus, um direkt als Bot zu schreiben.</p>
-                </div>
-              </div>
-              <div class="composer">
-                <div class="emoji-picker" id="emojiPicker" hidden>
-                  <div class="emoji-tabs">
-                    <button class="emoji-tab active" type="button" data-emoji-tab="server">Server</button>
-                    <button class="emoji-tab" type="button" data-emoji-tab="standard">Standard</button>
+              <div class="ws-views">
+                <!-- Chat -->
+                <div class="ws-view active" id="view-chat">
+                  <div class="ws-channels">
+                    <div class="ws-head" id="wsGuildName">Server</div>
+                    <div class="ws-scroll" id="channelList"></div>
                   </div>
-                  <div class="emoji-grid" id="emojiGrid"></div>
+
+                  <div class="ws-main">
+                    <div class="ws-main-head">
+                      <span class="hash">#</span>
+                      <span id="activeChannelName">wähle einen Kanal</span>
+                      <small><span class="live-badge" id="liveBadge" style="display:none"><span class="dot live"></span> live</span> <span id="activeChannelId"></span></small>
+                    </div>
+                    <div class="ws-body" id="wsBody">
+                      <div class="ws-empty">
+                        <div class="glyph">📡</div>
+                        <h3>Bot ist angemeldet</h3>
+                        <p>Wähle links einen Kanal aus, um direkt als Bot zu schreiben.</p>
+                      </div>
+                    </div>
+                    <div class="composer">
+                      <div class="emoji-picker" id="emojiPicker" hidden>
+                        <div class="emoji-tabs">
+                          <button class="emoji-tab active" type="button" data-emoji-tab="server">Server</button>
+                          <button class="emoji-tab" type="button" data-emoji-tab="standard">Standard</button>
+                        </div>
+                        <div class="emoji-grid" id="emojiGrid"></div>
+                      </div>
+
+                      <div class="composer-box">
+                        <button class="emoji-btn" id="emojiBtn" type="button" title="Emoji einfügen" aria-label="Emoji einfügen">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/></svg>
+                        </button>
+                        <textarea id="messageInput" rows="1" placeholder="Nachricht als Bot senden…" disabled></textarea>
+                        <button class="send" id="btnSend" disabled title="Senden">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
-                <div class="composer-box">
-                  <button class="emoji-btn" id="emojiBtn" type="button" title="Emoji einfügen" aria-label="Emoji einfügen">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 14.2a4.6 4.6 0 0 0 7.6 0"/><circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none"/></svg>
-                  </button>
-                  <textarea id="messageInput" rows="1" placeholder="Nachricht als Bot senden…" disabled></textarea>
-                  <button class="send" id="btnSend" disabled title="Senden">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                  </button>
+                <!-- Mitglieder -->
+                <div class="ws-view" id="view-members">
+                  <div class="ws-channels">
+                    <div class="ws-head">Rollen</div>
+                    <div class="ws-scroll" id="roleList"></div>
+                  </div>
+
+                  <div class="ws-main">
+                    <div class="ws-main-head">
+                      <span class="hash">@</span>
+                      <span id="memberViewTitle">Alle Mitglieder</span>
+                      <small>
+                        <button class="ws-head-btn" id="memberRefresh" type="button" title="Mitglieder neu laden">↻</button>
+                        <span id="memberViewCount">—</span>
+                      </small>
+                    </div>
+                    <div class="ws-body members-body" id="memberList"></div>
+                  </div>
+                </div>
+
+                <!-- Posteingang -->
+                <div class="ws-view" id="view-inbox">
+                  <div class="ws-channels">
+                    <div class="ws-head">Posteingang</div>
+                    <button class="ws-newdm" id="newDmBtn" type="button">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                      Neue Nachricht
+                    </button>
+                    <div class="ws-scroll" id="dmList"></div>
+                  </div>
+
+                  <div class="ws-main">
+                    <div class="ws-main-head">
+                      <span class="hash">✉</span>
+                      <span id="activeDmName">Unterhaltung wählen</span>
+                      <small><span id="activeDmTag"></span></small>
+                    </div>
+                    <div class="ws-body" id="dmBody">
+                      <div class="ws-empty">
+                        <div class="glyph">✉️</div>
+                        <h3>Posteingang</h3>
+                        <p>Wähle links eine Unterhaltung oder starte eine neue Direktnachricht.</p>
+                      </div>
+                    </div>
+                    <div class="composer">
+                      <div class="composer-box">
+                        <textarea id="dmInput" rows="1" placeholder="Direktnachricht als Bot senden…" disabled></textarea>
+                        <button class="send" id="dmSend" disabled title="Senden">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1042,6 +1368,26 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
 
 <div class="toast" id="toast"><span class="dot"></span><span id="toastText"></span></div>
 
+<div class="action-menu" id="actionMenu" hidden></div>
+
+<div class="dialog-overlay" id="modOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modTitle">
+    <div class="dialog-head">
+      <div class="dialog-ava" id="modAvatar">A</div>
+      <div class="dialog-meta">
+        <h3 id="modTitle">Aktion</h3>
+        <p id="modSubtitle">—</p>
+      </div>
+      <button class="dialog-close" id="modClose" type="button" aria-label="Schließen">×</button>
+    </div>
+    <div class="dialog-body" id="modBody"></div>
+    <div class="dialog-foot" id="modFoot">
+      <button class="dialog-btn ghost" type="button" id="modCancel">Abbrechen</button>
+      <button class="dialog-btn primary" type="button" id="modConfirm">Ausführen</button>
+    </div>
+  </div>
+</div>
+
 <div class="logout-overlay" id="logoutOverlay" aria-hidden="true" role="alertdialog" aria-live="assertive" aria-label="Abmeldung">
   <div class="logout-card">
     <div class="logout-spinner" aria-hidden="true"></div>
@@ -1058,6 +1404,12 @@ const state = {
   bot: null,
   structure: null,
   activeChannel: null,
+  consoleTab: 'chat',
+  members: null,
+  memberRoles: null,
+  activeRoleId: null,
+  conversations: null,
+  activeDm: null,
 };
 
 const els = {
@@ -1080,6 +1432,28 @@ const els = {
   emojiBtn: document.getElementById('emojiBtn'),
   emojiPicker: document.getElementById('emojiPicker'),
   emojiGrid: document.getElementById('emojiGrid'),
+  inboxBadge: document.getElementById('inboxBadge'),
+  roleList: document.getElementById('roleList'),
+  memberList: document.getElementById('memberList'),
+  memberViewTitle: document.getElementById('memberViewTitle'),
+  memberViewCount: document.getElementById('memberViewCount'),
+  dmList: document.getElementById('dmList'),
+  dmBody: document.getElementById('dmBody'),
+  dmInput: document.getElementById('dmInput'),
+  dmSend: document.getElementById('dmSend'),
+  activeDmName: document.getElementById('activeDmName'),
+  activeDmTag: document.getElementById('activeDmTag'),
+  newDmBtn: document.getElementById('newDmBtn'),
+  actionMenu: document.getElementById('actionMenu'),
+  modOverlay: document.getElementById('modOverlay'),
+  modTitle: document.getElementById('modTitle'),
+  modSubtitle: document.getElementById('modSubtitle'),
+  modAvatar: document.getElementById('modAvatar'),
+  modBody: document.getElementById('modBody'),
+  modFoot: document.getElementById('modFoot'),
+  modConfirm: document.getElementById('modConfirm'),
+  modCancel: document.getElementById('modCancel'),
+  modClose: document.getElementById('modClose'),
   toast: document.getElementById('toast'),
   toastText: document.getElementById('toastText'),
   accountBtn: document.getElementById('accountBtn'),
@@ -1108,10 +1482,17 @@ document.querySelectorAll('[data-tool]').forEach((button) => {
 
 function runTool(tool) {
   if (tool === 'console') return openPage('botlogin');
+  if (tool === 'members') return openConsoleTab('members');
+  if (tool === 'inbox') return openConsoleTab('inbox');
   if (tool === 'refresh') return refreshStructure();
   if (tool === 'stats') return refreshStats();
   if (tool === 'invite') return openBotInvite();
   if (tool === 'logout') return startLogout();
+}
+
+function openConsoleTab(tab) {
+  state.consoleTab = tab;
+  openPage('botlogin');
 }
 
 async function refreshStructure() {
@@ -1152,9 +1533,14 @@ function openPage(pageId) {
   document.title = `${PAGE_TITLES[pageId] ?? 'Dashboard'} · Aerotex Control Center`;
   els.scroll.classList.toggle('flush', pageId === 'botlogin');
   if (pageId !== 'botlogin') closeEmojiPicker();
+  closeActionMenu();
+  closeDialog();
   els.scroll.scrollTop = 0;
 
-  if (pageId === 'botlogin') openBotWorkspace();
+  if (pageId === 'botlogin') {
+    openBotWorkspace();
+    setConsoleTab(state.consoleTab);
+  }
 }
 
 /* ---------- Toast ---------- */
@@ -1242,6 +1628,7 @@ async function loadStats() {
 
     document.getElementById('pingPill').textContent = `${s.ping} ms`;
     document.getElementById('svcUptime').textContent = formatUptime(s.uptime);
+    updateInboxBadge(Number(s.inbox) || 0);
   } catch {}
 }
 
@@ -1353,6 +1740,8 @@ function renderWorkspace() {
   if (!s) return;
 
   els.wsGuildName.textContent = s.guild.name;
+  const hint = document.getElementById('consoleHint');
+  if (hint) hint.textContent = s.guild.name;
   if (els.navGuildName) els.navGuildName.textContent = s.guild.name;
   if (s.guild.icon) {
     els.wsGuildIcon.innerHTML = `<img src="${s.guild.icon}" alt="">`;
@@ -1581,6 +1970,7 @@ async function loadChannelMessages(channel) {
 async function pollNewMessages() {
   if (!state.activeChannel || !lastMessageId || loading) return;
   if (document.visibilityState !== 'visible') return;
+  if (state.consoleTab !== 'chat') return;
   if (!document.getElementById('page-botlogin').classList.contains('active')) return;
 
   loading = true;
@@ -1897,6 +2287,12 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeEmojiPicker();
 });
 
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  closeActionMenu();
+  closeDialog();
+});
+
 async function sendMessage() {
   const content = els.input.value.trim();
   if (!content || !state.activeChannel) return;
@@ -1926,6 +2322,717 @@ async function sendMessage() {
   } finally {
     els.btnSend.disabled = false;
   }
+}
+
+/* ---------- Konsolen-Tabs ---------- */
+document.querySelectorAll('[data-console-tab]').forEach((button) => {
+  button.addEventListener('click', () => setConsoleTab(button.dataset.consoleTab));
+});
+
+function setConsoleTab(tab) {
+  state.consoleTab = tab;
+
+  document.querySelectorAll('.ws-tab').forEach((el) => {
+    el.classList.toggle('active', el.dataset.consoleTab === tab);
+  });
+  document.querySelectorAll('.ws-view').forEach((el) => {
+    el.classList.toggle('active', el.id === `view-${tab}`);
+  });
+  document.querySelectorAll('.ws-rail [data-console-tab]').forEach((el) => {
+    el.classList.toggle('active', el.dataset.consoleTab === tab);
+  });
+  closeActionMenu();
+
+  if (tab !== 'chat') stopPolling();
+  else if (state.activeChannel) startPolling();
+
+  if (tab === 'members') loadMembers();
+  if (tab === 'inbox') loadInbox();
+}
+
+/* ---------- Mitglieder ---------- */
+let membersLoading = false;
+
+async function loadMembers(force = false) {
+  if (membersLoading) return;
+  if (state.members && !force) {
+    renderMembers();
+    return;
+  }
+
+  membersLoading = true;
+  els.memberList.innerHTML = `
+    <div class="ws-empty">
+      <div class="glyph">👥</div>
+      <h3>Mitglieder werden geladen</h3>
+      <p>Discord und Datenbank werden abgeglichen …</p>
+    </div>`;
+  els.roleList.innerHTML = '';
+
+  try {
+    const res = await fetch(`/api/members${force ? '?force=1' : ''}`, { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Mitglieder konnten nicht geladen werden.');
+
+    state.members = data.members ?? [];
+    state.memberRoles = data.roles ?? [];
+    renderMembers();
+  } catch (error) {
+    els.memberList.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">!</div>
+        <h3>Keine Mitglieder</h3>
+        <p>${escapeHtml(error.message)}</p>
+      </div>`;
+  } finally {
+    membersLoading = false;
+  }
+}
+
+function renderMembers() {
+  const members = state.members ?? [];
+  const roles = state.memberRoles ?? [];
+
+  els.roleList.innerHTML =
+    `<div class="ws-chan${state.activeRoleId ? '' : ' active'}" data-role-id="">
+       <span class="ico">👥</span><span>Alle Mitglieder</span><em>${members.length}</em>
+     </div>` +
+    roles
+      .map(
+        (role) => `<div class="ws-chan${state.activeRoleId === role.id ? ' active' : ''}" data-role-id="${role.id}">
+          <span class="role-dot" style="background:${role.color ?? '#8c96ae'}"></span>
+          <span>${escapeHtml(role.name)}</span><em>${role.count}</em>
+        </div>`,
+      )
+      .join('');
+
+  renderMemberList();
+}
+
+function renderMemberList() {
+  const all = state.members ?? [];
+  const roles = state.memberRoles ?? [];
+  const activeRole = state.activeRoleId ? roles.find((role) => role.id === state.activeRoleId) : null;
+  const members = activeRole
+    ? all.filter((member) => member.roles.some((role) => role.id === activeRole.id))
+    : all;
+
+  els.memberViewTitle.textContent = activeRole ? activeRole.name : 'Alle Mitglieder';
+  els.memberViewCount.textContent = `${members.length} Mitglieder`;
+
+  if (!members.length) {
+    els.memberList.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">👥</div>
+        <h3>Niemand hier</h3>
+        <p>Für diese Rolle wurden keine Mitglieder gefunden.</p>
+      </div>`;
+    return;
+  }
+
+  const groups = new Map();
+  for (const member of members) {
+    const key = activeRole ? activeRole.id : member.highestRoleId ?? 'none';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(member);
+  }
+
+  const order = activeRole ? [activeRole.id] : roles.map((role) => role.id).concat('none');
+
+  els.memberList.innerHTML = order
+    .filter((id) => groups.has(id))
+    .map((id) => {
+      const groupMembers = groups.get(id);
+      const role = roles.find((item) => item.id === id);
+      const label = role ? role.name : 'Ohne Rolle';
+      return `<div class="member-group">
+        <div class="member-group-title">
+          <span class="role-dot" style="background:${role?.color ?? '#5a6478'}"></span>
+          ${escapeHtml(label)} <em>${groupMembers.length}</em>
+        </div>
+        ${groupMembers.map(memberRow).join('')}
+      </div>`;
+    })
+    .join('');
+}
+
+function memberRow(member) {
+  const initial = escapeHtml((member.displayName[0] || '?').toUpperCase());
+  const avatar = member.avatar
+    ? `<img src="${member.avatar}" alt="" loading="lazy" />`
+    : initial;
+
+  const chips = member.roles
+    .slice(0, 4)
+    .map(
+      (role) =>
+        `<span class="role-chip"${
+          role.color ? ` style="color:${role.color};border-color:${role.color}55"` : ''
+        }>${escapeHtml(role.name)}</span>`,
+    )
+    .join('');
+
+  const dbBits = [];
+  if (member.db.warnings) dbBits.push(`<b>${member.db.warnings} Verw.</b>`);
+  dbBits.push(`${member.db.actions} DB`);
+
+  return `<div class="member-row" data-member-id="${member.id}">
+    <div class="member-ava">${avatar}</div>
+    <div class="member-meta">
+      <div class="member-name">
+        ${escapeHtml(member.displayName)}
+        <span class="member-handle">${escapeHtml(member.handle)}</span>
+      </div>
+      <div class="member-chips">${chips || '<span class="role-chip">Keine Rolle</span>'}</div>
+    </div>
+    <div class="member-db" title="Verwarnungen · Datenbank-Einträge">${dbBits.join('<br />')}</div>
+    <button class="member-more" type="button" data-member-more="${member.id}" title="Aktionen" aria-label="Aktionen">⋯</button>
+  </div>`;
+}
+
+els.roleList.addEventListener('click', (event) => {
+  const row = event.target.closest('[data-role-id]');
+  if (!row) return;
+  state.activeRoleId = row.dataset.roleId || null;
+  renderMembers();
+});
+
+els.memberList.addEventListener('click', (event) => {
+  const more = event.target.closest('[data-member-more]');
+  if (!more) return;
+  const member = (state.members ?? []).find((item) => item.id === more.dataset.memberMore);
+  if (member) openActionMenu(more, member);
+});
+
+document.getElementById('memberRefresh').addEventListener('click', () => {
+  state.members = null;
+  loadMembers(true);
+});
+
+/* ---------- Aktionsmenü ---------- */
+let menuMember = null;
+
+function openActionMenu(button, member) {
+  menuMember = member;
+  els.actionMenu.innerHTML = `
+    <div class="am-head">${escapeHtml(member.displayName)} · ${escapeHtml(member.handle)}</div>
+    <button type="button" data-act="warn"><span class="ic">⚠️</span> Verwarnung hinzufügen</button>
+    <button type="button" data-act="timeout"><span class="ic">⏳</span> Auszeit verhängen</button>
+    <button type="button" data-act="dm"><span class="ic">✉️</span> Nachricht schreiben</button>
+    <button type="button" data-act="history"><span class="ic">📋</span> Akte anzeigen</button>
+    <button type="button" data-act="kick" class="danger"><span class="ic">👢</span> Vom Server kicken</button>
+    <button type="button" data-act="ban" class="danger"><span class="ic">🔨</span> Bannen</button>`;
+
+  els.actionMenu.hidden = false;
+
+  const rect = button.getBoundingClientRect();
+  const width = els.actionMenu.offsetWidth || 232;
+  const height = els.actionMenu.offsetHeight || 300;
+  const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+  let top = rect.bottom + 6;
+  if (top + height > window.innerHeight - 12) {
+    top = Math.max(12, rect.top - height - 6);
+  }
+
+  els.actionMenu.style.left = `${left}px`;
+  els.actionMenu.style.top = `${top}px`;
+}
+
+function closeActionMenu() {
+  els.actionMenu.hidden = true;
+  menuMember = null;
+}
+
+els.actionMenu.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-act]');
+  if (!button) return;
+
+  const member = menuMember;
+  const act = button.dataset.act;
+  closeActionMenu();
+  if (!member) return;
+
+  if (act === 'dm') return startDmWith(member);
+  if (act === 'history') return openHistoryDialog(member);
+  openActionDialog(member, act);
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('#actionMenu') && !event.target.closest('[data-member-more]')) {
+    closeActionMenu();
+  }
+});
+window.addEventListener('resize', closeActionMenu);
+window.addEventListener('scroll', closeActionMenu, true);
+
+/* ---------- Aktions-Dialog ---------- */
+const ACTION_META = {
+  warn: {
+    title: 'Verwarnung hinzufügen',
+    confirm: 'Verwarnen',
+    success: 'Verwarnung gespeichert.',
+    placeholder: 'Warum wird dieses Mitglied verwarnt?',
+    danger: false,
+    needsReason: true,
+  },
+  timeout: {
+    title: 'Auszeit verhängen',
+    confirm: 'Auszeit setzen',
+    success: 'Auszeit gesetzt.',
+    placeholder: 'Grund für die Auszeit …',
+    danger: false,
+    needsReason: true,
+    duration: true,
+  },
+  kick: {
+    title: 'Mitglied kicken',
+    confirm: 'Kicken',
+    success: 'Mitglied wurde gekickt.',
+    placeholder: 'Grund für den Kick …',
+    danger: true,
+    needsReason: true,
+  },
+  ban: {
+    title: 'Mitglied bannen',
+    confirm: 'Bannen',
+    success: 'Mitglied wurde gebannt.',
+    placeholder: 'Grund für den Bann …',
+    danger: true,
+    needsReason: true,
+  },
+};
+
+let dialogMember = null;
+let dialogAction = null;
+
+function openDialog({ title, subtitle = '', avatar = null, foot = true }) {
+  els.modTitle.textContent = title;
+  els.modSubtitle.textContent = subtitle;
+  els.modAvatar.innerHTML = avatar ? `<img src="${avatar}" alt="" />` : 'A';
+  els.modFoot.hidden = !foot;
+  els.modBody.innerHTML = '';
+  els.modOverlay.hidden = false;
+  els.modConfirm.disabled = false;
+}
+
+function closeDialog() {
+  els.modOverlay.hidden = true;
+  els.modBody.innerHTML = '';
+  dialogMember = null;
+  dialogAction = null;
+}
+
+function openActionDialog(member, action) {
+  const meta = ACTION_META[action];
+  if (!meta) return;
+
+  dialogMember = member;
+  dialogAction = action;
+
+  openDialog({
+    title: meta.title,
+    subtitle: `${member.displayName} · ${member.handle}`,
+    avatar: member.avatar,
+  });
+
+  els.modConfirm.textContent = meta.confirm;
+  els.modConfirm.classList.toggle('danger', meta.danger);
+  els.modConfirm.classList.toggle('primary', !meta.danger);
+
+  els.modBody.innerHTML = `
+    <div class="field">
+      <span>Grund</span>
+      <textarea id="modReason" maxlength="500" placeholder="${escapeHtml(meta.placeholder)}"></textarea>
+    </div>
+    ${
+      meta.duration
+        ? `<div class="field">
+            <span>Dauer</span>
+            <select id="modDuration">
+              <option value="10">10 Minuten</option>
+              <option value="60" selected>1 Stunde</option>
+              <option value="1440">1 Tag</option>
+              <option value="10080">1 Woche</option>
+            </select>
+          </div>`
+        : ''
+    }`;
+
+  document.getElementById('modReason')?.focus();
+}
+
+async function submitAction() {
+  if (!dialogMember || !dialogAction) return;
+
+  const meta = ACTION_META[dialogAction];
+  const reason = (document.getElementById('modReason')?.value ?? '').trim();
+  if (meta.needsReason && !reason) {
+    toast('Bitte einen Grund angeben.', 'err');
+    return;
+  }
+
+  const minutes = meta.duration ? Number(document.getElementById('modDuration')?.value ?? 60) : 0;
+
+  els.modConfirm.disabled = true;
+
+  try {
+    const res = await fetch(`/api/members/${dialogMember.id}/${dialogAction}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason, minutes }),
+    });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Aktion fehlgeschlagen.');
+
+    closeDialog();
+    toast(meta.success);
+    await loadMembers(true);
+  } catch (error) {
+    toast(error.message, 'err');
+  } finally {
+    els.modConfirm.disabled = false;
+  }
+}
+
+els.modConfirm.addEventListener('click', submitAction);
+els.modCancel.addEventListener('click', closeDialog);
+els.modClose.addEventListener('click', closeDialog);
+els.modOverlay.addEventListener('click', (event) => {
+  if (event.target === els.modOverlay) closeDialog();
+});
+
+async function openHistoryDialog(member) {
+  openDialog({
+    title: 'Akte',
+    subtitle: `${member.displayName} · ${member.handle}`,
+    avatar: member.avatar,
+    foot: false,
+  });
+  els.modBody.innerHTML = '<div class="hist-empty">Akte wird geladen …</div>';
+
+  try {
+    const res = await fetch(`/api/members/${member.id}/history`, { cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Akte konnte nicht geladen werden.');
+
+    const entries = [
+      ...(data.warnings ?? []).map((warning) => ({
+        icon: '⚠️',
+        title: 'Verwarnung',
+        reason: warning.reason,
+        at: warning.at ?? null,
+      })),
+      ...(data.history ?? []).map((entry) => ({
+        icon: '📋',
+        title: entry.action ?? 'Aktion',
+        reason: entry.reason,
+        at: entry.at ? Date.parse(entry.at) : null,
+      })),
+    ].sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+
+    els.modBody.innerHTML = `
+      <div class="hist">
+        <div class="hist-item">
+          <span class="hist-ico">📊</span>
+          <div class="hist-main">
+            <b>Übersicht</b>
+            <span>${data.warnings?.length ?? 0} Verwarnungen · ${data.strikes ?? 0} Verwahrungen · ${data.history?.length ?? 0} Datenbank-Einträge</span>
+          </div>
+        </div>
+        ${
+          entries.length
+            ? entries
+                .map(
+                  (entry) => `<div class="hist-item">
+                    <span class="hist-ico">${entry.icon}</span>
+                    <div class="hist-main">
+                      <b>${escapeHtml(String(entry.title))}</b>
+                      <span>${escapeHtml(entry.reason ?? 'Ohne Grund')}</span>
+                    </div>
+                    <span class="hist-time">${entry.at ? new Date(entry.at).toLocaleDateString('de-DE') : '—'}</span>
+                  </div>`,
+                )
+                .join('')
+            : '<div class="hist-empty">Keine Einträge vorhanden.</div>'
+        }
+      </div>`;
+  } catch (error) {
+    els.modBody.innerHTML = `<div class="hist-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+/* ---------- Posteingang (DMs) ---------- */
+let inboxLoading = false;
+
+async function loadInbox(silent = false) {
+  if (inboxLoading) return;
+  inboxLoading = true;
+
+  if (!silent && !state.conversations) {
+    els.dmList.innerHTML = '<div class="hist-empty">Posteingang wird geladen …</div>';
+  }
+
+  try {
+    const res = await fetch('/api/inbox', { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+    if (!res.ok) throw new Error('Posteingang konnte nicht geladen werden.');
+
+    const data = await res.json();
+    state.conversations = data.conversations ?? [];
+    updateInboxBadge(data.unread ?? 0);
+    renderInboxList();
+  } catch (error) {
+    if (!silent) els.dmList.innerHTML = `<div class="hist-empty">${escapeHtml(error.message)}</div>`;
+  } finally {
+    inboxLoading = false;
+  }
+}
+
+function renderInboxList() {
+  const conversations = state.conversations ?? [];
+
+  if (!conversations.length) {
+    els.dmList.innerHTML =
+      '<div class="hist-empty">Noch keine Direktnachrichten. Starte eine neue Unterhaltung.</div>';
+    return;
+  }
+
+  els.dmList.innerHTML = conversations
+    .map((conversation) => {
+      const active = state.activeDm?.id === conversation.id ? ' active' : '';
+      const initial = escapeHtml((conversation.displayName[0] || '?').toUpperCase());
+      const avatar = conversation.avatar
+        ? `<img src="${conversation.avatar}" alt="" loading="lazy" />`
+        : initial;
+      const time = conversation.lastAt
+        ? new Date(conversation.lastAt).toLocaleTimeString('de-DE', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+
+      return `<div class="dm-item${active}" data-dm-id="${conversation.id}">
+        <div class="dm-ava">${avatar}</div>
+        <div class="dm-meta">
+          <div class="dm-name">${escapeHtml(conversation.displayName)}<time>${time}</time></div>
+          <div class="dm-preview">${
+            conversation.lastDirection === 'out' ? 'Du: ' : ''
+          }${escapeHtml(conversation.lastMessage || 'Keine Nachricht')}</div>
+        </div>
+        <span class="dm-badge"${conversation.unread ? '' : ' hidden'}>${conversation.unread ?? 0}</span>
+      </div>`;
+    })
+    .join('');
+}
+
+els.dmList.addEventListener('click', (event) => {
+  const row = event.target.closest('[data-dm-id]');
+  if (!row) return;
+  const conversation = (state.conversations ?? []).find((item) => item.id === row.dataset.dmId);
+  if (conversation) openConversation(conversation);
+});
+
+function updateInboxBadge(count) {
+  if (!els.inboxBadge) return;
+  els.inboxBadge.textContent = count > 99 ? '99+' : String(count);
+  els.inboxBadge.hidden = !count;
+}
+
+async function openConversation(conversation) {
+  state.activeDm = conversation;
+
+  els.activeDmName.textContent = conversation.displayName || conversation.username || 'Unterhaltung';
+  els.activeDmTag.textContent = conversation.handle || (conversation.username ? `@${conversation.username}` : '');
+  els.dmInput.disabled = false;
+  els.dmSend.disabled = false;
+  els.dmInput.placeholder = `Nachricht an ${conversation.displayName || conversation.username} …`;
+  renderInboxList();
+
+  els.dmBody.innerHTML = `
+    <div class="ws-empty">
+      <div class="glyph">✉️</div>
+      <h3>Wird geladen</h3>
+      <p>Nachrichten werden abgerufen …</p>
+    </div>`;
+
+  try {
+    const res = await fetch(`/api/inbox/${conversation.id}/messages`, { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Nachrichten konnten nicht geladen werden.');
+
+    if (data.user) {
+      state.activeDm = {
+        ...conversation,
+        ...data.user,
+        handle: `@${data.user.username}`,
+      };
+      els.activeDmName.textContent = state.activeDm.displayName;
+      els.activeDmTag.textContent = state.activeDm.handle;
+    }
+
+    renderDmMessages(data.messages ?? []);
+    loadInbox(true);
+
+    if (conversation.unread) {
+      conversation.unread = 0;
+    }
+  } catch (error) {
+    els.dmBody.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">!</div>
+        <h3>Keine Unterhaltung</h3>
+        <p>${escapeHtml(error.message)}</p>
+      </div>`;
+    toast(error.message, 'err');
+  }
+}
+
+function renderDmMessages(messages) {
+  els.dmBody.innerHTML = '';
+
+  if (!messages.length) {
+    els.dmBody.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">✉️</div>
+        <h3>Noch keine Nachrichten</h3>
+        <p>Schreibe die erste Direktnachricht an ${escapeHtml(state.activeDm?.displayName ?? 'dieses Mitglied')}.</p>
+      </div>`;
+    return;
+  }
+
+  const list = document.createElement('div');
+  list.className = 'msgs';
+  list.appendChild(daylineFor(messages[0].createdTimestamp));
+
+  for (const message of messages) list.appendChild(messageElement(message));
+
+  els.dmBody.appendChild(list);
+  els.dmBody.scrollTop = els.dmBody.scrollHeight;
+}
+
+async function sendDm() {
+  const content = els.dmInput.value.trim();
+  if (!content || !state.activeDm) return;
+
+  els.dmSend.disabled = true;
+
+  try {
+    const res = await fetch(`/api/inbox/${state.activeDm.id}/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Nachricht konnte nicht gesendet werden.');
+
+    els.dmInput.value = '';
+    els.dmInput.style.height = 'auto';
+    await openConversation(state.activeDm);
+    toast('Direktnachricht gesendet.');
+  } catch (error) {
+    toast(error.message, 'err');
+  } finally {
+    els.dmSend.disabled = false;
+  }
+}
+
+els.dmSend.addEventListener('click', sendDm);
+els.dmInput.addEventListener('input', () => {
+  els.dmInput.style.height = 'auto';
+  els.dmInput.style.height = `${Math.min(els.dmInput.scrollHeight, 140)}px`;
+});
+els.dmInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    sendDm();
+  }
+});
+
+els.newDmBtn.addEventListener('click', openDmPicker);
+
+function startDmWith(member) {
+  setConsoleTab('inbox');
+  openConversation({
+    id: member.id,
+    username: member.username,
+    displayName: member.displayName,
+    handle: member.handle,
+    avatar: member.avatar,
+  });
+}
+
+async function openDmPicker() {
+  if (!state.members) {
+    await loadMembers();
+  }
+
+  const members = state.members ?? [];
+
+  openDialog({
+    title: 'Neue Direktnachricht',
+    subtitle: 'Mitglied auswählen',
+    foot: false,
+  });
+
+  els.modBody.innerHTML = `
+    <div class="field">
+      <span>Suchen</span>
+      <input id="dmSearch" type="text" placeholder="Name oder @handle …" autocomplete="off" />
+    </div>
+    <div class="hist" id="dmPickList" style="max-height:320px;overflow-y:auto"></div>`;
+
+  const search = document.getElementById('dmSearch');
+  const list = document.getElementById('dmPickList');
+
+  const paint = (term) => {
+    const query = term.trim().toLowerCase();
+    const items = members
+      .filter(
+        (member) =>
+          !query ||
+          member.displayName.toLowerCase().includes(query) ||
+          member.username.toLowerCase().includes(query),
+      )
+      .slice(0, 60);
+
+    list.innerHTML = items.length
+      ? items
+          .map((member) => {
+            const initial = escapeHtml((member.displayName[0] || '?').toUpperCase());
+            const avatar = member.avatar
+              ? `<img src="${member.avatar}" alt="" loading="lazy" />`
+              : initial;
+            return `<div class="dm-item" data-pick="${member.id}">
+              <div class="dm-ava">${avatar}</div>
+              <div class="dm-meta">
+                <div class="dm-name">${escapeHtml(member.displayName)}<time>${escapeHtml(member.handle)}</time></div>
+              </div>
+            </div>`;
+          })
+          .join('')
+      : '<div class="hist-empty">Keine Treffer.</div>';
+  };
+
+  paint('');
+  search.addEventListener('input', () => paint(search.value));
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-pick]');
+    if (!row) return;
+    const member = members.find((item) => item.id === row.dataset.pick);
+    if (!member) return;
+    closeDialog();
+    startDmWith(member);
+  });
+
+  setTimeout(() => search.focus(), 40);
 }
 
 /* ---------- Account menu & Abmelden ---------- */
