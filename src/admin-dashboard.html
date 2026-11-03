@@ -377,20 +377,18 @@ h1 span{color:var(--muted-2)}
 }
 #page-botlogin.active #workspaceView{flex:1;min-height:0;display:flex;flex-direction:column}
 
-#page-members{height:100%}
-#page-members.active{
-  position:absolute;inset:0;display:flex;flex-direction:column;
-  height:auto;min-height:0;
-}
 .members-page{
-  flex:1;min-height:0;display:grid;
-  grid-template-columns:246px 1fr;
-  overflow:hidden;
-  background:rgba(9,10,15,.82);
-  backdrop-filter:blur(18px);
+  display:grid;grid-template-columns:246px 1fr;
+  gap:16px;min-height:60vh;
 }
-.members-page .ws-channels{min-height:0}
-.members-page .ws-main{min-height:0}
+.members-page .ws-channels,
+.members-page .ws-main{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;
+}
+.members-page .ws-main{display:flex;flex-direction:column}
+.members-page .ws-main-head{background:rgba(255,255,255,.03)}
+.members-page .ws-body{max-height:60vh;overflow-y:auto}
 .workspace{
   display:grid;grid-template-columns:68px 246px 1fr;
   height:100%;
@@ -1036,7 +1034,6 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
 
     <nav class="topnav" aria-label="Hauptnavigation">
       <button class="topnav-item active" type="button" data-page="overview">Server</button>
-      <button class="topnav-item" type="button" data-page="inbox">Posteingang</button>
       <button class="topnav-item" type="button" data-page="tools">Werkzeuge</button>
       <button class="topnav-item" type="button" data-page="members">Mitglieder</button>
       <button class="topnav-item" type="button" data-page="settings">Einstellungen</button>
@@ -1101,6 +1098,11 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
         <div class="nav-item" data-page="members">
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.6"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.8"/></svg></span>
           <span>Mitglieder</span>
+        </div>
+
+        <div class="nav-item" data-page="inbox">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4V5z"/><path d="M8 9h8"/><path d="M8 12.5h5"/></svg></span>
+          <span>Posteingang</span>
         </div>
 
         <div class="nav-item" data-page="settings">
