@@ -4,10 +4,39 @@ import path from 'node:path';
 
 async function loadConfig() {
   try {
-    const content = await fs.readFile(path.join(process.cwd(), 'supabase-config.json'), 'utf8');
-    return JSON.parse(content);
+    const candidates = [
+      path.join(process.cwd(), 'supabase-config.json'),
+      path.join(process.cwd(), 'src', 'supabase-config.json'),
+    ];
+
+    let parsed = null;
+    for (const filePath of candidates) {
+      try {
+        const content = await fs.readFile(filePath, 'utf8');
+        parsed = JSON.parse(content);
+        if (parsed) break;
+      } catch {}
+    }
+
+    if (!parsed) {
+      parsed = {
+        url: process.env.SUPABASE_URL,
+        anonKey: process.env.SUPABASE_ANON_KEY,
+      };
+    }
+
+    const url = parsed?.url || parsed?.supabaseUrl || parsed?.supabase_url || process.env.SUPABASE_URL;
+    const anonKey =
+      parsed?.anonKey ||
+      parsed?.anon_key ||
+      parsed?.key ||
+      parsed?.supabaseAnonKey ||
+      process.env.SUPABASE_ANON_KEY;
+
+    if (!url || !anonKey) return null;
+    return { url, anonKey };
   } catch (e) {
-    console.error('[Supabase] Config file not found or invalid');
+    console.error('[Supabase] Config file not found or invalid:', e?.message);
     return null;
   }
 }

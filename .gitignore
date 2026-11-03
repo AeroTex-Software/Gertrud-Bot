@@ -1,6 +1,8 @@
 node_modules/
+supabase-config.json
+admin-config.json
+data/
+transcripts/
+*.log
 .env
-data/store.json
-data/store.json.bak
-data/transcripts/
-data/raw-*.txt
+.DS_Store
