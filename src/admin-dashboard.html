@@ -341,73 +341,31 @@ h1 span{color:var(--muted-2)}
 .svc-name{font-size:13.5px;font-weight:500}
 .svc-state{margin-left:auto;font-size:11.5px;color:var(--ok);display:flex;align-items:center;gap:6px}
 
-/* ---------- Bot login (scnx style) ---------- */
-.login-wrap{
-  min-height:calc(100vh - 210px);display:grid;place-items:center;padding:10px 0 30px;
+/* ---------- Werkzeuge ---------- */
+.tools-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.tool-card{
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+  text-align:left;color:inherit;font:inherit;cursor:pointer;
+  padding:22px;border-radius:var(--radius);
+  background:var(--panel);border:1px solid var(--line);
+  transition:border-color .18s,background .18s,transform .18s;
 }
-.login-card{
-  width:min(720px,100%);
-  background:linear-gradient(180deg,rgba(20,23,33,.9),rgba(12,14,20,.92));
-  border:1px solid var(--line-strong);border-radius:26px;
-  padding:46px 42px 38px;text-align:center;
-  position:relative;overflow:hidden;
+.tool-card:hover{
+  border-color:rgba(53,196,111,.35);
+  background:rgba(24,34,47,.86);
+  transform:translateY(-2px);
 }
-.bot-avatar{
-  width:96px;height:96px;border-radius:50%;margin:0 auto 20px;position:relative;
-  background:linear-gradient(145deg,#242b3d,#0e121a);
-  border:1px solid rgba(255,255,255,.16);
-  display:grid;place-items:center;overflow:hidden;
+.tool-card:active{transform:none}
+.tool-ico{
+  width:42px;height:42px;border-radius:12px;flex:none;
+  display:grid;place-items:center;
+  background:rgba(53,196,111,.12);border:1px solid rgba(53,196,111,.25);
+  color:var(--accent);
 }
-.bot-avatar img{width:100%;height:100%;object-fit:cover}
-.bot-avatar .fallback{font-family:'Bricolage Grotesque';font-size:34px;font-weight:800;color:#8c96ae}
-.online-ring{
-  position:absolute;bottom:4px;right:4px;width:20px;height:20px;border-radius:50%;
-  background:var(--ok);border:4px solid #141722;
-}
-.login-card h2{
-  font-family:'Bricolage Grotesque';font-size:30px;font-weight:800;
-  letter-spacing:-.02em;margin-bottom:8px;position:relative;
-}
-.bot-tag{
-  font-family:'JetBrains Mono';font-size:12.5px;color:var(--muted);
-  position:relative;margin-bottom:16px;
-}
-.verified{
-  display:inline-flex;align-items:center;gap:6px;
-  font-size:11px;color:#a8b8ff;background:var(--cool-soft);
-  border:1px solid rgba(111,139,255,.3);border-radius:999px;
-  padding:3px 10px;margin-left:8px;vertical-align:middle;
-}
-.login-lead{color:var(--muted);max-width:46ch;margin:0 auto 26px;position:relative}
-
-.scope-list{
-  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
-  margin-bottom:30px;position:relative;
-}
-.scope{
-  font-family:'JetBrains Mono';font-size:11px;
-  padding:5px 11px;border-radius:8px;
-  background:rgba(255,255,255,.04);border:1px solid var(--line);
-  color:var(--muted);
-}
-
-.btn-discord{
-  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:11px;
-  width:100%;max-width:360px;margin:0 auto;
-  padding:15px 26px;border:none;border-radius:13px;cursor:pointer;
-  background:linear-gradient(180deg,#5865f2,#4752c4);
-  color:#fff;font-family:'Instrument Sans';font-size:15px;font-weight:600;
-  transition:transform .18s,filter .18s;
-}
-.btn-discord:hover{transform:translateY(-2px);filter:brightness(1.06)}
-.btn-discord:active{transform:translateY(0)}
-.btn-discord:disabled{opacity:.6;cursor:progress;transform:none}
-
-.login-foot{
-  margin-top:22px;font-size:12.5px;color:var(--muted-2);position:relative;
-}
-.login-foot a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line-strong)}
-.login-foot a:hover{color:var(--text)}
+.tool-ico svg{width:20px;height:20px}
+.tool-card b{font-size:15px;font-weight:600;margin-top:2px}
+.tool-card b + span{font-size:12.5px;color:var(--muted-2);line-height:1.5}
+.tool-card.wide{grid-column:1/-1}
 
 /* ---------- Workspace ---------- */
 .workspace{
@@ -672,7 +630,7 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
 
     <nav class="topnav" aria-label="Hauptnavigation">
       <button class="topnav-item active" type="button" data-page="overview">Server</button>
-      <button class="topnav-item" type="button" data-page="botlogin">Werkzeuge</button>
+      <button class="topnav-item" type="button" data-page="tools">Werkzeuge</button>
       <button class="topnav-item" type="button" data-page="settings">Einstellungen</button>
     </nav>
 
@@ -853,45 +811,62 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
         </div>
       </section>
 
-      <!-- ============ BOT LOGIN ============ -->
-      <section class="page" id="page-botlogin">
-        <div id="loginView">
-          <div class="login-wrap">
-            <div class="login-card">
-              <div class="bot-avatar" id="botAvatar">
-                <span class="fallback">G</span>
-                <span class="online-ring"></span>
-              </div>
-              <h2>
-                <span id="botName">Gertrud</span>
-                <span class="verified">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 2.1 3.2-.4 1.2 3 2.9 1.3-.8 3.1 1.6 2.8-2.4 2.1.2 3.2-3.1.9-1.7 2.7-3-1.1-3 1.1-1.7-2.7-3.1-.9.2-3.2L3.5 15l1.6-2.8-.8-3.1L7.2 7.8l1.2-3 3.2.4L12 2z"/><path d="M8.6 12.4l2.3 2.3 4.5-4.6" stroke="#0a0c12" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  Verifiziert
-                </span>
-              </h2>
-              <div class="bot-tag" id="botTag">TEX.Gertrud#0000</div>
-              <p class="login-lead">Melde den Bot an, um deine Serverstruktur zu sehen, Kanäle zu verwalten und direkt Nachrichten zu senden – ohne Discord zu verlassen.</p>
-
-              <div class="scope-list">
-                <span class="scope">channels.read</span>
-                <span class="scope">messages.send</span>
-                <span class="scope">guilds.read</span>
-                <span class="scope">moderation</span>
-              </div>
-
-              <button class="btn-discord" id="btnLogin">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.5A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18.3 18.3 0 0 0-5.5 0L8.7 3a19.8 19.8 0 0 0-4.9 1.5C.6 9.4-.3 14.2.2 18.9a19.9 19.9 0 0 0 6 3l1.2-2a12.8 12.8 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.8 12.8 0 0 1-2 1l1.2 2a19.9 19.9 0 0 0 6-3c.6-5.5-.9-10.2-3.5-14.4zM8.3 16c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg>
-                Mit Discord anmelden
-              </button>
-
-              <div class="login-foot">
-                Beim Anmelden wird der Bot als Anwendung verbunden. <a href="#" id="inviteLink">Bot zu einem Server hinzufügen</a>
-              </div>
-            </div>
+      <!-- ============ WERKZEUGE ============ -->
+      <section class="page" id="page-tools">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Werkzeuge</div>
+            <h1>Werkzeuge<span>.</span></h1>
+            <p>Schnellzugriffe für die tägliche Verwaltung – ohne Umwege über Discord.</p>
           </div>
         </div>
 
-        <div id="workspaceView" style="display:none">
+        <div class="grid tools-grid">
+          <button class="tool-card" type="button" data-tool="console">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/></svg>
+            </span>
+            <b>Bot-Konsole</b>
+            <span>Kanäle ansehen und direkt als Bot schreiben.</span>
+          </button>
+
+          <button class="tool-card" type="button" data-tool="refresh">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 4v7h-7"/></svg>
+            </span>
+            <b>Struktur neu laden</b>
+            <span>Server, Kategorien und Kanäle frisch vom Bot abrufen.</span>
+          </button>
+
+          <button class="tool-card" type="button" data-tool="stats">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+            </span>
+            <b>Statistiken aktualisieren</b>
+            <span>Mitglieder, Kanäle, Tickets und Latenz neu einlesen.</span>
+          </button>
+
+          <button class="tool-card" type="button" data-tool="invite">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/><circle cx="12" cy="12" r="9"/></svg>
+            </span>
+            <b>Bot einladen</b>
+            <span>Öffnet die Discord-Einladung in einem neuen Tab.</span>
+          </button>
+
+          <button class="tool-card" type="button" data-tool="logout">
+            <span class="tool-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+            </span>
+            <b>Sitzung beenden</b>
+            <span>Meldet dich nur aus diesem Panel ab.</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ BOT-KONSOLE ============ -->
+      <section class="page" id="page-botlogin">
+        <div id="workspaceView">
           <div class="workspace">
             <div class="ws-rail">
               <div class="ws-server active" id="wsGuildIcon">A</div>
@@ -991,12 +966,6 @@ const els = {
   meMail: document.getElementById('meMail'),
   meAvatar: document.getElementById('meAvatar'),
   scroll: document.getElementById('scrollArea'),
-  botName: document.getElementById('botName'),
-  botTag: document.getElementById('botTag'),
-  botAvatar: document.getElementById('botAvatar'),
-  btnLogin: document.getElementById('btnLogin'),
-  invite: document.getElementById('inviteLink'),
-  loginView: document.getElementById('loginView'),
   workspaceView: document.getElementById('workspaceView'),
   channelList: document.getElementById('channelList'),
   wsGuildName: document.getElementById('wsGuildName'),
@@ -1017,7 +986,8 @@ const els = {
 
 const PAGE_TITLES = {
   overview: 'Dashboard',
-  botlogin: 'Als Bot anmelden',
+  tools: 'Werkzeuge',
+  botlogin: 'Bot-Konsole',
   settings: 'Einstellungen',
 };
 
@@ -1029,6 +999,46 @@ document.querySelectorAll('[data-page]').forEach((item) => {
 document.getElementById('navBack').addEventListener('click', () => openPage('overview'));
 document.getElementById('notifBtn').addEventListener('click', () => toast('Keine neuen Benachrichtigungen.'));
 
+document.querySelectorAll('[data-tool]').forEach((button) => {
+  button.addEventListener('click', () => runTool(button.dataset.tool));
+});
+
+function runTool(tool) {
+  if (tool === 'console') return openPage('botlogin');
+  if (tool === 'refresh') return refreshStructure();
+  if (tool === 'stats') return refreshStats();
+  if (tool === 'invite') return openBotInvite();
+  if (tool === 'logout') return startLogout();
+}
+
+async function refreshStructure() {
+  try {
+    const res = await fetch('/api/discord/structure', { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Serverstruktur konnte nicht geladen werden.');
+    }
+    state.structure = await res.json();
+    localStorage.setItem('aerotex_bot_connected', '1');
+    renderWorkspace();
+    toast('Serverstruktur aktualisiert.');
+  } catch (error) {
+    toast(error.message || 'Serverstruktur konnte nicht geladen werden.', 'err');
+  }
+}
+
+async function refreshStats() {
+  await loadStats();
+  toast('Statistiken aktualisiert.');
+}
+
+function openBotInvite() {
+  const url = state.bot?.inviteUrl;
+  if (!url) return toast('Bot-Einladung ist noch nicht verfügbar.', 'err');
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 function openPage(pageId) {
   document.querySelectorAll('[data-page]').forEach((n) => {
     n.classList.toggle('active', n.dataset.page === pageId);
@@ -1039,9 +1049,7 @@ function openPage(pageId) {
   document.title = `${PAGE_TITLES[pageId] ?? 'Dashboard'} · Aerotex Control Center`;
   els.scroll.scrollTop = 0;
 
-  if (pageId === 'botlogin' && state.structure) {
-    showWorkspace();
-  }
+  if (pageId === 'botlogin') openBotWorkspace();
 }
 
 /* ---------- Toast ---------- */
@@ -1101,24 +1109,7 @@ function applySession() {
   }
 
   if (bot) {
-    els.botName.textContent = bot.username;
-    els.botTag.textContent = bot.tag;
     document.getElementById('setBotTag').textContent = bot.tag;
-    if (bot.avatar) {
-      const img = document.createElement('img');
-      img.src = bot.avatar;
-      img.alt = bot.username;
-      const ring = els.botAvatar.querySelector('.online-ring');
-      els.botAvatar.innerHTML = '';
-      els.botAvatar.appendChild(img);
-      if (ring) els.botAvatar.appendChild(ring);
-    } else {
-      const fallback = els.botAvatar.querySelector('.fallback');
-      if (fallback) fallback.textContent = (bot.username[0] || 'G').toUpperCase();
-    }
-    els.invite.href = bot.inviteUrl;
-    els.invite.target = '_blank';
-    els.invite.rel = 'noreferrer noopener';
   }
 }
 
@@ -1180,41 +1171,76 @@ function formatUptime(ms) {
   return `${m} Min`;
 }
 
-/* ---------- Bot login ---------- */
-els.btnLogin.addEventListener('click', () => connectBot(false));
+/* ---------- Bot-Konsole ---------- */
+let botConnection = null;
 
-async function connectBot(silent) {
-  if (!silent) {
-    els.btnLogin.disabled = true;
-    els.btnLogin.dataset.original = els.btnLogin.innerHTML;
-    els.btnLogin.innerHTML = 'Verbinde mit Discord…';
-  }
+function openBotWorkspace() {
+  els.workspaceView.style.display = 'block';
 
-  try {
-    const res = await fetch('/api/discord/structure');
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Bot ist noch nicht bereit.');
-    }
-    state.structure = await res.json();
-    localStorage.setItem('aerotex_bot_connected', '1');
+  if (state.structure) {
     renderWorkspace();
-    showWorkspace();
-    if (!silent) toast(`Erfolgreich angemeldet als ${state.bot?.username ?? 'Bot'}`);
-  } catch (error) {
-    localStorage.removeItem('aerotex_bot_connected');
-    if (!silent) {
-      toast(error.message || 'Anmeldung fehlgeschlagen', 'err');
-      els.btnLogin.disabled = false;
-      els.btnLogin.innerHTML = els.btnLogin.dataset.original || 'Mit Discord anmelden';
-    }
+    if (!state.activeChannel) resetWorkspaceBody();
+    return;
   }
+
+  els.wsBody.innerHTML = `
+    <div class="ws-empty">
+      <div class="glyph">⏳</div>
+      <h3>Bot wird verbunden</h3>
+      <p>Serverstruktur wird geladen …</p>
+    </div>`;
+
+  connectBot(false).then((ok) => {
+    if (ok && !state.activeChannel) resetWorkspaceBody();
+  });
 }
 
-function showWorkspace() {
-  els.loginView.style.display = 'none';
-  els.workspaceView.style.display = 'block';
-  renderWorkspace();
+function resetWorkspaceBody() {
+  els.wsBody.innerHTML = `
+    <div class="ws-empty">
+      <div class="glyph">📡</div>
+      <h3>Bot-Konsole bereit</h3>
+      <p>Wähle links einen Kanal aus, um direkt als Bot zu schreiben.</p>
+    </div>`;
+}
+
+async function connectBot(silent) {
+  if (state.structure) {
+    renderWorkspace();
+    return true;
+  }
+  if (botConnection) return botConnection;
+
+  botConnection = (async () => {
+    try {
+      const res = await fetch('/api/discord/structure', { cache: 'no-store' });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Bot ist noch nicht bereit.');
+      }
+      state.structure = await res.json();
+      localStorage.setItem('aerotex_bot_connected', '1');
+      renderWorkspace();
+      if (!silent) toast(`Bot-Konsole verbunden: ${state.bot?.username ?? 'Bot'}`);
+      return true;
+    } catch (error) {
+      localStorage.removeItem('aerotex_bot_connected');
+      if (!silent) {
+        toast(error.message || 'Verbindung fehlgeschlagen', 'err');
+        els.wsBody.innerHTML = `
+          <div class="ws-empty">
+            <div class="glyph">!</div>
+            <h3>Bot nicht erreichbar</h3>
+            <p>${escapeHtml(error.message || 'Serverstruktur konnte nicht geladen werden.')}</p>
+          </div>`;
+      }
+      return false;
+    } finally {
+      botConnection = null;
+    }
+  })();
+
+  return botConnection;
 }
 
 function renderWorkspace() {
@@ -1247,6 +1273,7 @@ function renderWorkspace() {
       row.className = 'ws-chan';
       row.dataset.id = channel.id;
       row.dataset.name = channel.name;
+      if (state.activeChannel?.id === channel.id) row.classList.add('active');
       row.innerHTML = `${channelIcon(channel.type)}<span>${escapeHtml(channel.name)}</span>`;
       row.addEventListener('click', () => selectChannel(channel));
       wrap.appendChild(row);
@@ -1494,10 +1521,9 @@ function linkify(value) {
 document.getElementById('wsBack').addEventListener('click', () => {
   stopPolling();
   document.getElementById('liveBadge').style.display = 'none';
-  els.loginView.style.display = 'block';
-  els.workspaceView.style.display = 'none';
-  els.btnLogin.disabled = false;
-  els.btnLogin.innerHTML = els.btnLogin.dataset.original || 'Mit Discord anmelden';
+  state.activeChannel = null;
+  resetWorkspaceBody();
+  openPage('overview');
 });
 
 /* ---------- Composer ---------- */
