@@ -376,6 +376,21 @@ h1 span{color:var(--muted-2)}
   height:auto;min-height:0;
 }
 #page-botlogin.active #workspaceView{flex:1;min-height:0;display:flex;flex-direction:column}
+
+#page-members{height:100%}
+#page-members.active{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  height:auto;min-height:0;
+}
+.members-page{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:246px 1fr;
+  overflow:hidden;
+  background:rgba(9,10,15,.82);
+  backdrop-filter:blur(18px);
+}
+.members-page .ws-channels{min-height:0}
+.members-page .ws-main{min-height:0}
 .workspace{
   display:grid;grid-template-columns:68px 246px 1fr;
   height:100%;
@@ -1019,7 +1034,9 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
 
     <nav class="topnav" aria-label="Hauptnavigation">
       <button class="topnav-item active" type="button" data-page="overview">Server</button>
+      <button class="topnav-item" type="button" data-page="inbox">Posteingang</button>
       <button class="topnav-item" type="button" data-page="tools">Werkzeuge</button>
+      <button class="topnav-item" type="button" data-page="members">Mitglieder</button>
       <button class="topnav-item" type="button" data-page="settings">Einstellungen</button>
     </nav>
 
@@ -1077,6 +1094,11 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
           <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V3.5"/><circle cx="9" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="1.1" fill="currentColor" stroke="none"/><path d="M9.5 16.2h5"/></svg></span>
           <span>Als Bot anmelden</span>
           <span class="badge">NEU</span>
+        </div>
+
+        <div class="nav-item" data-page="members">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M17 4.2a3.5 3.5 0 0 1 0 6.6"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.8"/></svg></span>
+          <span>Mitglieder</span>
         </div>
 
         <div class="nav-item" data-page="settings">
@@ -1275,18 +1297,12 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
             <div class="ws-rail">
               <div class="ws-server" id="wsGuildIcon" data-console-tab="chat" title="Chat">A</div>
               <hr />
-              <button class="ws-server" type="button" title="Mitglieder" data-console-tab="members">👥</button>
-              <button class="ws-server rail-inbox" type="button" title="Posteingang" aria-label="Posteingang" data-console-tab="inbox">
-                ✉
-                <span class="rail-badge" id="inboxBadge" hidden>0</span>
-              </button>
               <div class="ws-server" title="Zurück" id="wsBack">←</div>
             </div>
 
             <div class="ws-shell">
               <div class="ws-tabs" role="tablist" aria-label="Bot-Konsole">
                 <button class="ws-tab active" type="button" role="tab" data-console-tab="chat">Chat</button>
-                <button class="ws-tab" type="button" role="tab" data-console-tab="members">Mitglieder</button>
                 <span class="ws-tabs-hint" id="consoleHint">Als Bot unterwegs</span>
               </div>
 
@@ -1333,78 +1349,95 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
                   </div>
                 </div>
 
-                <!-- Mitglieder -->
-                <div class="ws-view" id="view-members">
-                  <div class="ws-channels">
-                    <div class="ws-head">Rollen</div>
-                    <div class="ws-scroll" id="roleList"></div>
-                  </div>
-
-                  <div class="ws-main">
-                    <div class="ws-main-head">
-                      <span class="hash">@</span>
-                      <span id="memberViewTitle">Alle Mitglieder</span>
-                      <small>
-                        <button class="ws-head-btn" id="memberRefresh" type="button" title="Mitglieder neu laden">↻</button>
-                        <span id="memberViewCount">—</span>
-                      </small>
-                    </div>
-                    <div class="ws-body members-body" id="memberList"></div>
-                  </div>
-                </div>
-
-                <!-- Posteingang -->
-                <div class="ws-view inbox-view" id="view-inbox">
-                  <aside class="inbox-side">
-                    <div class="inbox-side-top">
-                      <div class="inbox-side-title">
-                        <b>Posteingang</b>
-                        <span id="inboxMeta">wird geladen …</span>
-                      </div>
-                      <button class="inbox-new" id="newDmBtn" type="button" title="Neue Direktnachricht" aria-label="Neue Direktnachricht">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                      </button>
-                    </div>
-
-                    <label class="inbox-search">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
-                      <input id="dmFilter" type="search" placeholder="Unterhaltungen durchsuchen" autocomplete="off" />
-                    </label>
-
-                    <div class="inbox-list" id="dmList"></div>
-                  </aside>
-
-                  <section class="inbox-main">
-                    <header class="inbox-thread-head">
-                      <div class="dm-ava" id="activeDmAvatar">✉</div>
-                      <div class="inbox-thread-meta">
-                        <b id="activeDmName">Unterhaltung wählen</b>
-                        <span id="activeDmTag">—</span>
-                      </div>
-                      <span class="inbox-thread-state" id="activeDmState"></span>
-                    </header>
-
-                    <div class="ws-body inbox-thread" id="dmBody">
-                      <div class="ws-empty">
-                        <div class="glyph">✉️</div>
-                        <h3>Posteingang</h3>
-                        <p>Wähle links eine Unterhaltung oder starte mit „+“ eine neue Direktnachricht.</p>
-                      </div>
-                    </div>
-
-                    <div class="composer">
-                      <div class="composer-box">
-                        <textarea id="dmInput" rows="1" placeholder="Direktnachricht als Bot senden…" disabled></textarea>
-                        <button class="send" id="dmSend" disabled title="Senden">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                  </section>
-                </div>
-              </div>
+</div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ============ MITGLIEDER ============ -->
+      <section class="page" id="page-members">
+        <div class="members-page">
+          <div class="ws-channels">
+            <div class="ws-head">Rollen</div>
+            <div class="ws-scroll" id="roleList"></div>
+          </div>
+
+          <div class="ws-main">
+            <div class="ws-main-head">
+              <span class="hash">@</span>
+              <span id="memberViewTitle">Alle Mitglieder</span>
+              <small>
+                <button class="ws-head-btn" id="memberRefresh" type="button" title="Mitglieder neu laden">↻</button>
+                <span id="memberViewCount">—</span>
+              </small>
+            </div>
+            <div class="ws-body members-body" id="memberList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ POSTEINGANG ============ -->
+      <section class="page" id="page-inbox">
+        <div class="hero" style="margin-bottom:22px">
+          <div>
+            <div class="eyebrow">Nachrichten</div>
+            <h1>Posteingang<span>.</span></h1>
+            <p>Alle Direktnachrichten des Bots an einem Ort – lesen, beantworten und neue Gespräche starten.</p>
+          </div>
+          <button class="inbox-cta" id="newDmBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Neue DM
+          </button>
+        </div>
+
+        <div class="inbox-card">
+          <aside class="inbox-side">
+            <div class="inbox-side-top">
+              <div class="inbox-side-title">
+                <b>Unterhaltungen</b>
+                <span id="inboxMeta">wird geladen …</span>
+              </div>
+              <button class="inbox-new" id="newDmQuick" type="button" title="Neue Direktnachricht" aria-label="Neue Direktnachricht">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+            </div>
+
+            <label class="inbox-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+              <input id="dmFilter" type="search" placeholder="Unterhaltungen durchsuchen" autocomplete="off" />
+            </label>
+
+            <div class="inbox-list" id="dmList"></div>
+          </aside>
+
+          <section class="inbox-main">
+            <header class="inbox-thread-head">
+              <div class="dm-ava" id="activeDmAvatar">✉</div>
+              <div class="inbox-thread-meta">
+                <b id="activeDmName">Unterhaltung wählen</b>
+                <span id="activeDmTag">—</span>
+              </div>
+              <span class="inbox-thread-state" id="activeDmState"></span>
+            </header>
+
+            <div class="inbox-thread" id="dmBody">
+              <div class="ws-empty">
+                <div class="glyph">✉️</div>
+                <h3>Posteingang</h3>
+                <p>Wähle links eine Unterhaltung oder starte eine neue Direktnachricht.</p>
+              </div>
+            </div>
+
+            <div class="inbox-composer">
+              <div class="composer-box">
+                <textarea id="dmInput" rows="1" placeholder="Direktnachricht als Bot senden…" disabled></textarea>
+                <button class="send" id="dmSend" disabled title="Senden">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -1550,7 +1583,9 @@ const PAGE_TITLES = {
   overview: 'Dashboard',
   tools: 'Werkzeuge',
   botlogin: 'Bot-Konsole',
+  members: 'Mitglieder',
   settings: 'Einstellungen',
+  inbox: 'Posteingang',
 };
 
 /* ---------- Navigation ---------- */
@@ -1567,8 +1602,8 @@ document.querySelectorAll('[data-tool]').forEach((button) => {
 
 function runTool(tool) {
   if (tool === 'console') return openPage('botlogin');
-  if (tool === 'members') return openConsoleTab('members');
-  if (tool === 'inbox') return openConsoleTab('inbox');
+  if (tool === 'members') return openPage('members');
+  if (tool === 'inbox') return openPage('inbox');
   if (tool === 'refresh') return refreshStructure();
   if (tool === 'stats') return refreshStats();
   if (tool === 'invite') return openBotInvite();
@@ -1625,6 +1660,15 @@ function openPage(pageId) {
   if (pageId === 'botlogin') {
     openBotWorkspace();
     setConsoleTab(state.consoleTab);
+  }
+  if (pageId === 'members') {
+    loadMembers();
+  }
+  if (pageId === 'inbox') {
+    loadInbox();
+    startInboxPolling();
+  } else {
+    stopInboxPolling();
   }
 }
 
