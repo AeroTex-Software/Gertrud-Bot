@@ -65,6 +65,15 @@ export async function getUserActions(userId) {
   return data?.mod_history || [];
 }
 
+export async function saveUser(userId, username) {
+  const client = await getSupabaseClient();
+  const { data, error } = await client
+    .from('users')
+    .upsert({ user_id: String(userId), username: username }, { onConflict: 'user_id' });
+  if (error) console.error('[Supabase] saveUser Error:', error);
+  return data;
+}
+
 export async function upsertMember(member) {
   const client = await getSupabaseClient();
 
