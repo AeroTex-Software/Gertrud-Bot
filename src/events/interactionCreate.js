@@ -95,10 +95,10 @@ async function safeErrorReply(interaction) {
 }
 
 async function handleAppealButton(interaction) {
-  if (!interaction.guild) {
+  const guild = interaction.guild ?? interaction.client?.guilds?.cache?.first() ?? null;
+  if (!guild) {
     await interaction.reply({
-      content:
-        'Einspruch-Tickets können nur innerhalb des Servers erstellt werden. Bitte nutze den Button dort oder schreibe uns direkt.',
+      content: '❌ Einspruch-Tickets können nur innerhalb des Servers erstellt werden.',
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -171,7 +171,7 @@ async function handleAppealModal(interaction) {
   try {
     const channelId = await openAppealTicket(interaction, caseType, reason);
     await interaction.editReply({
-      content: `Dein Einspruch wurde eingereicht. Das Team wird sich in <#${channelId}> bei dir melden.`,
+      content: `✅ Dein Einspruch wurde eingereicht.\nDas Team meldet sich in <#${channelId}> bei dir.`,
     });
   } catch (error) {
     console.error('Einspruch-Modal Fehler:', error);
