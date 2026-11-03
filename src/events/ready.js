@@ -2,6 +2,7 @@ import { config } from '../config.js';
 import { registerCommands } from '../lib/commands.js';
 import { filterInfo } from '../lib/filter.js';
 import { syncPanel, watchPanel } from '../lib/panel.js';
+import { startPresence } from '../lib/presence.js';
 import { syncGuildMembers } from '../lib/supabase.js';
 import { syncRules, watchRules } from '../lib/rules.js';
 import { processVulnerabilities } from '../lib/vuln.js';
