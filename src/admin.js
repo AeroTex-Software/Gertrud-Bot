@@ -5,6 +5,18 @@ import OpenIDConnectStrategy from 'passport-openidconnect';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
+
+function readCookie(req, name) {
+  const header = req.headers.cookie;
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return decodeURIComponent(rest.join('='));
+  }
+  return null;
+}
+
 function discordAvatarUrl(client) {
   if (!client?.user) return null;
   return client.user.displayAvatarURL({ extension: 'png', size: 256 });
@@ -122,6 +134,14 @@ export async function initializeAdmin(client) {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
+  // Kein Caching der Verwaltungsoberfläche: nach dem Abmelden darf der
+  // Browser weder die Seite noch API-Antworten aus dem Cache zeigen.
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.set('Pragma', 'no-cache');
+    next();
+  });
+
   app.use(session({
     secret: process.env.SESSION_SECRET || 'aerotex-admin-secret-key-ultra-secure',
     resave: false,
@@ -150,18 +170,51 @@ export async function initializeAdmin(client) {
     scope: ['openid', 'profile', 'email'],
   }, (_issuer, profile, done) => done(null, profile)));
 
-  app.get('/auth/login', passport.authenticate('openidconnect'));
+  app.get('/auth/login', (req, res, next) => {
+    res.clearCookie(LOGGED_OUT_COOKIE, { path: '/' });
+    passport.authenticate('openidconnect')(req, res, next);
+  });
   app.get('/auth/callback', passport.authenticate('openidconnect', {
     successRedirect: '/',
     failureRedirect: '/auth/login',
   }));
+
+  // Nur die lokale Sitzung beenden – der Identity Provider bleibt angemeldet.
   app.get('/auth/logout', (req, res) => {
-    req.logout(() => res.redirect('/auth/login'));
+    const finish = () => {
+      const done = () => {
+        res.clearCookie('connect.sid', { path: '/', httpOnly: true, sameSite: 'lax' });
+        // Marker, damit ein erneuter Aufruf von "/" nicht sofort wieder
+        // über die SSO-Sitzung des IdP einloggt.
+        res.cookie(LOGGED_OUT_COOKIE, '1', {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'lax',
+          maxAge: 60 * 60 * 1000,
+        });
+        res.redirect('/logged-out');
+      };
+      if (req.session) req.session.destroy(done);
+      else done();
+    };
+
+    if (typeof req.logout === 'function') req.logout(finish);
+    else finish();
+  });
+
+  app.get('/logged-out', async (req, res) => {
+    try {
+      const html = await fs.readFile(path.join(process.cwd(), 'src', 'logged-out.html'), 'utf8');
+      res.type('html').send(html);
+    } catch {
+      res.status(500).send('Abmelde-Seite nicht gefunden.');
+    }
   });
 
   const requireAuth = (req, res, next) => {
     if (req.isAuthenticated()) return next();
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Unauthorized' });
+    if (readCookie(req, LOGGED_OUT_COOKIE)) return res.redirect('/logged-out');
     return res.redirect('/auth/login');
   };
 

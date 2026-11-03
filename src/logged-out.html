@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Aerotex · Abgemeldet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ink:#0a0f16;
+  --panel:#141c27;
+  --line:rgba(255,255,255,.08);
+  --line-strong:rgba(255,255,255,.14);
+  --text:#e8edf5;
+  --muted:#8a97a9;
+  --muted-2:#5d6b7d;
+  --accent:#35c46f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(900px 540px at 20% -10%, rgba(53,196,111,.12), transparent 60%),
+    radial-gradient(760px 500px at 100% 0%, rgba(111,139,255,.08), transparent 55%),
+    var(--ink);
+  color:var(--text);
+  font-family:'Instrument Sans',system-ui,sans-serif;
+  font-size:15px;
+  line-height:1.55;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  -webkit-font-smoothing:antialiased;
+}
+
+.card{
+  width:min(460px,100%);
+  background:linear-gradient(180deg,rgba(25,34,47,.92),rgba(16,23,32,.96));
+  border:1px solid var(--line-strong);
+  border-radius:20px;
+  padding:38px 34px 32px;
+  text-align:center;
+  box-shadow:0 40px 90px rgba(0,0,0,.55);
+  animation:rise .5s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+.brand{display:flex;align-items:center;justify-content:center;gap:11px;margin-bottom:30px}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(145deg,#ff5a4e,#c53127 70%);
+  display:grid;place-items:center;
+  font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;color:#fff;
+  border:1px solid rgba(255,255,255,.16);
+}
+.brand-name{font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;letter-spacing:.05em}
+
+.icon{
+  width:62px;height:62px;border-radius:50%;margin:0 auto 20px;
+  display:grid;place-items:center;
+  background:rgba(53,196,111,.12);
+  border:1px solid rgba(53,196,111,.28);
+  color:var(--accent);
+}
+.icon svg{width:28px;height:28px}
+
+h1{
+  font-family:'Bricolage Grotesque';
+  font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.15;
+  margin-bottom:10px;
+}
+p{color:var(--muted);font-size:14px;max-width:38ch;margin:0 auto}
+
+.note{
+  margin-top:18px;padding:12px 14px;border-radius:11px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line);
+  font-size:12.5px;color:var(--muted-2);text-align:left;
+}
+.note b{color:var(--muted);font-weight:600}
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;margin-top:24px;padding:13px 20px;
+  border:none;border-radius:12px;cursor:pointer;text-decoration:none;
+  background:linear-gradient(180deg,#3ed07a,#2aa85c);
+  color:#06130b;font-family:'Instrument Sans';font-size:14.5px;font-weight:600;
+  transition:transform .16s,filter .16s;
+}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.btn:active{transform:none}
+
+.foot{margin-top:14px;font-size:11.5px;color:var(--muted-2)}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div class="brand-name">AEROTEX</div>
+    </div>
+
+    <div class="icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <path d="M16 17l5-5-5-5"/>
+        <path d="M21 12H9"/>
+      </svg>
+    </div>
+
+    <h1>Du wurdest abgemeldet</h1>
+    <p>Deine Sitzung in diesem Verwaltungsbereich wurde beendet und das Sitzungs-Cookie gelöscht.</p>
+
+    <div class="note">
+      <b>Hinweis:</b> Beim Identity Provider bist du weiterhin angemeldet. Deshalb führt
+      „Wieder anmelden“ ohne erneute Passworteingabe zurück ins Panel.
+    </div>
+
+    <a class="btn" href="/auth/login">Wieder anmelden</a>
+    <div class="foot">Du kannst dieses Fenster jetzt schließen.</div>
+  </main>
+</body>
+</html>
