@@ -387,6 +387,7 @@ export async function initializeAdmin(client) {
 
   app.get('/api/session', requireAuth, (req, res) => {
     const user = req.user ?? {};
+    const guild = client?.guilds?.cache?.first() ?? null;
     res.json({
       authenticated: true,
       user: {
@@ -394,6 +395,13 @@ export async function initializeAdmin(client) {
         email: user.emails?.[0]?.value ?? null,
         picture: user.photos?.[0]?.value ?? null,
       },
+      guild: guild
+        ? {
+            id: guild.id,
+            name: guild.name,
+            icon: guild.iconURL?.({ extension: 'png', size: 128 }) ?? null,
+          }
+        : null,
       bot: client?.user
         ? {
             id: client.user.id,
@@ -424,6 +432,13 @@ export async function initializeAdmin(client) {
         ping: client?.ws?.ping ?? 0,
         uptime: client?.uptime ?? 0,
         ready: Boolean(client?.isReady?.()),
+        guild: guild
+          ? {
+              id: guild.id,
+              name: guild.name,
+              icon: guild.iconURL?.({ extension: 'png', size: 128 }) ?? null,
+            }
+          : null,
       });
     } catch (error) {
       res.status(500).json({ error: error.message });

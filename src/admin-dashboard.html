@@ -85,10 +85,11 @@ body{
 .brand-mark{
   width:36px;height:36px;border-radius:10px;flex:none;
   background:linear-gradient(145deg,var(--brand),#c53127 70%);
-  display:grid;place-items:center;
+  display:grid;place-items:center;overflow:hidden;
   font-family:'Bricolage Grotesque';font-weight:800;font-size:17px;color:#fff;
   border:1px solid rgba(255,255,255,.16);
 }
+.brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
 .brand-text{display:flex;flex-direction:column;line-height:1.1}
 .brand-name{font-family:'Bricolage Grotesque';font-weight:800;font-size:16.5px;letter-spacing:.05em}
 .brand-sub{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);margin-top:3px}
@@ -948,7 +949,7 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
   <!-- ================= TOPBAR ================= -->
   <header class="topbar">
     <a class="brand" href="/" aria-label="Aerotex Control Center">
-      <div class="brand-mark">A</div>
+      <div class="brand-mark" id="brandIcon">A</div>
       <div class="brand-text">
         <div class="brand-name">AEROTEX</div>
         <div class="brand-sub">Control Center</div>
@@ -1402,6 +1403,7 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
 const state = {
   user: null,
   bot: null,
+  guild: null,
   structure: null,
   activeChannel: null,
   consoleTab: 'chat',
@@ -1413,6 +1415,7 @@ const state = {
 };
 
 const els = {
+  brandIcon: document.getElementById('brandIcon'),
   meName: document.getElementById('meName'),
   meNameMenu: document.getElementById('meNameMenu'),
   meMail: document.getElementById('meMail'),
@@ -1569,6 +1572,7 @@ async function boot() {
       const data = await res.json();
       state.user = data.user;
       state.bot = data.bot;
+      state.guild = data.guild ?? null;
       applySession();
     }
   } catch {}
@@ -1584,6 +1588,8 @@ async function boot() {
 
 function applySession() {
   const { user, bot } = state;
+
+  applyGuildIcon(state.guild);
 
   if (user?.name) {
     els.meName.textContent = user.name;
@@ -1629,6 +1635,7 @@ async function loadStats() {
     document.getElementById('pingPill').textContent = `${s.ping} ms`;
     document.getElementById('svcUptime').textContent = formatUptime(s.uptime);
     updateInboxBadge(Number(s.inbox) || 0);
+    if (s.guild) applyGuildIcon(s.guild);
   } catch {}
 }
 
@@ -1735,6 +1742,33 @@ async function connectBot(silent) {
   return botConnection;
 }
 
+function applyGuildIcon(guild) {
+  if (!guild) return;
+
+  const icon = guild.icon || null;
+  const initial = (guild.name?.[0] || 'A').toUpperCase();
+
+  for (const el of [els.brandIcon, els.wsGuildIcon, els.navGuildIcon]) {
+    if (!el) continue;
+
+    if (!icon) {
+      el.textContent = initial;
+      continue;
+    }
+
+    const img = el.querySelector('img');
+    if (img) {
+      if (img.getAttribute('src') !== icon) img.setAttribute('src', icon);
+      if (img.getAttribute('alt') !== (guild.name ?? '')) {
+        img.setAttribute('alt', guild.name ?? '');
+      }
+      continue;
+    }
+
+    el.innerHTML = `<img src="${icon}" alt="${escapeHtml(guild.name ?? '')}" />`;
+  }
+}
+
 function renderWorkspace() {
   const s = state.structure;
   if (!s) return;
@@ -1743,13 +1777,7 @@ function renderWorkspace() {
   const hint = document.getElementById('consoleHint');
   if (hint) hint.textContent = s.guild.name;
   if (els.navGuildName) els.navGuildName.textContent = s.guild.name;
-  if (s.guild.icon) {
-    els.wsGuildIcon.innerHTML = `<img src="${s.guild.icon}" alt="">`;
-    if (els.navGuildIcon) els.navGuildIcon.innerHTML = `<img src="${s.guild.icon}" alt="">`;
-  } else {
-    els.wsGuildIcon.textContent = (s.guild.name[0] || 'A').toUpperCase();
-    if (els.navGuildIcon) els.navGuildIcon.textContent = (s.guild.name[0] || 'A').toUpperCase();
-  }
+  applyGuildIcon(s.guild);
 
   els.channelList.innerHTML = '';
 
