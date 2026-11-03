@@ -392,10 +392,10 @@ h1 span{color:var(--muted-2)}
   width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
   background:rgba(255,255,255,.05);border:1px solid var(--line);
   font-family:'Bricolage Grotesque';font-weight:700;font-size:15px;color:#cfd5e6;
-  cursor:default;overflow:hidden;
+  cursor:default;
 }
 #wsGuildIcon{cursor:pointer}
-.ws-server img{width:100%;height:100%;object-fit:cover}
+.ws-server img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .ws-server.active{
   background:linear-gradient(145deg,var(--accent),#c53127);
   border-color:transparent;color:#fff;
@@ -488,12 +488,6 @@ h1 span{color:var(--muted-2)}
 }
 .ws-tab:hover{color:var(--text);background:var(--panel-soft)}
 .ws-tab.active{color:#fff;background:rgba(53,196,111,.14);box-shadow:inset 0 0 0 1px rgba(53,196,111,.22)}
-.ws-tab-badge{
-  min-width:17px;height:17px;padding:0 5px;border-radius:999px;
-  background:var(--accent);color:#06120b;font-size:10.5px;font-weight:700;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.ws-tab-badge[hidden]{display:none}
 .ws-tabs-hint{
   margin-left:auto;font-family:'JetBrains Mono';font-size:10.5px;
   color:var(--muted-2);letter-spacing:.04em;
@@ -654,21 +648,61 @@ button.ws-server:hover{background:rgba(255,255,255,.1);border-color:var(--line-s
 .hist-empty{font-size:12.5px;color:var(--muted-2);text-align:center;padding:14px}
 
 /* ---------- Posteingang ---------- */
-.ws-newdm{
-  flex:none;margin:10px 10px 0;padding:8px 10px;border-radius:9px;
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  border:1px dashed rgba(53,196,111,.35);background:rgba(53,196,111,.08);
-  color:#8fe0b2;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
-  transition:background .15s;
+.ws-server.rail-inbox{position:relative}
+.rail-badge{
+  position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;background:var(--accent);color:#06120b;
+  font-family:'JetBrains Mono';font-size:9.5px;font-weight:700;
+  display:grid;place-items:center;border:2px solid #0b0d13;
 }
-.ws-newdm svg{width:15px;height:15px}
-.ws-newdm:hover{background:rgba(53,196,111,.14)}
+.rail-badge[hidden]{display:none}
+
+.inbox-view{grid-template-columns:302px 1fr}
+.inbox-side{
+  display:flex;flex-direction:column;min-height:0;
+  border-right:1px solid var(--line);background:rgba(11,13,19,.55);
+}
+.inbox-side-top{display:flex;align-items:center;gap:10px;padding:14px 14px 10px}
+.inbox-side-title{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.inbox-side-title b{font-family:'Bricolage Grotesque';font-size:15px;font-weight:600;color:#e6eaf5}
+.inbox-side-title span{
+  font-family:'JetBrains Mono';font-size:10px;color:var(--muted-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inbox-new{
+  flex:none;width:32px;height:32px;border-radius:10px;cursor:pointer;
+  border:1px solid rgba(53,196,111,.35);background:rgba(53,196,111,.12);color:#8fe0b2;
+  display:grid;place-items:center;transition:background .15s,color .15s;
+}
+.inbox-new svg{width:16px;height:16px}
+.inbox-new:hover{background:rgba(53,196,111,.22);color:#b6f2cf}
+.inbox-search{
+  display:flex;align-items:center;gap:8px;
+  margin:0 12px 10px;padding:7px 10px;border-radius:10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  transition:border-color .15s;
+}
+.inbox-search:focus-within{border-color:rgba(53,196,111,.4)}
+.inbox-search svg{width:14px;height:14px;flex:none;color:var(--muted-2)}
+.inbox-search input{
+  flex:1;min-width:0;border:none;background:transparent;outline:none;
+  font:inherit;font-size:12.5px;color:var(--text);
+}
+.inbox-search input::placeholder{color:var(--muted-2)}
+.inbox-list{
+  flex:1;min-height:0;overflow-y:auto;padding:0 8px 14px;
+  display:flex;flex-direction:column;gap:1px;scrollbar-gutter:stable;
+}
+.inbox-empty{padding:26px 14px;text-align:center;font-size:12px;color:var(--muted-2);line-height:1.55}
 .dm-item{
-  display:flex;align-items:center;gap:10px;padding:8px 9px;
-  border-radius:10px;cursor:pointer;transition:background .15s;
+  display:flex;align-items:center;gap:10px;padding:9px 10px;
+  border-radius:11px;border:1px solid transparent;cursor:pointer;
+  transition:background .15s,border-color .15s;
 }
 .dm-item:hover{background:rgba(255,255,255,.05)}
-.dm-item.active{background:rgba(53,196,111,.14)}
+.dm-item.unread{background:rgba(53,196,111,.07);border-color:rgba(53,196,111,.14)}
+.dm-item.active{background:rgba(53,196,111,.16);border-color:rgba(53,196,111,.28)}
+.dm-item.active.unread{background:rgba(53,196,111,.18)}
 .dm-ava{
   width:34px;height:34px;border-radius:50%;flex:none;
   display:grid;place-items:center;overflow:hidden;
@@ -677,18 +711,45 @@ button.ws-server:hover{background:rgba(255,255,255,.1);border-color:var(--line-s
 }
 .dm-ava img{width:100%;height:100%;object-fit:cover}
 .dm-meta{min-width:0;flex:1}
-.dm-name{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#e6eaf5}
-.dm-name time{margin-left:auto;font-family:'JetBrains Mono';font-size:9.5px;color:var(--muted-2);font-weight:400}
+.dm-name{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#dbe1ee}
+.dm-item.unread .dm-name{color:#fff}
+.dm-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-name time{
+  margin-left:auto;flex:none;font-family:'JetBrains Mono';
+  font-size:9.5px;color:var(--muted-2);font-weight:400;
+}
+.dm-item.unread .dm-name time{color:#8fe0b2}
 .dm-preview{
   font-size:11.5px;color:var(--muted-2);margin-top:2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.dm-item.unread .dm-preview{color:#b9c3d6}
 .dm-badge{
   flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
   background:var(--accent);color:#06120b;font-size:10px;font-weight:700;
   display:grid;place-items:center;
 }
 .dm-badge[hidden]{display:none}
+
+.inbox-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:rgba(13,15,22,.6)}
+.inbox-thread-head{
+  display:flex;align-items:center;gap:11px;flex:none;
+  padding:11px 18px;border-bottom:1px solid var(--line);
+}
+.inbox-thread-head .dm-ava{width:36px;height:36px}
+.inbox-thread-meta{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.inbox-thread-meta b{
+  font-family:'Bricolage Grotesque';font-size:14.5px;font-weight:600;color:#e6eaf5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inbox-thread-meta span{font-family:'JetBrains Mono';font-size:10.5px;color:var(--muted-2)}
+.inbox-thread-state{
+  margin-left:auto;font-family:'JetBrains Mono';font-size:10px;color:var(--muted-2);
+  padding:3px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;
+}
+.inbox-thread-state:empty{display:none}
+.inbox-thread{padding:16px 20px 24px}
+.inbox-main .composer{padding:12px 16px 16px}
 
 /* Messages */
 .msgs{display:flex;flex-direction:column;gap:2px}
@@ -1215,7 +1276,10 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
               <div class="ws-server" id="wsGuildIcon" data-console-tab="chat" title="Chat">A</div>
               <hr />
               <button class="ws-server" type="button" title="Mitglieder" data-console-tab="members">👥</button>
-              <button class="ws-server" type="button" title="Posteingang" data-console-tab="inbox">✉</button>
+              <button class="ws-server rail-inbox" type="button" title="Posteingang" aria-label="Posteingang" data-console-tab="inbox">
+                ✉
+                <span class="rail-badge" id="inboxBadge" hidden>0</span>
+              </button>
               <div class="ws-server" title="Zurück" id="wsBack">←</div>
             </div>
 
@@ -1223,10 +1287,6 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
               <div class="ws-tabs" role="tablist" aria-label="Bot-Konsole">
                 <button class="ws-tab active" type="button" role="tab" data-console-tab="chat">Chat</button>
                 <button class="ws-tab" type="button" role="tab" data-console-tab="members">Mitglieder</button>
-                <button class="ws-tab" type="button" role="tab" data-console-tab="inbox">
-                  Posteingang
-                  <span class="ws-tab-badge" id="inboxBadge" hidden>0</span>
-                </button>
                 <span class="ws-tabs-hint" id="consoleHint">Als Bot unterwegs</span>
               </div>
 
@@ -1294,29 +1354,44 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
                 </div>
 
                 <!-- Posteingang -->
-                <div class="ws-view" id="view-inbox">
-                  <div class="ws-channels">
-                    <div class="ws-head">Posteingang</div>
-                    <button class="ws-newdm" id="newDmBtn" type="button">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                      Neue Nachricht
-                    </button>
-                    <div class="ws-scroll" id="dmList"></div>
-                  </div>
-
-                  <div class="ws-main">
-                    <div class="ws-main-head">
-                      <span class="hash">✉</span>
-                      <span id="activeDmName">Unterhaltung wählen</span>
-                      <small><span id="activeDmTag"></span></small>
+                <div class="ws-view inbox-view" id="view-inbox">
+                  <aside class="inbox-side">
+                    <div class="inbox-side-top">
+                      <div class="inbox-side-title">
+                        <b>Posteingang</b>
+                        <span id="inboxMeta">wird geladen …</span>
+                      </div>
+                      <button class="inbox-new" id="newDmBtn" type="button" title="Neue Direktnachricht" aria-label="Neue Direktnachricht">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                      </button>
                     </div>
-                    <div class="ws-body" id="dmBody">
+
+                    <label class="inbox-search">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+                      <input id="dmFilter" type="search" placeholder="Unterhaltungen durchsuchen" autocomplete="off" />
+                    </label>
+
+                    <div class="inbox-list" id="dmList"></div>
+                  </aside>
+
+                  <section class="inbox-main">
+                    <header class="inbox-thread-head">
+                      <div class="dm-ava" id="activeDmAvatar">✉</div>
+                      <div class="inbox-thread-meta">
+                        <b id="activeDmName">Unterhaltung wählen</b>
+                        <span id="activeDmTag">—</span>
+                      </div>
+                      <span class="inbox-thread-state" id="activeDmState"></span>
+                    </header>
+
+                    <div class="ws-body inbox-thread" id="dmBody">
                       <div class="ws-empty">
                         <div class="glyph">✉️</div>
                         <h3>Posteingang</h3>
-                        <p>Wähle links eine Unterhaltung oder starte eine neue Direktnachricht.</p>
+                        <p>Wähle links eine Unterhaltung oder starte mit „+“ eine neue Direktnachricht.</p>
                       </div>
                     </div>
+
                     <div class="composer">
                       <div class="composer-box">
                         <textarea id="dmInput" rows="1" placeholder="Direktnachricht als Bot senden…" disabled></textarea>
@@ -1325,7 +1400,7 @@ body.is-logging-out .shell{filter:blur(3px);transform:scale(.995);transition:fil
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </section>
                 </div>
               </div>
             </div>
@@ -1412,6 +1487,9 @@ const state = {
   activeRoleId: null,
   conversations: null,
   activeDm: null,
+  dmFilter: '',
+  dmLastId: null,
+  dmCount: 0,
 };
 
 const els = {
@@ -1444,6 +1522,10 @@ const els = {
   dmBody: document.getElementById('dmBody'),
   dmInput: document.getElementById('dmInput'),
   dmSend: document.getElementById('dmSend'),
+  dmFilter: document.getElementById('dmFilter'),
+  inboxMeta: document.getElementById('inboxMeta'),
+  activeDmAvatar: document.getElementById('activeDmAvatar'),
+  activeDmState: document.getElementById('activeDmState'),
   activeDmName: document.getElementById('activeDmName'),
   activeDmTag: document.getElementById('activeDmTag'),
   newDmBtn: document.getElementById('newDmBtn'),
@@ -2375,7 +2457,12 @@ function setConsoleTab(tab) {
   else if (state.activeChannel) startPolling();
 
   if (tab === 'members') loadMembers();
-  if (tab === 'inbox') loadInbox();
+  if (tab === 'inbox') {
+    loadInbox();
+    startInboxPolling();
+  } else {
+    stopInboxPolling();
+  }
 }
 
 /* ---------- Mitglieder ---------- */
@@ -2795,13 +2882,16 @@ async function openHistoryDialog(member) {
 
 /* ---------- Posteingang (DMs) ---------- */
 let inboxLoading = false;
+let openingDm = false;
+let openToken = 0;
+let inboxTimer = null;
 
 async function loadInbox(silent = false) {
   if (inboxLoading) return;
   inboxLoading = true;
 
   if (!silent && !state.conversations) {
-    els.dmList.innerHTML = '<div class="hist-empty">Posteingang wird geladen …</div>';
+    els.dmList.innerHTML = '<div class="inbox-empty">Posteingang wird geladen …</div>';
   }
 
   try {
@@ -2812,46 +2902,104 @@ async function loadInbox(silent = false) {
     const data = await res.json();
     state.conversations = data.conversations ?? [];
     updateInboxBadge(data.unread ?? 0);
+    updateInboxMeta();
     renderInboxList();
+
+    const active = state.activeDm;
+    const stillListed = active && state.conversations.some((item) => item.id === active.id);
+
+    if (
+      state.consoleTab === 'inbox' &&
+      !stillListed &&
+      !openingDm &&
+      state.conversations.length
+    ) {
+      openConversation(state.conversations[0]);
+    }
   } catch (error) {
-    if (!silent) els.dmList.innerHTML = `<div class="hist-empty">${escapeHtml(error.message)}</div>`;
+    if (!silent) els.dmList.innerHTML = `<div class="inbox-empty">${escapeHtml(error.message)}</div>`;
   } finally {
     inboxLoading = false;
   }
 }
 
+function updateInboxMeta() {
+  if (!els.inboxMeta) return;
+  const conversations = state.conversations ?? [];
+  const unread = conversations.reduce((sum, item) => sum + (item.unread ?? 0), 0);
+  const label =
+    conversations.length === 1 ? '1 Unterhaltung' : `${conversations.length} Unterhaltungen`;
+  els.inboxMeta.textContent = unread ? `${label} · ${unread} neu` : label;
+}
+
+function dmTime(timestamp) {
+  if (!timestamp) return '';
+
+  const date = new Date(timestamp);
+  const now = new Date();
+
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  if (now - date < 6 * 86_400_000) {
+    return date.toLocaleDateString('de-DE', { weekday: 'short' });
+  }
+
+  return date.toLocaleDateString('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+  });
+}
+
 function renderInboxList() {
   const conversations = state.conversations ?? [];
+  const query = state.dmFilter.trim().toLowerCase();
 
   if (!conversations.length) {
     els.dmList.innerHTML =
-      '<div class="hist-empty">Noch keine Direktnachrichten. Starte eine neue Unterhaltung.</div>';
+      '<div class="inbox-empty">Noch keine Direktnachrichten.<br />Starte mit „+“ eine neue Unterhaltung.</div>';
     return;
   }
 
-  els.dmList.innerHTML = conversations
+  const visible = conversations.filter((conversation) => {
+    if (!query) return true;
+    return (
+      (conversation.displayName ?? '').toLowerCase().includes(query) ||
+      (conversation.username ?? '').toLowerCase().includes(query) ||
+      (conversation.lastMessage ?? '').toLowerCase().includes(query)
+    );
+  });
+
+  if (!visible.length) {
+    els.dmList.innerHTML = '<div class="inbox-empty">Keine Unterhaltung passt zur Suche.</div>';
+    return;
+  }
+
+  els.dmList.innerHTML = visible
     .map((conversation) => {
       const active = state.activeDm?.id === conversation.id ? ' active' : '';
-      const initial = escapeHtml((conversation.displayName[0] || '?').toUpperCase());
+      const unread = Number(conversation.unread) || 0;
+      const initial = escapeHtml((conversation.displayName?.[0] || '?').toUpperCase());
       const avatar = conversation.avatar
         ? `<img src="${conversation.avatar}" alt="" loading="lazy" />`
         : initial;
-      const time = conversation.lastAt
-        ? new Date(conversation.lastAt).toLocaleTimeString('de-DE', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : '';
 
-      return `<div class="dm-item${active}" data-dm-id="${conversation.id}">
+      return `<div class="dm-item${active}${unread ? ' unread' : ''}" data-dm-id="${conversation.id}">
         <div class="dm-ava">${avatar}</div>
         <div class="dm-meta">
-          <div class="dm-name">${escapeHtml(conversation.displayName)}<time>${time}</time></div>
+          <div class="dm-name">
+            <span>${escapeHtml(
+              conversation.displayName || conversation.username || conversation.id,
+            )}</span>
+            <time>${dmTime(conversation.lastAt)}</time>
+          </div>
           <div class="dm-preview">${
             conversation.lastDirection === 'out' ? 'Du: ' : ''
           }${escapeHtml(conversation.lastMessage || 'Keine Nachricht')}</div>
         </div>
-        <span class="dm-badge"${conversation.unread ? '' : ' hidden'}>${conversation.unread ?? 0}</span>
+        <span class="dm-badge"${unread ? '' : ' hidden'}>${unread > 99 ? '99+' : unread}</span>
       </div>`;
     })
     .join('');
@@ -2864,28 +3012,60 @@ els.dmList.addEventListener('click', (event) => {
   if (conversation) openConversation(conversation);
 });
 
+els.dmFilter?.addEventListener('input', () => {
+  state.dmFilter = els.dmFilter.value;
+  renderInboxList();
+});
+
 function updateInboxBadge(count) {
   if (!els.inboxBadge) return;
   els.inboxBadge.textContent = count > 99 ? '99+' : String(count);
   els.inboxBadge.hidden = !count;
 }
 
-async function openConversation(conversation) {
-  state.activeDm = conversation;
+function paintDmHead() {
+  const dm = state.activeDm;
+  if (!dm) return;
 
-  els.activeDmName.textContent = conversation.displayName || conversation.username || 'Unterhaltung';
-  els.activeDmTag.textContent = conversation.handle || (conversation.username ? `@${conversation.username}` : '');
+  els.activeDmName.textContent = dm.displayName || dm.username || 'Unterhaltung';
+  els.activeDmTag.textContent = dm.handle || (dm.username ? `@${dm.username}` : '');
+
+  if (els.activeDmAvatar) {
+    els.activeDmAvatar.innerHTML = dm.avatar
+      ? `<img src="${dm.avatar}" alt="" />`
+      : escapeHtml((dm.displayName?.[0] || '?').toUpperCase());
+  }
+
+  if (els.activeDmState) {
+    els.activeDmState.textContent =
+      dm.inGuild === true ? 'im Server' : dm.inGuild === false ? 'extern' : '';
+  }
+
   els.dmInput.disabled = false;
   els.dmSend.disabled = false;
-  els.dmInput.placeholder = `Nachricht an ${conversation.displayName || conversation.username} …`;
+  els.dmInput.placeholder = `Nachricht an ${dm.displayName || dm.username || 'Nutzer'} …`;
+}
+
+async function openConversation(conversation) {
+  if (!conversation?.id) return;
+
+  const token = ++openToken;
+  openingDm = true;
+
+  const changed = state.activeDm?.id !== conversation.id;
+  state.activeDm = { ...conversation };
+
+  paintDmHead();
   renderInboxList();
 
-  els.dmBody.innerHTML = `
-    <div class="ws-empty">
-      <div class="glyph">✉️</div>
-      <h3>Wird geladen</h3>
-      <p>Nachrichten werden abgerufen …</p>
-    </div>`;
+  if (changed) {
+    els.dmBody.innerHTML = `
+      <div class="ws-empty">
+        <div class="glyph">✉️</div>
+        <h3>Wird geladen</h3>
+        <p>Nachrichten werden abgerufen …</p>
+      </div>`;
+  }
 
   try {
     const res = await fetch(`/api/inbox/${conversation.id}/messages`, { cache: 'no-store' });
@@ -2893,24 +3073,28 @@ async function openConversation(conversation) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Nachrichten konnten nicht geladen werden.');
+    if (token !== openToken) return;
 
     if (data.user) {
-      state.activeDm = {
-        ...conversation,
-        ...data.user,
-        handle: `@${data.user.username}`,
-      };
-      els.activeDmName.textContent = state.activeDm.displayName;
-      els.activeDmTag.textContent = state.activeDm.handle;
+      state.activeDm = { ...state.activeDm, ...data.user, handle: `@${data.user.username}` };
+      paintDmHead();
     }
 
-    renderDmMessages(data.messages ?? []);
+    renderDmMessages(data.messages ?? [], { keepScroll: !changed });
+
+    const row = (state.conversations ?? []).find((item) => item.id === conversation.id);
+    if (row) {
+      row.unread = 0;
+      updateInboxMeta();
+      updateInboxBadge(
+        (state.conversations ?? []).reduce((sum, item) => sum + (item.unread ?? 0), 0),
+      );
+      renderInboxList();
+    }
+
     loadInbox(true);
-
-    if (conversation.unread) {
-      conversation.unread = 0;
-    }
   } catch (error) {
+    if (token !== openToken) return;
     els.dmBody.innerHTML = `
       <div class="ws-empty">
         <div class="glyph">!</div>
@@ -2918,18 +3102,62 @@ async function openConversation(conversation) {
         <p>${escapeHtml(error.message)}</p>
       </div>`;
     toast(error.message, 'err');
+  } finally {
+    if (token === openToken) openingDm = false;
   }
 }
 
-function renderDmMessages(messages) {
-  els.dmBody.innerHTML = '';
+async function refreshActiveDm() {
+  if (!state.activeDm || openingDm) return;
+  if (document.visibilityState !== 'visible') return;
+  if (state.consoleTab !== 'inbox') return;
+
+  try {
+    const res = await fetch(`/api/inbox/${state.activeDm.id}/messages`, { cache: 'no-store' });
+    if (!res.ok) return;
+
+    const data = await res.json().catch(() => ({}));
+    const messages = data.messages ?? [];
+    const lastId = messages[messages.length - 1]?.id ?? null;
+
+    if (lastId === state.dmLastId && messages.length === state.dmCount) return;
+
+    renderDmMessages(messages, { keepScroll: true });
+  } catch {}
+}
+
+function startInboxPolling() {
+  if (inboxTimer) return;
+  inboxTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (state.consoleTab !== 'inbox') return;
+    if (!document.getElementById('page-botlogin').classList.contains('active')) return;
+    loadInbox(true);
+    refreshActiveDm();
+  }, 15_000);
+}
+
+function stopInboxPolling() {
+  if (!inboxTimer) return;
+  clearInterval(inboxTimer);
+  inboxTimer = null;
+}
+
+function renderDmMessages(messages, { keepScroll = false } = {}) {
+  const scroller = els.dmBody;
+  const nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 90;
+
+  state.dmLastId = messages[messages.length - 1]?.id ?? null;
+  state.dmCount = messages.length;
 
   if (!messages.length) {
-    els.dmBody.innerHTML = `
+    scroller.innerHTML = `
       <div class="ws-empty">
         <div class="glyph">✉️</div>
         <h3>Noch keine Nachrichten</h3>
-        <p>Schreibe die erste Direktnachricht an ${escapeHtml(state.activeDm?.displayName ?? 'dieses Mitglied')}.</p>
+        <p>Schreibe die erste Direktnachricht an ${escapeHtml(
+          state.activeDm?.displayName ?? 'dieses Mitglied',
+        )}.</p>
       </div>`;
     return;
   }
@@ -2940,8 +3168,10 @@ function renderDmMessages(messages) {
 
   for (const message of messages) list.appendChild(messageElement(message));
 
-  els.dmBody.appendChild(list);
-  els.dmBody.scrollTop = els.dmBody.scrollHeight;
+  scroller.innerHTML = '';
+  scroller.appendChild(list);
+
+  if (!keepScroll || nearBottom) scroller.scrollTop = scroller.scrollHeight;
 }
 
 async function sendDm() {
@@ -2988,13 +3218,28 @@ els.newDmBtn.addEventListener('click', openDmPicker);
 
 function startDmWith(member) {
   setConsoleTab('inbox');
-  openConversation({
+
+  const entry = {
     id: member.id,
     username: member.username,
     displayName: member.displayName,
     handle: member.handle,
     avatar: member.avatar,
-  });
+    lastAt: Date.now(),
+    lastMessage: '',
+    lastDirection: 'out',
+    unread: 0,
+    inGuild: true,
+  };
+
+  const conversations = state.conversations ?? [];
+  if (!conversations.some((item) => item.id === entry.id)) {
+    state.conversations = [entry, ...conversations];
+    renderInboxList();
+    updateInboxMeta();
+  }
+
+  openConversation(entry);
 }
 
 async function openDmPicker() {

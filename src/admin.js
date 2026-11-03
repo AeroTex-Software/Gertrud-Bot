@@ -12,7 +12,7 @@ import {
   EmbedBuilder,
 } from 'discord.js';
 import { addWarning, getStrikes, getWarnings } from './lib/automod.js';
-import { ensureDm, listDms, markDmRead, recordDm, unreadDmCount } from './lib/inbox.js';
+import { listDms, markDmRead, recordDm, refreshDm, unreadDmCount } from './lib/inbox.js';
 import { logMod } from './lib/modlog.js';
 import { getSupabaseClient, saveModAction, saveUser } from './lib/supabase.js';
 
@@ -789,28 +789,39 @@ export async function initializeAdmin(client) {
     // DM-Kanäle, die Discord noch im Cache hat, in den Posteingang übernehmen.
     for (const channel of client?.channels?.cache?.values?.() ?? []) {
       if (channel.type !== ChannelType.DM || !channel.recipient) continue;
-      ensureDm({
-        userId: channel.recipient.id,
-        username: channel.recipient.username,
-        displayName: channel.recipient.globalName ?? channel.recipient.username,
-        avatar: channel.recipient.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+      const recipient = channel.recipient;
+      if (recipient.bot || recipient.id === client?.user?.id) continue;
+      const last = channel.lastMessage ?? null;
+      refreshDm({
+        userId: recipient.id,
+        username: recipient.username,
+        displayName: recipient.globalName ?? recipient.username,
+        avatar: recipient.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+        content: last ? last.content : null,
+        at: last ? last.createdTimestamp : null,
+        direction: last ? (last.author?.id === client?.user?.id ? 'out' : 'in') : null,
       });
     }
 
-    const conversations = listDms().map((entry) => {
-      const member = guildOf()?.members?.cache?.get(entry.id) ?? null;
-      return {
-        id: entry.id,
-        username: entry.username ?? entry.id,
-        displayName: entry.displayName ?? entry.username ?? entry.id,
-        avatar: member?.user?.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? entry.avatar ?? null,
-        lastAt: entry.lastAt ?? null,
-        lastMessage: entry.lastMessage ?? '',
-        lastDirection: entry.lastDirection ?? 'in',
-        unread: entry.unread ?? 0,
-        inGuild: Boolean(member),
-      };
-    });
+    const conversations = listDms()
+      .map((entry) => {
+        const member = guildOf()?.members?.cache?.get(entry.id) ?? null;
+        const username = entry.username ?? entry.id;
+        return {
+          id: entry.id,
+          username,
+          displayName: entry.displayName ?? username,
+          handle: `@${username}`,
+          avatar:
+            member?.user?.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? entry.avatar ?? null,
+          lastAt: entry.lastAt ?? null,
+          lastMessage: entry.lastMessage ?? '',
+          lastDirection: entry.lastDirection ?? 'in',
+          unread: entry.unread ?? 0,
+          inGuild: Boolean(member),
+        };
+      })
+      .sort((a, b) => (b.lastAt ?? 0) - (a.lastAt ?? 0));
 
     res.json({ conversations, unread: unreadDmCount() });
   });
@@ -832,11 +843,16 @@ export async function initializeAdmin(client) {
 
       const messages = await fetchMessages(channel, { limit: 50 });
       markDmRead(userId);
-      ensureDm({
+
+      const last = messages[messages.length - 1];
+      refreshDm({
         userId: user.id,
         username: user.username,
         displayName: user.globalName ?? user.username,
         avatar: user.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+        content: last ? last.content : null,
+        at: last ? last.createdTimestamp : Date.now(),
+        direction: last ? (last.author?.id === client?.user?.id ? 'out' : 'in') : null,
       });
 
       res.json({

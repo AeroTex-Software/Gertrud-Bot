@@ -53,44 +53,50 @@ export function markDmRead(userId) {
 }
 
 /**
- * Legt eine Unterhaltung an, ohne sie als ungelesen zu markieren. Wird
- * genutzt, wenn im WebUI eine DM geöffnet oder gestartet wird.
+ * Aktualisiert eine Unterhaltung (Vorschau, Zeitpunkt, Profilbild), ohne den
+ * Ungelesen-Zähler zu verändern. Wird beim Öffnen einer DM im WebUI und beim
+ * Übernehmen bekannter DM-Kanäle genutzt.
  */
-export function ensureDm({ userId, username = null, displayName = null, avatar = null }) {
+export function refreshDm({
+  userId,
+  username = null,
+  displayName = null,
+  avatar = null,
+  content = null,
+  at = null,
+  direction = null,
+}) {
+  if (!userId) return null;
+
   const inbox = { ...store.get('dmInbox', {}) };
-  const existing = inbox[userId];
-
-  if (existing) {
-    let changed = false;
-    if (username && existing.username !== username) {
-      existing.username = username;
-      changed = true;
-    }
-    if (displayName && existing.displayName !== displayName) {
-      existing.displayName = displayName;
-      changed = true;
-    }
-    if (avatar && existing.avatar !== avatar) {
-      existing.avatar = avatar;
-      changed = true;
-    }
-    if (changed) store.set('dmInbox', inbox);
-    return existing;
-  }
-
-  const entry = {
+  const entry = inbox[userId] ?? {
     id: userId,
     username: username ?? userId,
     displayName: displayName ?? username ?? userId,
-    avatar,
-    lastAt: Date.now(),
+    avatar: avatar ?? null,
+    lastAt: 0,
     lastMessage: '',
-    lastDirection: 'out',
+    lastDirection: direction ?? 'in',
     unread: 0,
   };
 
+  if (username) entry.username = username;
+  if (displayName) entry.displayName = displayName;
+  if (avatar) entry.avatar = avatar;
+  if (content != null) {
+    entry.lastMessage = String(content ?? '').replace(/\s+/g, ' ').slice(0, 180);
+  }
+  if (Number.isFinite(at)) entry.lastAt = at;
+  if (direction) entry.lastDirection = direction;
+  entry.unread = entry.unread ?? 0;
+
   inbox[userId] = entry;
-  store.set('dmInbox', inbox);
+
+  const trimmed = Object.entries(inbox)
+    .sort(([, a], [, b]) => (b.lastAt ?? 0) - (a.lastAt ?? 0))
+    .slice(0, MAX_CONVERSATIONS);
+
+  store.set('dmInbox', Object.fromEntries(trimmed));
   return entry;
 }
 
