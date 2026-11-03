@@ -270,8 +270,7 @@ async function sendMemberNotice(member, { title, color, reason, duration = null 
 }
 
 function actorName(req) {
-  const user = req.user ?? {};
-  return user.displayName ?? user.name ?? user.username ?? 'WebUI';
+  return 'NotMaxx';
 }
 
 function formatMinutes(minutes) {
