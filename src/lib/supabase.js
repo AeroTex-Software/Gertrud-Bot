@@ -25,8 +25,17 @@ async function loadConfig() {
       };
     }
 
-    const url = parsed?.url || parsed?.supabaseUrl || parsed?.supabase_url || process.env.SUPABASE_URL;
+    const nested = parsed?.supabase ?? parsed?.config ?? null;
+    const url =
+      nested?.url ||
+      parsed?.url ||
+      parsed?.supabaseUrl ||
+      parsed?.supabase_url ||
+      process.env.SUPABASE_URL;
     const anonKey =
+      nested?.anonKey ||
+      nested?.anon_key ||
+      nested?.key ||
       parsed?.anonKey ||
       parsed?.anon_key ||
       parsed?.key ||
