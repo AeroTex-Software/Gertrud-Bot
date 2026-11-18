@@ -55,7 +55,7 @@ npm start
 - `roles.selfAssignable`: Rollen fuer das Gemeindeamt. Entweder `roleId` setzen oder `roleName` exakt wie die Rolle benennen. Nicht gefundene Rollen werden ausgeblendet.
 - `welcome.title`, `welcome.text`: Titel und Text der Willkommensnachricht. Platzhalter: `{mention}`, `{count}`, `{server}`, `{rules}`
 - `welcome.banner`: Vorlage, Schrift und Positionen fuer Name und Profilbild
-- `rules.brand` / `rules.banner.file`: Markenname in der Fusszeile und Banner der Regel-Nachricht
+- `rules.banner.file`: Banner der Regel-Nachricht
 - `automod.whitelist`: harmlose Woerter, die nicht gefiltert werden
 - `automod.extraWords`: eigene Woerter fuer den normalen Filter
 - `automod.severe.extraWords`: eigene Woerter fuer schwere Verstoesse
@@ -104,7 +104,7 @@ Text
 
 Jede `##`-Zeile wird eine Regel mit eigener Ueberschrift. Die Einleitung direkt unter dem Titel erscheint als Zitat. `###`-Zeilen werden innerhalb einer Regel fett dargestellt.
 
-Die Regeln erscheinen als ein Beitrag mit Banner (`Media/regeln-banner.png`), Titel, Einleitung und den Regelabschnitten. Der Bannerpfad kommt aus `rules.banner.file`, der Markenname in der Fusszeile aus `rules.brand`. Bei sehr viel Text wird automatisch auf mehrere Nachrichten verteilt.
+Die Regeln erscheinen als ein Beitrag mit Banner (`Media/regeln-banner.png`), Titel, Einleitung und den Regelabschnitten. Der Bannerpfad kommt aus `rules.banner.file`. Bei sehr viel Text wird automatisch auf mehrere Nachrichten verteilt.
 
 Aendert sich `messages/Regeln.md` oder das Banner, aktualisiert der Bot den Beitrag. Ist alles unveraendert, passiert nichts. Alte Regel-Beitraege mit Embeds werden dabei durch die neue Darstellung ersetzt.
 

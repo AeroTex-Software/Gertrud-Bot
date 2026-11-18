@@ -16,9 +16,12 @@ import { splitMessage } from './text.js';
 
 // Layout der Regel-Nachricht: Banner, Überschrift, Zitat und eine Regel pro
 // Abschnitt. Alles vom Server-Emoji bis zum Text kommt aus messages/Regeln.md.
-const MAX_TEXT_CHARS = 3700;
+const MAX_TEXT_CHARS = 3900;
 const STORE_IDS = 'rulesMessageIds';
 const STORE_STAMP = 'rulesBannerStamp';
+// Unsichtbarer Marker, damit der Bot seine Regel-Nachrichten ohne Fusszeile
+// wiedererkennt (z. B. nach einem Neustart oder wenn eine Seite geloescht wurde).
+const RULES_MARKER = '\u200B';
 
 const bannerPath = path.resolve(
   rootDir,
@@ -130,11 +133,7 @@ function bannerStamp() {
   }
 }
 
-function footerText(brand, year, index, total) {
-  return `-# © Copyright ${year} | ${brand} • ${index + 1}/${total}`;
-}
-
-function buildPayload(page, index, total, brand, year) {
+function buildPayload(page) {
   const file = page.first ? bannerAttachment() : null;
   const container = new ContainerBuilder();
 
@@ -148,22 +147,16 @@ function buildPayload(page, index, total, brand, year) {
 
   if (page.header) {
     container.addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(page.header),
+      new TextDisplayBuilder().setContent(`${page.header}${RULES_MARKER}`),
     );
     if (page.body) container.addSeparatorComponents(new SeparatorBuilder());
   }
 
   if (page.body) {
     container.addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(page.body),
+      new TextDisplayBuilder().setContent(`${page.body}${RULES_MARKER}`),
     );
   }
-
-  container
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(footerText(brand, year, index, total)),
-    );
 
   return {
     components: [container],
@@ -224,19 +217,16 @@ function isLegacyRules(message, brand) {
   });
 }
 
-function isV2Rules(message, brand) {
+function isV2Rules(message) {
   if (!message.flags?.has(MessageFlags.IsComponentsV2)) return false;
   return componentTexts(message.components).some(
-    (text) =>
-      text.includes('© Copyright') &&
-      text.includes(brand) &&
-      /•\s*\d+\s*\/\s*\d+\s*$/.test(text),
+    (text) => text.includes(RULES_MARKER) || /© Copyright \d{4} \| .* • \d+\/\d+/.test(text),
   );
 }
 
 function isRulesMessage(message, botId, brand) {
   if (message.author?.id !== botId) return false;
-  return isV2Rules(message, brand) || isLegacyRules(message, brand);
+  return isV2Rules(message) || isLegacyRules(message, brand);
 }
 
 export async function syncRules(client) {
@@ -292,12 +282,9 @@ export async function syncRules(client) {
   }
 
   const brand = config.rules?.brand || 'Aerotex';
-  const year = new Date().getFullYear();
   const parsed = parseRules(raw);
   const pages = buildPages(parsed);
-  const payloads = pages.map((page, index) =>
-    buildPayload(page, index, pages.length, brand, year),
-  );
+  const payloads = pages.map((page) => buildPayload(page));
   const stamp = bannerStamp();
   const stampChanged = store.get(STORE_STAMP, null) !== stamp;
   const botId = client.user.id;
@@ -312,7 +299,7 @@ export async function syncRules(client) {
   const collect = (message) => {
     if (!message || seen.has(message.id) || !isRulesMessage(message, botId, brand)) return;
     seen.add(message.id);
-    if (isV2Rules(message, brand)) existing.push(message);
+    if (isV2Rules(message)) existing.push(message);
     else legacy.push(message);
   };
 
