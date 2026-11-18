@@ -1,5 +1,5 @@
 <!-- check:allow-emoji -->
-# :Aerotex_Herbst: × regelwerk
+# :regeln: × Regelwerk
 
 ➤ Dies sind die offiziellen Server Regeln. Das Nichteinhalten dieser Regeln kann bestraft werden.
 
