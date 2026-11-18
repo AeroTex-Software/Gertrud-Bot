@@ -1,5 +1,5 @@
 <!-- check:allow-emoji -->
-# :regeln: × Regelwerk
+# <:regeln:1565812521154383922> × Regelwerk
 
 ➤ Dies sind die offiziellen Server Regeln. Das Nichteinhalten dieser Regeln kann bestraft werden.
 
