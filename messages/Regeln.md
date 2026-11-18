@@ -1,49 +1,58 @@
 <!-- check:allow-emoji -->
 # <:regeln:1565812521154383922> × Regelwerk
 
-➤ Dies sind die offiziellen Server Regeln. Das Nichteinhalten dieser Regeln kann bestraft werden.
+➤ Die folgenden Regeln gelten für alle Mitglieder auf **AeroTex**. Verstöße können zu Verwarnungen, Auszeiten oder zum Ausschluss führen.
 
-## 🤝 × Respekt & Höflichkeit
-Behandle alle Mitglieder mit Respekt. Beleidigungen, Diskriminierung, Belästigung oder provokantes Verhalten werden nicht toleriert.
+## 🤝 × Respekt & Toleranz
+Behandle alle Mitglieder **wertschätzend** – unabhängig von Herkunft, Geschlecht, Religion oder Identität. Diskriminierung, Mobbing oder Hassreden führen zum **sofortigen Bann**.
 
-## 📵 × Kein Spam
-Vermeide unnötiges Spammen, Flooding oder übermäßige Erwähnungen.
+## 💬 × Kommunikation
+Vermeide Beleidigungen, Sarkasmus mit Schärfe oder persönliche Angriffe. Provokationen („Trolling“) und gezielte Stimmungsmanipulation sind **verboten**.
 
-## 🔞 × NSFW-Inhalte
-Inhalte, die nicht jugendfrei sind (NSFW), sind auf dem ganzen Server untersagt.
+## 🔒 × Privatsphäre & Sicherheit
+Gib **niemals** persönliche Daten (deine oder anderer) preis – weder öffentlich noch per DM. Das Aufzeichnen von Chats oder Sprachnachrichten ist **strikt untersagt**.
 
-## 📢 × Werbung
-Werbung für andere Server, Produkte oder Dienste ist nur mit ausdrücklicher Erlaubnis der Admins erlaubt oder in dem dafür vorgesehenen Kanal.
+## 🕊️ × Streitkultur
+Eskalierende Konflikte werden von Mods **unterbrochen**. Folge ihren Anweisungen. Kläre Differenzen **privat** oder wende dich vertrauensvoll an das Mod-Team.
 
-## 🚫 × Illegale Aktivitäten
-Diskussionen über oder die Verbreitung von illegalen Inhalten oder Aktivitäten ist strikt verboten.
+## 🚫 × Verbotene Inhalte
+NSFW, Gewaltverherrlichung, illegale Inhalte oder Anleitungen sind **verboten**. Schadsoftware, Scams und Phishing-Links führen zum **sofortigen Bann**.
 
-## 📌 × Korrekte Kanalnutzung
-Achte darauf, die richtigen Kanäle für deine Themen zu nutzen.
+## 📢 × Werbung & Links
+Werbung, Eigenwerbung und unerlaubte Links sind **untersagt**. Externe Links nur teilen, wenn sie zum Thema passen und **sicher** sind.
 
-## 👮 × Moderatoren & Admins
-Die Entscheidungen der Moderatoren und Admins sind zu respektieren. Bei Problemen oder Fragen könnt ihr euch direkt an sie wenden. DM-Support ist untersagt.
-
-## 🪪 × Nutzername & Profilbild
-Dein Nutzername und Profilbild sollten angemessen sein und keine anstößigen Inhalte enthalten.
-
-## 🕵️ × Privatsphäre
-Teile keine persönlichen Informationen (von dir oder anderen) ohne ausdrückliche Zustimmung.
-
-## 🤖 × Bots
-Nutze Bots verantwortungsbewusst und nur in den dafür vorgesehenen Kanälen.
-
-## 🏛️ × Politik
-Politische Themen dürfen angesprochen werden, solange keine Diskussionen entstehen und keine extremen Inhalte thematisiert werden.
-
-## 💊 × Rauschmittel
-Der Handel, die Verbreitung oder die Verherrlichung von Drogen und anderen Rauschmitteln ist verboten.
+## 📵 × Spam & Flooding
+Kein Spam, kein Flooding und keine Massen-Mentions. Halte Beiträge **relevant** und vermeide doppelte Nachrichten.
 
 ## ©️ × Urheberrecht
-Poste nur Inhalte, an denen du die Rechte besitzt. KI-Inhalte müssen klar erkennbar sein und den Discord-Richtlinien entsprechen.
+Poste nur Inhalte, an denen du die **Rechte** besitzt. KI-Inhalte müssen klar erkennbar sein und den Discord-Richtlinien entsprechen.
+
+## 📌 × Channel-Themen
+Nutze jeden Channel für seinen **vorgesehenen Zweck**. Lies die Channel-Beschreibung, bevor du postest.
+
+## 🔔 × Mentions & Pings
+Pinge nur Personen, die **direkt** betroffen sind. @everyone und @here sind dem **Team** vorbehalten.
+
+## 🎫 × Tickets & Anliegen
+Anliegen, Fragen und Meldungen gehören ins **Gemeindeamt**. Öffne pro Anliegen **ein Ticket** und bleibe sachlich.
+
+## 🎙️ × Voice & Streaming
+Kein Soundboard-Spam, kein Schreien und keine Störungen. Streams und Bildschirmfreigaben müssen den Regeln entsprechen.
+
+## 👮 × Anweisungen
+Folge den Anweisungen des **Teams**. Bei Fragen oder Unklarheiten frag **nach**, statt zu raten.
+
+## ⚠️ × Verwarnungen & Auszeiten
+Verstöße können zu Verwarnung, Auszeit oder **Ausschluss** führen. Schwere und Häufigkeit entscheiden über die Maßnahme.
+
+## 📝 × Einspruch
+Einspruch gegen eine Maßnahme erfolgt **sachlich** im Gemeindeamt. Öffentliche Diskussionen oder Angriffe auf das Team sind **nicht erlaubt**.
 
 ## 📜 × Discord-Richtlinien
-Die Discord-Richtlinien und Nutzungsbedingungen gelten jederzeit. Verstöße können zusätzlich an Discord gemeldet werden.
+Die **Discord-Richtlinien** und Nutzungsbedingungen gelten jederzeit. Verstöße können zusätzlich an Discord gemeldet werden.
+
+## 🔐 × Datenschutz
+Respektiere die Privatsphäre aller Mitglieder. Screenshots von privaten Chats nur mit **Einverständnis** teilen.
 
 ## ⚖️ × Konsequenzen
-Regelverstöße werden dokumentiert und können zu Verwarnung, Auszeit oder Ausschluss führen.
+Regelverstöße werden dokumentiert und können zum **Ausschluss** führen. Der Server behält sich vor, Mitglieder ohne Vorwarnung zu entfernen.
