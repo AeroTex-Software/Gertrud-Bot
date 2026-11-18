@@ -2,6 +2,7 @@ import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
 import { channelId, config } from '../config.js';
 import { buildWelcomeBanner } from '../lib/welcomeBanner.js';
 import { saveUser, upsertMember } from '../lib/supabase.js';
+import { trackMemberJoin } from '../lib/invites.js';
 
 function parseColor(value, fallback) {
   const hex = String(value ?? '')
@@ -23,6 +24,13 @@ export default async function guildMemberAdd(member) {
     // 2. Automatische Vergabe der Unverifiziert-Rolle
     const UNVERIFIED_ROLE = '1566489787953586328';
     await member.roles.add(UNVERIFIED_ROLE).catch(() => {});
+
+    // 3. Invite-Tracking: Prüfen, ob jemand über einen persönlichen Link beigetreten ist
+    try {
+      await trackMemberJoin(member);
+    } catch (error) {
+      console.error('[Invites] Fehler beim Tracking des Beitritts:', error.message);
+    }
 
     if (config.welcome?.enabled === false) return;
 

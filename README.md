@@ -1,6 +1,6 @@
 # Aerotex Bot
 
-Discord-Bot fuer den Aerotex-Server. JavaScript, discord.js, ohne Emojis. Icons sind als `[icon: xyz]` hinterlegt und koennen spaeter durch Discord-Emojis ersetzt werden.
+Discord-Bot fuer den Aerotex-Server. JavaScript, discord.js. Icons sind als `[icon: xyz]` hinterlegt und koennen spaeter durch Discord-Emojis ersetzt werden.
 
 ## Funktionen
 
@@ -9,6 +9,7 @@ Discord-Bot fuer den Aerotex-Server. JavaScript, discord.js, ohne Emojis. Icons 
 - Gemeindeamt in `1541101902085755010`: Rollen geben und nehmen, Tickets
 - Automod: Schimpfwortfilter, Nachricht loeschen, private Verwahrung, Auszeiten bei schweren Woertern
 - Mod-Log in `1565789723698536580`
+- Invite-Tracking in `1571908676812280019`: persönliche Einladungslinks, Beitritts-/Austritts-Zählung und Statistik
 - Status wechselt alle 10 Minuten zwischen Aktivitaeten wie Tee kochen, Stricken oder Kuchen essen
 
 ## Einrichtung
@@ -54,12 +55,14 @@ npm start
 - `roles.selfAssignable`: Rollen fuer das Gemeindeamt. Entweder `roleId` setzen oder `roleName` exakt wie die Rolle benennen. Nicht gefundene Rollen werden ausgeblendet.
 - `welcome.title`, `welcome.text`: Titel und Text der Willkommensnachricht. Platzhalter: `{mention}`, `{count}`, `{server}`, `{rules}`
 - `welcome.banner`: Vorlage, Schrift und Positionen fuer Name und Profilbild
+- `rules.brand` / `rules.banner.file`: Markenname in der Fusszeile und Banner der Regel-Nachricht
 - `automod.whitelist`: harmlose Woerter, die nicht gefiltert werden
 - `automod.extraWords`: eigene Woerter fuer den normalen Filter
 - `automod.severe.extraWords`: eigene Woerter fuer schwere Verstoesse
 - `automod.severe.ladder`: Auszeit-Stufen. Standard: 1. Verstoss 30 Minuten, 2. 2 Stunden, 3. 1 Tag, 4. 7 Tage.
 - `automod.severe.resetAfterDays`: Zeitraum, nach dem Verwahrungen verfallen
 - `tickets.transcriptLimit`: Anzahl Nachrichten im Protokoll
+- `inviteRewards`: optionale Belohnungen. Einträge wie `{ "invites": 5, "roleId": "...", "label": "5 Einladungen" }` vergeben die Rolle automatisch ab der angegebenen Anzahl **aktiver** Einladungen.
 - `commands.clear.roleIds`: Rollen, die `/clear` ausfuehren duerfen (Standard: Team-Rolle)
 - `presence.intervalMinutes`: Wechsel des Status (Standard: 10)
 - `presence.type`: Anzeigetyp, `watching`, `playing`, `listening` oder `competing`
@@ -93,18 +96,17 @@ Aufbau der Datei:
 
 ```
 # Titel
+> Einleitung
 
-## § 1) – Abschnitt
-
-### 1.1 Unterabschnitt
+## Emoji Abschnitt
 Text
 ```
 
-Jede `##`-Zeile wird eine Seite im Regelbeitrag. `###`-Zeilen werden fett mit Punkt dargestellt, der Text darunter als Blockzitat. Der Bot setzt das Server-Emoji `regeln` automatisch als Icon ein. Der Markenname in der Fusszeile kommt aus `rules.brand`.
+Jede `##`-Zeile wird eine Regel mit eigener Ueberschrift. Die Einleitung direkt unter dem Titel erscheint als Zitat. `###`-Zeilen werden innerhalb einer Regel fett dargestellt.
 
-Die Regeln werden als ein Beitrag mit mehreren Embeds dargestellt. Bei sehr vielen Seiten wird automatisch auf mehrere Nachrichten verteilt.
+Die Regeln erscheinen als ein Beitrag mit Banner (`Media/regeln-banner.png`), Titel, Einleitung und den Regelabschnitten. Der Bannerpfad kommt aus `rules.banner.file`, der Markenname in der Fusszeile aus `rules.brand`. Bei sehr viel Text wird automatisch auf mehrere Nachrichten verteilt.
 
-Aendert sich `messages/Regeln.md`, loescht der Bot vor dem Neu-Einstellen alle eigenen alten Nachrichten im Regel-Kanal und sendet die Seiten danach neu. Ist alles unveraendert, passiert nichts.
+Aendert sich `messages/Regeln.md` oder das Banner, aktualisiert der Bot den Beitrag. Ist alles unveraendert, passiert nichts. Alte Regel-Beitraege mit Embeds werden dabei durch die neue Darstellung ersetzt.
 
 ## Gemeindeamt
 
@@ -119,6 +121,26 @@ Vor jedem Update loescht der Bot alle eigenen alten Nachrichten im Gemeindeamt-K
 Der Nutzer sieht nur sein eigenes Ticket. Mitglieder der Rollen aus `roles.staffIds` / `roles.staffNames` sehen alle Tickets ueber Rollen-Berechtigungen.
 
 Fuer Tickets braucht der Bot `Kanaele verwalten` und `Rollen verwalten` (oder Administrator).
+
+## Einladungen
+
+Im Kanal `channels.invite` (`1571908676812280019`) steht dauerhaft eine Standardnachricht mit zwei Buttons. Der Bot legt sie beim Start an, repariert sie bei Änderungen an `messages/Invites.md` und stellt sie alle 10 Minuten wieder her, falls sie gelöscht wurde.
+
+- `Link erstellen`: erzeugt einen persönlichen, unbegrenzt gültigen Invite-Link. Jedes Mitglied darf genau einen Link besitzen. Der Link wird in Supabase gespeichert.
+- Erneutes Drücken bei bestehendem Link: zeigt den vorhandenen Link und bietet an, ihn zu ersetzen. Beim Ersetzen wird der alte Discord-Invite gelöscht und der Datenbankeintrag überschrieben.
+- `Statistik anzeigen`: zeigt alle Mitglieder, die über den eigenen Link beigetreten sind, mit Beitrittsdatum, Status (aktiv/verlassen) sowie Gesamt-, Aktiv- und Verlassen-Zähler.
+
+Beim Beitritt vergleicht der Bot die Nutzungszahlen der Server-Invites mit dem Stand beim Start und ordnet den verwendeten Code über die Datenbank dem Ersteller zu. Verlässt ein Mitglied den Server, wird der Beitritt als `left` markiert und zählt nicht mehr als aktiv. Dadurch funktioniert das Tracking auch, wenn der Bot den Link selbst erzeugt hat.
+
+Voraussetzungen:
+
+- Bot-Intent `Guild Invites` im Discord Developer Portal aktivieren.
+- Bot-Recht `Server verwalten` (oder Administrator), damit Invites gelesen und erstellt werden können.
+- Supabase konfigurieren: `supabase-config.json` mit `{ "url": "...", "anonKey": "..." }` anlegen oder `SUPABASE_URL` / `SUPABASE_ANON_KEY` setzen. Mit `serviceRoleKey` (bzw. `SUPABASE_SERVICE_ROLE_KEY`) wird der Service-Role-Key bevorzugt; dieser umgeht RLS und braucht keine Policies.
+- `supabase-setup.sql` einmal im Supabase-SQL-Editor ausführen (enthält Mitglieder- und Invite-Tabellen, Rechte und RLS-Policies). Die Datei ist mehrfach ausführbar. Die Einzeldateien `supabase-members.sql` und `supabase-invites.sql` enthalten denselben Inhalt getrennt.
+- Prüfen mit `npm run db:check`: testet Schreibzugriff auf `users`, `user_invites` und `invite_joins` und nennt die fehlende Maßnahme.
+
+Kann Supabase nicht schreiben (z. B. fehlende RLS-Policy), speichert der Bot Invites und Beitritte automatisch lokal in `data/store.json`, damit Links und Statistik trotzdem funktionieren. Sobald `supabase-setup.sql` ausgeführt wurde, nutzt der Bot wieder Supabase als primäre Quelle.
 
 ## Kanal leeren
 
@@ -146,6 +168,7 @@ Team-Rollen, Team-Rechte und der Mod-Log-Kanal sind ausgenommen. Weitere Ausnahm
 - `/verwarnung`: Mitglied verwarnen
 - `/auszeit`: Auszeit setzen
 - `/akte`: Verwahrungen und Verwarnungen anzeigen
+- `/invite`: persönlichen Einladungslink erstellen oder vorhandenen anzeigen
 - `/clear`: alle Nachrichten im aktuellen Kanal loeschen, nur Team-Rollen aus `commands.clear.roleIds`
 
 ## Deployment

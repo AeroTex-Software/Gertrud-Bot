@@ -1,83 +1,49 @@
-# Discord Community Regelwerk
+<!-- check:allow-emoji -->
+# 🚸 × Regelwerk
 
-## § 1) – Allgemeine Verhaltensregeln
+➤ Dies sind die offiziellen Server Regeln. Das Nichteinhalten dieser Regeln kann bestraft werden.
 
-### 1.1 Respekt & Toleranz
-Behandle alle Mitglieder **wertschätzend** – unabhängig von Herkunft, Geschlecht, Religion oder Identität.
-Diskriminierung, Mobbing oder Hassreden führen zum **sofortigen Bann**.
+## 🤝 × Respekt & Höflichkeit
+Behandle alle Mitglieder mit Respekt. Beleidigungen, Diskriminierung, Belästigung oder provokantes Verhalten werden nicht toleriert.
 
-### 1.2 Kommunikation
-Vermeide Beleidigungen, Sarkasmus mit Schärfe oder persönliche Angriffe.
-Provokationen ("Trolling") und gezielte Stimmungsmanipulation sind **verboten**.
+## 📵 × Kein Spam
+Vermeide unnötiges Spammen, Flooding oder übermäßige Erwähnungen.
 
-### 1.3 Privatsphäre & Sicherheit
-Gib **niemals** persönliche Daten (deine oder anderer) preis – weder öffentlich noch per DM.
-Das Aufzeichnen von Chats oder Sprachnachrichten ist **strikt untersagt**.
+## 🔞 × NSFW-Inhalte
+Inhalte, die nicht jugendfrei sind (NSFW), sind auf dem ganzen Server untersagt.
 
-### 1.4 Streitkultur
-Eskalierende Konflikte werden von Mods **unterbrochen**. Folge ihren Anweisungen.
-Kläre Differenzen **privat** oder wende dich vertrauensvoll an das Mod-Team.
+## 📢 × Werbung
+Werbung für andere Server, Produkte oder Dienste ist nur mit ausdrücklicher Erlaubnis der Admins erlaubt oder in dem dafür vorgesehenen Kanal.
 
-## § 2) – Inhalte & Beiträge
+## 🚫 × Illegale Aktivitäten
+Diskussionen über oder die Verbreitung von illegalen Inhalten oder Aktivitäten ist strikt verboten.
 
-### 2.1 Verbotene Inhalte
-NSFW, Gewaltverherrlichung, illegale Inhalte oder Anleitungen sind **verboten**.
-Schadsoftware, Scams und Phishing-Links führen zum **sofortigen Bann**.
+## 📌 × Korrekte Kanalnutzung
+Achte darauf, die richtigen Kanäle für deine Themen zu nutzen.
 
-### 2.2 Werbung & Links
-Werbung, Eigenwerbung und unerlaubte Links sind **untersagt**.
-Externe Links nur teilen, wenn sie zum Thema passen und **sicher** sind.
+## 👮 × Moderatoren & Admins
+Die Entscheidungen der Moderatoren und Admins sind zu respektieren. Bei Problemen oder Fragen könnt ihr euch direkt an sie wenden. DM-Support ist untersagt.
 
-### 2.3 Spam & Flooding
-Kein Spam, kein Flooding und keine Massen-Mentions.
-Halte Beiträge **relevant** und vermeide doppelte Nachrichten.
+## 🪪 × Nutzername & Profilbild
+Dein Nutzername und Profilbild sollten angemessen sein und keine anstößigen Inhalte enthalten.
 
-### 2.4 Urheberrecht
-Poste nur Inhalte, an denen du die **Rechte** besitzt.
-KI-Inhalte müssen klar erkennbar sein und den Discord-Richtlinien entsprechen.
+## 🕵️ × Privatsphäre
+Teile keine persönlichen Informationen (von dir oder anderen) ohne ausdrückliche Zustimmung.
 
-## § 3) – Channels & Nutzung
+## 🤖 × Bots
+Nutze Bots verantwortungsbewusst und nur in den dafür vorgesehenen Kanälen.
 
-### 3.1 Channel-Themen
-Nutze jeden Channel für seinen **vorgesehenen Zweck**.
-Lies die Channel-Beschreibung, bevor du postest.
+## 🏛️ × Politik
+Politische Themen dürfen angesprochen werden, solange keine Diskussionen entstehen und keine extremen Inhalte thematisiert werden.
 
-### 3.2 Mentions & Pings
-Pinge nur Personen, die **direkt** betroffen sind.
-@everyone und @here sind dem **Team** vorbehalten.
+## 💊 × Rauschmittel
+Der Handel, die Verbreitung oder die Verherrlichung von Drogen und anderen Rauschmitteln ist verboten.
 
-### 3.3 Tickets & Anliegen
-Anliegen, Fragen und Meldungen gehören ins **Gemeindeamt**.
-Öffne pro Anliegen **ein Ticket** und bleibe sachlich.
+## ©️ × Urheberrecht
+Poste nur Inhalte, an denen du die Rechte besitzt. KI-Inhalte müssen klar erkennbar sein und den Discord-Richtlinien entsprechen.
 
-### 3.4 Voice & Streaming
-Kein Soundboard-Spam, kein Schreien und keine Störungen.
-Streams und Bildschirmfreigaben müssen den Regeln entsprechen.
+## 📜 × Discord-Richtlinien
+Die Discord-Richtlinien und Nutzungsbedingungen gelten jederzeit. Verstöße können zusätzlich an Discord gemeldet werden.
 
-## § 4) – Team & Moderation
-
-### 4.1 Anweisungen
-Folge den Anweisungen des **Teams**.
-Bei Fragen oder Unklarheiten frag **nach**, statt zu raten.
-
-### 4.2 Verwarnungen & Auszeiten
-Verstöße können zu Verwarnung, Auszeit oder **Ausschluss** führen.
-Schwere und Häufigkeit entscheiden über die Maßnahme.
-
-### 4.3 Einspruch
-Einspruch gegen eine Maßnahme erfolgt **sachlich** im Gemeindeamt.
-Öffentliche Diskussionen oder Angriffe auf das Team sind **nicht erlaubt**.
-
-## § 5) – Discord & Recht
-
-### 5.1 Discord-Richtlinien
-Die **Discord-Richtlinien** und Nutzungsbedingungen gelten jederzeit.
-Verstöße können zusätzlich an Discord gemeldet werden.
-
-### 5.2 Datenschutz
-Respektiere die Privatsphäre aller Mitglieder.
-Screenshots von privaten Chats nur mit **Einverständnis** teilen.
-
-### 5.3 Konsequenzen
-Regelverstöße werden dokumentiert und können zum **Ausschluss** führen.
-Der Server behält sich vor, Mitglieder ohne Vorwarnung zu entfernen.
+## ⚖️ × Konsequenzen
+Regelverstöße werden dokumentiert und können zu Verwarnung, Auszeit oder Ausschluss führen.

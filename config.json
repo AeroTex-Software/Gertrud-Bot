@@ -5,8 +5,10 @@
     "rules": "1541100982291800075",
     "gemeindeamt": "1541101902085755010",
     "ticketCategory": "1541456962678554735",
-    "modLog": "1565789723698536580"
+    "modLog": "1565789723698536580",
+    "invite": "1571908676812280019"
   },
+  "inviteRewards": [],
   "roles": {
     "staffIds": [
       "1540799230032093214",
@@ -35,7 +37,8 @@
   },
   "rules": {
     "refreshMinutes": 15,
-    "brand": "Aerotex"
+    "brand": "Aerotex",
+    "banner": { "file": "Media/regeln-banner.png" }
   },
   "automod": {
     "enabled": true,

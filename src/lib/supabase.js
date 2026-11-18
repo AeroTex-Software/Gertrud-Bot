@@ -40,9 +40,19 @@ async function loadConfig() {
       parsed?.key ||
       parsed?.supabaseAnonKey ||
       process.env.SUPABASE_ANON_KEY;
+    // Service-Role-Key bevorzugen: umgeht Row-Level-Security zuverlaessig.
+    const serviceKey =
+      nested?.serviceRoleKey ||
+      nested?.service_role_key ||
+      nested?.serviceKey ||
+      parsed?.serviceRoleKey ||
+      parsed?.service_role_key ||
+      parsed?.serviceKey ||
+      process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    if (!url || !anonKey) return null;
-    return { url: String(url).replace(/\/$/, ''), anonKey };
+    const key = serviceKey || anonKey;
+    if (!url || !key) return null;
+    return { url: String(url).replace(/\/$/, ''), anonKey: key, usesServiceKey: Boolean(serviceKey) };
   } catch (e) {
     console.error('[Supabase] Config file not found or invalid:', e?.message);
     return null;
@@ -203,5 +213,113 @@ export async function loadDbProfiles() {
   } catch (error) {
     console.warn('[WebUI] Datenbank nicht erreichbar:', error?.message ?? error);
     return new Map();
+  }
+}
+
+export async function saveDbUserInvite(userId, code, url, channelId) {
+  try {
+    await request('/user_invites?on_conflict=user_id', 'POST', {
+      user_id: String(userId),
+      code: String(code),
+      url: String(url),
+      channel_id: String(channelId),
+      updated_at: new Date().toISOString(),
+    }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    return true;
+  } catch (error) {
+    console.error('[Supabase] saveDbUserInvite Error:', error?.message ?? error);
+    return false;
+  }
+}
+
+export async function getDbUserInvite(userId) {
+  try {
+    const data = await request(`/user_invites?user_id=eq.${encodeURIComponent(String(userId))}`, 'GET');
+    return (Array.isArray(data) ? data[0] : null) ?? null;
+  } catch (error) {
+    console.error('[Supabase] getDbUserInvite Error:', error?.message ?? error);
+    return null;
+  }
+}
+
+export async function getInviteOwnerByCode(code) {
+  try {
+    const data = await request(`/user_invites?code=eq.${encodeURIComponent(String(code))}`, 'GET');
+    return (Array.isArray(data) ? data[0] : null) ?? null;
+  } catch (error) {
+    console.error('[Supabase] getInviteOwnerByCode Error:', error?.message ?? error);
+    return null;
+  }
+}
+
+export async function deleteDbUserInvite(userId) {
+  try {
+    await request(`/user_invites?user_id=eq.${encodeURIComponent(String(userId))}`, 'DELETE', null, { Prefer: 'return=minimal' });
+  } catch (error) {
+    console.error('[Supabase] deleteDbUserInvite Error:', error?.message ?? error);
+  }
+}
+
+export async function recordDbInviteJoin(joinedUserId, joinedTag, inviterId, code, isSelf = false) {
+  try {
+    await request('/invite_joins', 'POST', {
+      joined_user_id: String(joinedUserId),
+      joined_tag: joinedTag ? String(joinedTag) : null,
+      inviter_id: String(inviterId),
+      code: String(code),
+      joined_at: new Date().toISOString(),
+      status: 'active',
+      updated_at: new Date().toISOString(),
+    }, { Prefer: 'return=minimal' });
+    return true;
+  } catch (error) {
+    console.error('[Supabase] recordDbInviteJoin Error:', error?.message ?? error);
+    return false;
+  }
+}
+
+export async function recordDbInviteLeave(joinedUserId) {
+  try {
+    await request(`/invite_joins?joined_user_id=eq.${encodeURIComponent(String(joinedUserId))}&status=eq.active`, 'PATCH', {
+      status: 'left',
+      left_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { Prefer: 'return=minimal' });
+    return true;
+  } catch (error) {
+    console.error('[Supabase] recordDbInviteLeave Error:', error?.message ?? error);
+    return false;
+  }
+}
+
+export async function getInviteStats(inviterId, code) {
+  try {
+    const data = await request(
+      `/invite_joins?inviter_id=eq.${encodeURIComponent(String(inviterId))}&code=eq.${encodeURIComponent(String(code))}&order=joined_at.desc`,
+      'GET'
+    );
+    const joins = Array.isArray(data) ? data : [];
+    return {
+      total: joins.length,
+      active: joins.filter((j) => j.status === 'active').length,
+      left: joins.filter((j) => j.status === 'left').length,
+      joins,
+    };
+  } catch (error) {
+    console.error('[Supabase] getInviteStats Error:', error?.message ?? error);
+    return { total: 0, active: 0, left: 0, joins: [] };
+  }
+}
+
+export async function getActiveInviteCount(inviterId) {
+  try {
+    const data = await request(
+      `/invite_joins?inviter_id=eq.${encodeURIComponent(String(inviterId))}&status=eq.active&select=id`,
+      'GET'
+    );
+    return Array.isArray(data) ? data.length : 0;
+  } catch (error) {
+    console.error('[Supabase] getActiveInviteCount Error:', error?.message ?? error);
+    return 0;
   }
 }

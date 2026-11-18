@@ -26,6 +26,7 @@ const assetConfig = JSON.parse(fs.readFileSync(path.join(root, 'config.json'), '
 for (const file of [
   assetConfig.welcome?.banner?.file,
   assetConfig.welcome?.banner?.font,
+  assetConfig.rules?.banner?.file,
 ]) {
   if (file && !fs.existsSync(path.resolve(root, file))) {
     failures.push(`Datei fehlt: ${file}`);

@@ -16,6 +16,11 @@ import {
   handleTicketButton,
   handleTicketModal,
 } from '../lib/gemeindeamt.js';
+import {
+  handleInviteCreate,
+  handleInviteReplace,
+  handleInviteStats,
+} from '../lib/invites.js';
 import * as store from '../lib/store.js';
 
 export default async function interactionCreate(interaction) {
@@ -33,6 +38,15 @@ export default async function interactionCreate(interaction) {
           return;
         case 'mod:appeal':
           await handleAppealButton(interaction);
+          return;
+        case 'invite:create':
+          await handleInviteCreate(interaction, interaction.guild);
+          return;
+        case 'invite:replace':
+          await handleInviteReplace(interaction, interaction.guild);
+          return;
+        case 'invite:stats':
+          await handleInviteStats(interaction);
           return;
         default:
           break;

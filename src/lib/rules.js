@@ -1,15 +1,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { EmbedBuilder } from 'discord.js';
-import { channelId, config, messagesDir } from '../config.js';
+import {
+  AttachmentBuilder,
+  ContainerBuilder,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  MessageFlags,
+  SeparatorBuilder,
+  TextDisplayBuilder,
+} from 'discord.js';
+import { channelId, config, messagesDir, rootDir } from '../config.js';
 import { logMod } from './modlog.js';
 import * as store from './store.js';
 import { splitMessage } from './text.js';
 
-const COLOR = 0x6d4aff;
-const MAX_DESCRIPTION = 3900;
-const MAX_EMBEDS = 10;
-const MAX_MESSAGE_CHARS = 5800;
+// Layout der Regel-Nachricht: Banner, Überschrift, Zitat und eine Regel pro
+// Abschnitt. Alles vom Server-Emoji bis zum Text kommt aus messages/Regeln.md.
+const MAX_TEXT_CHARS = 3700;
+const STORE_IDS = 'rulesMessageIds';
+const STORE_STAMP = 'rulesBannerStamp';
+
+const bannerPath = path.resolve(
+  rootDir,
+  config.rules?.banner?.file ?? 'Media/regeln-banner.png',
+);
+const bannerName = path.basename(bannerPath);
 
 function quote(text) {
   return text
@@ -19,160 +34,209 @@ function quote(text) {
 }
 
 function parseRules(raw) {
-  const parsed = { title: 'Regelwerk', sections: [] };
+  const parsed = { title: 'Regelwerk', intro: '', sections: [] };
+  const introLines = [];
   let section = null;
-  let subsection = null;
-  let buffer = [];
 
   const flush = () => {
-    const text = buffer.join('\n').trim();
-    buffer = [];
-    if (!text) return;
-
-    if (subsection) subsection.lines.push(text);
-    else if (section) section.intro.push(text);
+    if (!section) return;
+    section.text = section.lines.join('\n').trim();
+    delete section.lines;
+    section = null;
   };
 
-  for (const line of raw.split(/\r?\n/)) {
+  for (const rawLine of raw.split(/\r?\n/)) {
+    const line = rawLine.trimEnd();
+
+    if (line.trim().startsWith('<!--')) continue;
+
     if (line.startsWith('# ')) {
       flush();
       parsed.title = line.slice(2).trim() || parsed.title;
       continue;
     }
 
+    if (line.startsWith('### ') && section) {
+      section.lines.push(`**${line.slice(4).trim()}**`);
+      continue;
+    }
+
     if (line.startsWith('## ')) {
       flush();
-      section = { heading: line.slice(3).trim(), intro: [], subsections: [] };
+      section = { heading: line.slice(3).trim(), lines: [] };
       parsed.sections.push(section);
-      subsection = null;
       continue;
     }
 
-    if (line.startsWith('### ')) {
-      flush();
-      if (!section) {
-        section = { heading: '', intro: [], subsections: [] };
-        parsed.sections.push(section);
-      }
-      subsection = { heading: line.slice(4).trim(), lines: [] };
-      section.subsections.push(subsection);
-      continue;
-    }
-
-    buffer.push(line);
+    if (section) section.lines.push(line);
+    else introLines.push(line);
   }
 
   flush();
+  parsed.intro = introLines.join('\n').trim();
   return parsed;
 }
 
 function renderSection(section) {
-  const blocks = [];
-
-  if (section.heading) blocks.push(`**${section.heading}**`);
-
-  const intro = section.intro.join('\n').trim();
-  if (intro) blocks.push(quote(intro));
-
-  for (const subsection of section.subsections) {
-    const parts = [];
-    if (subsection.heading) parts.push(`• **${subsection.heading}**`);
-
-    const text = subsection.lines.join('\n').trim();
-    if (text) parts.push(quote(text));
-
-    if (parts.length > 0) blocks.push(parts.join('\n'));
-  }
-
-  return blocks.join('\n\n');
+  if (!section.text) return `### ${section.heading}`;
+  return `### ${section.heading}\n${section.text}`;
 }
 
-function rulesEmoji(guild) {
-  const emoji = guild.emojis.cache.find((item) => item.name === 'regeln');
-  return emoji?.toString() ?? '[icon: regeln]';
-}
+function buildPages(parsed) {
+  const header = parsed.intro
+    ? `# ${parsed.title}\n${quote(parsed.intro)}`
+    : `# ${parsed.title}`;
 
-function buildEmbeds(parsed, guild) {
-  const brand = config.rules?.brand || 'Aerotex';
-  const year = new Date().getFullYear();
-  const sections = parsed.sections
-    .map((section) => renderSection(section))
-    .filter((description) => description.trim());
+  const blocks = parsed.sections
+    .map(renderSection)
+    .flatMap((block) => splitMessage(block, MAX_TEXT_CHARS));
 
-  if (sections.length === 0) {
-    return [
-      new EmbedBuilder()
-        .setColor(COLOR)
-        .setTitle(`${rulesEmoji(guild)} ${parsed.title}`)
-        .setDescription('Keine Regeln hinterlegt.')
-        .setFooter({ text: `© Copyright ${year} | ${brand} • 1/1` }),
-    ];
+  const pages = [];
+  let page = { first: true, blocks: [], chars: header.length };
+
+  for (const block of blocks) {
+    const extra = block.length + 2;
+
+    if (page.blocks.length > 0 && page.chars + extra > MAX_TEXT_CHARS) {
+      pages.push(page);
+      page = { first: false, blocks: [], chars: 0 };
+    }
+
+    page.blocks.push(block);
+    page.chars += extra;
   }
 
-  const pages = sections.flatMap((description) =>
-    splitMessage(description, MAX_DESCRIPTION),
-  );
+  pages.push(page);
 
-  return pages.map((description, index) => {
-    const embed = new EmbedBuilder()
-      .setColor(COLOR)
-      .setDescription(description)
-      .setFooter({
-        text: `© Copyright ${year} | ${brand} • ${index + 1}/${pages.length}`,
-      });
+  return pages.map((entry) => ({
+    first: entry.first,
+    header: entry.first ? header : '',
+    body: entry.blocks.join('\n\n'),
+  }));
+}
 
-    if (index === 0) embed.setTitle(`${rulesEmoji(guild)} ${parsed.title}`);
-    return embed;
+function bannerAttachment() {
+  return fs.existsSync(bannerPath)
+    ? new AttachmentBuilder(bannerPath, { name: bannerName })
+    : null;
+}
+
+function bannerStamp() {
+  try {
+    const stat = fs.statSync(bannerPath);
+    return `${stat.size}:${stat.mtimeMs}`;
+  } catch {
+    return 'none';
+  }
+}
+
+function footerText(brand, year, index, total) {
+  return `-# © Copyright ${year} | ${brand} • ${index + 1}/${total}`;
+}
+
+function buildPayload(page, index, total, brand, year) {
+  const file = page.first ? bannerAttachment() : null;
+  const container = new ContainerBuilder();
+
+  if (page.first && file) {
+    container.addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(
+        new MediaGalleryItemBuilder().setURL(`attachment://${bannerName}`),
+      ),
+    );
+  }
+
+  if (page.header) {
+    container.addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(page.header),
+    );
+    if (page.body) container.addSeparatorComponents(new SeparatorBuilder());
+  }
+
+  if (page.body) {
+    container.addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(page.body),
+    );
+  }
+
+  container
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(footerText(brand, year, index, total)),
+    );
+
+  return {
+    components: [container],
+    files: file ? [file] : [],
+    allowedMentions: { parse: [] },
+    flags: MessageFlags.IsComponentsV2,
+  };
+}
+
+function toJson(component) {
+  return typeof component?.toJSON === 'function' ? component.toJSON() : component;
+}
+
+function componentTexts(components) {
+  const texts = [];
+  const walk = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 10 && typeof node.content === 'string') texts.push(node.content);
+    if (node.components) walk(node.components);
+    if (node.items) walk(node.items);
+  };
+  walk((components ?? []).map(toJson));
+  return texts;
+}
+
+function fingerprint(components) {
+  const types = [];
+  const texts = [];
+
+  const walk = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    if (typeof node.type === 'number') types.push(node.type);
+    if (node.type === 10 && typeof node.content === 'string') texts.push(node.content);
+    if (node.components) walk(node.components);
+    if (node.items) walk(node.items);
+  };
+
+  walk((components ?? []).map(toJson));
+  return JSON.stringify({ types, texts });
+}
+
+function sameComponents(message, payload) {
+  return fingerprint(message.components) === fingerprint(payload.components);
+}
+
+function isLegacyRules(message, brand) {
+  return (message.embeds ?? []).some((embed) => {
+    const footer = embed.footer?.text ?? '';
+    return footer.includes(brand) && /•\s*\d+\s*\/\s*\d+\s*$/.test(footer);
   });
 }
 
-function embedSize(embed) {
-  const json = embed.toJSON();
-  return (
-    (json.title?.length ?? 0) +
-    (json.description?.length ?? 0) +
-    (json.footer?.text?.length ?? 0)
+function isV2Rules(message, brand) {
+  if (!message.flags?.has(MessageFlags.IsComponentsV2)) return false;
+  return componentTexts(message.components).some(
+    (text) =>
+      text.includes('© Copyright') &&
+      text.includes(brand) &&
+      /•\s*\d+\s*\/\s*\d+\s*$/.test(text),
   );
 }
 
-function groupEmbeds(embeds) {
-  const groups = [];
-  let group = [];
-  let size = 0;
-
-  for (const embed of embeds) {
-    const length = embedSize(embed);
-
-    if (
-      group.length >= MAX_EMBEDS ||
-      (group.length > 0 && size + length > MAX_MESSAGE_CHARS)
-    ) {
-      groups.push(group);
-      group = [];
-      size = 0;
-    }
-
-    group.push(embed);
-    size += length;
-  }
-
-  if (group.length > 0) groups.push(group);
-  return groups;
-}
-
-function signature(embed) {
-  const json = typeof embed.toJSON === 'function' ? embed.toJSON() : embed;
-  return JSON.stringify([
-    json.title ?? '',
-    json.description ?? '',
-    json.color ?? null,
-    json.footer?.text ?? '',
-  ]);
-}
-
-function sameMessage(existing, desired) {
-  if (existing.length !== desired.length) return false;
-  return existing.every((embed, index) => signature(embed) === signature(desired[index]));
+function isRulesMessage(message, botId, brand) {
+  if (message.author?.id !== botId) return false;
+  return isV2Rules(message, brand) || isLegacyRules(message, brand);
 }
 
 export async function syncRules(client) {
@@ -227,77 +291,83 @@ export async function syncRules(client) {
     };
   }
 
-  const parsed = parseRules(raw);
-  const embeds = buildEmbeds(parsed, channel.guild);
-  const groups = groupEmbeds(embeds);
   const brand = config.rules?.brand || 'Aerotex';
+  const year = new Date().getFullYear();
+  const parsed = parseRules(raw);
+  const pages = buildPages(parsed);
+  const payloads = pages.map((page, index) =>
+    buildPayload(page, index, pages.length, brand, year),
+  );
+  const stamp = bannerStamp();
+  const stampChanged = store.get(STORE_STAMP, null) !== stamp;
   const botId = client.user.id;
 
-  const isRulesMessage = (message) => {
-    if (message.author?.id !== botId) return false;
-    return (message.embeds ?? []).some((embed) => {
-      const footer = embed.footer?.text ?? '';
-      return footer.includes(brand) && /•\s*\d+\s*\/\s*\d+\s*$/.test(footer);
-    });
-  };
-
   // Bestehende Regel-Nachrichten ermitteln (gespeicherte IDs zuerst).
-  const stored = store.get('rulesMessageIds', []);
+  const stored = store.get(STORE_IDS, []);
   const storedIds = Array.isArray(stored) ? stored : [];
   const existing = [];
+  const legacy = [];
   const seen = new Set();
 
-  for (const id of storedIds) {
-    const message = await channel.messages.fetch(id).catch(() => null);
-    if (!message || !isRulesMessage(message)) continue;
+  const collect = (message) => {
+    if (!message || seen.has(message.id) || !isRulesMessage(message, botId, brand)) return;
     seen.add(message.id);
-    existing.push(message);
+    if (isV2Rules(message, brand)) existing.push(message);
+    else legacy.push(message);
+  };
+
+  for (const id of storedIds) {
+    collect(await channel.messages.fetch(id).catch(() => null));
   }
 
   const recent = await channel.messages.fetch({ limit: 100 }).catch(() => null);
   if (recent) {
-    const detected = [...recent.values()]
-      .filter((message) => isRulesMessage(message) && !seen.has(message.id))
-      .sort((a, b) => a.createdTimestamp - b.createdTimestamp);
-
-    for (const message of detected) {
-      seen.add(message.id);
-      existing.push(message);
+    for (const message of [...recent.values()].sort(
+      (a, b) => a.createdTimestamp - b.createdTimestamp,
+    )) {
+      collect(message);
     }
   }
 
-  // Wenn alles bereits exakt stimmt: nichts anfassen.
-  if (existing.length === groups.length) {
-    const identical = existing.every((message, index) =>
-      sameMessage(message.embeds, groups[index]),
-    );
-
-    if (identical) {
-      store.set('rulesMessageIds', existing.map((message) => message.id));
-      return {
-        created: 0,
-        updated: 0,
-        removed: 0,
-        pages: embeds.length,
-        changed: false,
-      };
+  // Wenn alles bereits exakt stimmt: nur alte Embed-Nachrichten aufräumen.
+  if (
+    existing.length === payloads.length &&
+    !stampChanged &&
+    existing.every((message, index) => sameComponents(message, payloads[index]))
+  ) {
+    let removed = 0;
+    for (const message of legacy) {
+      const ok = await message.delete().then(() => true).catch(() => false);
+      if (ok) removed += 1;
     }
+
+    store.set(STORE_IDS, existing.map((message) => message.id));
+    store.set(STORE_STAMP, stamp);
+
+    return {
+      created: 0,
+      updated: 0,
+      removed,
+      pages: payloads.length,
+      changed: removed > 0,
+    };
   }
 
-  // Vorhandene Nachrichten bearbeiten (löst keine Benachrichtigung aus).
   let edited = 0;
   let created = 0;
   let removed = 0;
   const nextIds = [];
-
-  const paired = Math.min(existing.length, groups.length);
+  const paired = Math.min(existing.length, payloads.length);
 
   for (let index = 0; index < paired; index++) {
     const message = existing[index];
+    const payload = payloads[index];
+    const needsEdit =
+      (index === 0 && stampChanged) || !sameComponents(message, payload);
 
-    if (!sameMessage(message.embeds, groups[index])) {
+    if (needsEdit) {
       const ok = await message
-        .edit({ content: '', embeds: groups[index] })
+        .edit({ ...payload, attachments: [] })
         .then(() => true)
         .catch((error) => {
           console.error('Regeln, bearbeiten:', error.message);
@@ -311,26 +381,31 @@ export async function syncRules(client) {
   }
 
   // Überzählige Seiten entfernen (nur echte Regel-Nachrichten).
-  for (const surplus of existing.slice(groups.length)) {
+  for (const surplus of existing.slice(payloads.length)) {
     const ok = await surplus.delete().then(() => true).catch(() => false);
     if (ok) removed += 1;
   }
 
   // Fehlende Seiten ergänzen.
-  for (let index = paired; index < groups.length; index++) {
-    const message = await channel
-      .send({ content: '', embeds: groups[index] })
-      .catch((error) => {
-        console.error('Regeln, senden:', error.message);
-        return null;
-      });
+  for (let index = paired; index < payloads.length; index++) {
+    const message = await channel.send(payloads[index]).catch((error) => {
+      console.error('Regeln, senden:', error.message);
+      return null;
+    });
 
     if (!message) continue;
     nextIds.push(message.id);
     created += 1;
   }
 
-  store.set('rulesMessageIds', nextIds);
+  // Alte Embed-Regeln ersetzen.
+  for (const message of legacy) {
+    const ok = await message.delete().then(() => true).catch(() => false);
+    if (ok) removed += 1;
+  }
+
+  store.set(STORE_IDS, nextIds);
+  store.set(STORE_STAMP, stamp);
 
   const changed = created + edited + removed > 0;
   if (changed) {
@@ -338,7 +413,7 @@ export async function syncRules(client) {
       kind: 'rules',
       action: 'Regeln aktualisiert',
       channelId: channel.id,
-      reason: `${created} neu, ${edited} bearbeitet, ${removed} entfernt, ${embeds.length} Seiten.`,
+      reason: `${created} neu, ${edited} bearbeitet, ${removed} entfernt, ${payloads.length} Seiten.`,
     });
   }
 
@@ -346,14 +421,13 @@ export async function syncRules(client) {
     created,
     updated: edited,
     removed,
-    pages: embeds.length,
+    pages: payloads.length,
     changed,
   };
 }
 
 export function watchRules(client) {
   let timer = null;
-
   const watcher = fs.watch(messagesDir, (_event, filename) => {
     if (filename && filename !== 'Regeln.md') return;
 
@@ -364,6 +438,31 @@ export function watchRules(client) {
     }, 750);
   });
 
+  // Banner-Änderungen ebenfalls übernehmen.
+  const bannerDir = path.dirname(bannerPath);
+  let bannerWatcher = null;
+  try {
+    bannerWatcher = fs.watch(bannerDir, (_event, filename) => {
+      if (filename && filename !== bannerName) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        syncRules(client).catch((error) => console.error('Regeln:', error.message));
+      }, 750);
+    });
+  } catch {
+    // Verzeichnis fehlt: nur Regeln.md beobachten.
+  }
+
   watcher.on('error', (error) => console.error('Regeln, Watcher:', error.message));
-  return watcher;
+  bannerWatcher?.on('error', (error) =>
+    console.error('Regeln, Banner-Watcher:', error.message),
+  );
+
+  return {
+    close() {
+      watcher.close();
+      bannerWatcher?.close();
+    },
+  };
 }

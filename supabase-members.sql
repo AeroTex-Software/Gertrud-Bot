@@ -21,3 +21,18 @@ alter table public.users add column if not exists updated_at timestamptz not nul
 
 -- Optional: Index für schnelles Filtern nach Status
 create index if not exists idx_users_status on public.users (status);
+
+-- Rechte fuer den Anon-Key (zusaetzlich zur Policy unten).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.users to anon, authenticated;
+
+-- Row-Level-Security: Der Bot nutzt den Anon-Key und braucht vollen Zugriff.
+-- Ohne diese Policy schlaegt upsertMember mit
+-- "new row violates row-level security policy" fehl.
+alter table public.users enable row level security;
+
+drop policy if exists users_bot_all on public.users;
+create policy users_bot_all on public.users
+  for all to anon, authenticated
+  using (true)
+  with check (true);

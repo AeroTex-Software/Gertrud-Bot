@@ -6,6 +6,7 @@ import { startPresence } from '../lib/presence.js';
 import { syncGuildMembers } from '../lib/supabase.js';
 import { syncRules, watchRules } from '../lib/rules.js';
 import { processVulnerabilities } from '../lib/vuln.js';
+import { syncInvitesPanel, loadInviteCache, watchInvitesPanel } from '../lib/invites.js';
 
 let started = false;
 
@@ -16,6 +17,17 @@ export default async function ready(client) {
   
   if (started) return;
   started = true;
+
+  // Invite-Cache zuerst laden, damit Beitritte korrekt zugeordnet werden.
+  try {
+    const guild = client.guilds.cache.first();
+    if (guild) {
+      const count = await loadInviteCache(guild);
+      console.log(`[Ready] Invite-Cache geladen (${count}).`);
+    }
+  } catch (error) {
+    console.error('[Ready] Fehler beim Laden des Invite-Cache:', error.message);
+  }
   
   try {
     console.log('[Ready] Registriere Befehle...');
@@ -40,6 +52,14 @@ export default async function ready(client) {
     console.log('[Ready] Gemeindeamt synchronisiert.');
   } catch (error) {
     console.error('[Ready] Fehler bei syncPanel:', error.message);
+  }
+
+  try {
+    console.log('[Ready] Synchronisiere Invite-Panel...');
+    const result = await syncInvitesPanel(client);
+    console.log(`[Ready] Invite-Panel ${result.created ? 'angelegt' : result.edited ? 'aktualisiert' : 'unverändert'}.`);
+  } catch (error) {
+    console.error('[Ready] Fehler bei syncInvitesPanel:', error.message);
   }
   
   try {
@@ -78,6 +98,14 @@ export default async function ready(client) {
   } catch (error) {
     console.error('[Ready] Fehler beim Starten des Regeln-Watchers:', error.message);
   }
+
+  try {
+    console.log('[Ready] Starte Invite-Panel-Watcher...');
+    watchInvitesPanel(client);
+    console.log('[Ready] Invite-Panel-Watcher gestartet.');
+  } catch (error) {
+    console.error('[Ready] Fehler beim Starten des Invite-Panel-Watchers:', error.message);
+  }
   
   // Dynamischer Import des Admin-Panels mit präziser Fehlerausgabe
   try {
@@ -98,6 +126,11 @@ export default async function ready(client) {
   
   setInterval(() => {
     processVulnerabilities(client).catch((error) => console.error('Vulnerabilities-Intervall Fehler:', error.message));
+  }, 10 * 60 * 1000);
+
+  // Sorge dafuer, dass die Invite-Standardnachricht immer vorhanden bleibt.
+  setInterval(() => {
+    syncInvitesPanel(client).catch((error) => console.error('Invite-Panel-Intervall Fehler:', error.message));
   }, 10 * 60 * 1000);
 
   const guild = client.guilds.cache.first();
