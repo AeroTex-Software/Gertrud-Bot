@@ -36,6 +36,17 @@ function quote(text) {
     .join('\n');
 }
 
+// Wandelt :Emoji_Name: in die Discord-Erwaehnung des Server-Emojis um.
+function resolveEmojiShortcodes(text, guild) {
+  const emojis = guild?.emojis?.cache;
+  if (!emojis) return text;
+
+  return text.replace(/:([A-Za-z0-9_]{2,32}):/g, (match, name) => {
+    const emoji = emojis.find((item) => item.name === name);
+    return emoji ? emoji.toString() : match;
+  });
+}
+
 function parseRules(raw) {
   const parsed = { title: 'Regelwerk', intro: '', sections: [] };
   const introLines = [];
@@ -282,7 +293,7 @@ export async function syncRules(client) {
   }
 
   const brand = config.rules?.brand || 'Aerotex';
-  const parsed = parseRules(raw);
+  const parsed = parseRules(resolveEmojiShortcodes(raw, channel.guild));
   const pages = buildPages(parsed);
   const payloads = pages.map((page) => buildPayload(page));
   const stamp = bannerStamp();

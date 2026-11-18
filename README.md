@@ -102,7 +102,7 @@ Aufbau der Datei:
 Text
 ```
 
-Jede `##`-Zeile wird eine Regel mit eigener Ueberschrift. Die Einleitung direkt unter dem Titel erscheint als Zitat. `###`-Zeilen werden innerhalb einer Regel fett dargestellt.
+Jede `##`-Zeile wird eine Regel mit eigener Ueberschrift. Die Einleitung direkt unter dem Titel erscheint als Zitat. `###`-Zeilen werden innerhalb einer Regel fett dargestellt. Server-Emojis koennen als `:Emoji_Name:` geschrieben werden und werden automatisch ersetzt.
 
 Die Regeln erscheinen als ein Beitrag mit Banner (`Media/regeln-banner.png`), Titel, Einleitung und den Regelabschnitten. Der Bannerpfad kommt aus `rules.banner.file`. Bei sehr viel Text wird automatisch auf mehrere Nachrichten verteilt.
 
