@@ -312,8 +312,8 @@ svg{display:block}
 
 /* Server status */
 .status-body{
-  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
-  gap:18px;padding:18px 16px;align-items:center;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px 16px;
 }
 .status-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:2px 6px}
 .status-ring{
@@ -324,16 +324,7 @@ svg{display:block}
 }
 .status-ring svg{width:23px;height:23px}
 .status-title{font-size:13px;font-weight:600}
-.status-text{font-size:11.5px;color:var(--text-3);max-width:22ch;line-height:1.45}
-.status-list{display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:18px}
-.status-item{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:12px;color:var(--text-2)}
-.status-item + .status-item{border-top:1px solid var(--line)}
-.status-item svg{width:14px;height:14px;color:var(--text-3);flex:none}
-.status-item b{
-  margin-left:auto;font-weight:500;font-size:12px;color:var(--text);
-  font-variant-numeric:tabular-nums;padding-left:10px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
+.status-text{font-size:11.5px;color:var(--text-3);max-width:24ch;line-height:1.45}
 
 /* Quick actions */
 .quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:16px}
@@ -1020,8 +1011,6 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
 @media(max-width:760px){
   .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .quick-grid{grid-template-columns:1fr}
-  .status-body{grid-template-columns:1fr;gap:12px}
-  .status-list{border-left:none;border-top:1px solid var(--line);padding-left:0;padding-top:8px}
   .inbox-card{grid-template-columns:1fr;height:auto;min-height:0}
   .inbox-side{border-right:none;border-bottom:1px solid var(--line);max-height:290px}
   .inbox-main{min-height:420px}
@@ -1210,29 +1199,6 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
                 </div>
                 <div class="status-title">Online</div>
                 <div class="status-text">Alles läuft reibungslos.</div>
-              </div>
-
-              <div class="status-list">
-                <div class="status-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                  Uptime
-                  <b id="statusUptime">—</b>
-                </div>
-                <div class="status-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z"/></svg>
-                  Ping
-                  <b id="statusPing">—</b>
-                </div>
-                <div class="status-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.8"/></svg>
-                  Mitglieder
-                  <b id="statusMembers">—</b>
-                </div>
-                <div class="status-item">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4L8 20M16 4l-2 16M4 9h16M3 15h16"/></svg>
-                  Kanäle
-                  <b id="statusChannels">—</b>
-                </div>
               </div>
             </div>
           </div>
@@ -1974,14 +1940,8 @@ async function loadStats() {
     animateValue('statChannels', s.channels);
     animateValue('statPing', s.ping);
 
-    const members = Number(s.members ?? 0).toLocaleString('de-DE');
-    const channels = Number(s.channels ?? 0).toLocaleString('de-DE');
     const uptime = formatUptime(s.uptime);
 
-    setText('statusMembers', members);
-    setText('statusChannels', channels);
-    setText('statusPing', `${s.ping ?? 0} ms`);
-    setText('statusUptime', uptime);
     setText('statUptime', uptime);
     setText('dashUptime', uptime);
 
