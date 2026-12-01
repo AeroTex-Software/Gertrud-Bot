@@ -294,6 +294,13 @@ export async function initializeAdmin(client) {
   const secureCookies = adminConfig.admin.secureCookies ?? publicUrl.startsWith('https://');
   const trustProxy = adminConfig.admin.trustProxy ?? 1;
 
+  if (publicUrl.startsWith('http://') && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(publicUrl)) {
+    console.warn(
+      `[WebUI] WARNUNG: publicUrl ist ${publicUrl} (http). Der OIDC-Callback wird aus der Anfrage abgeleitet; ` +
+      'für sichere Cookies sollte in admin-config.json bzw. ADMIN_PUBLIC_URL die https-Adresse stehen.',
+    );
+  }
+
   const app = express();
   app.set('trust proxy', trustProxy);
   app.use(express.json());
@@ -333,17 +340,28 @@ export async function initializeAdmin(client) {
     clientSecret: auth.clientSecret,
     callbackURL: `${publicUrl}/auth/callback`,
     proxy: true,
-    scope: ['openid', 'profile', 'email'],
+    // "openid" hängt passport-openidconnect selbst an, sonst steht es doppelt
+    // in der Authorize-URL.
+    scope: ['profile', 'email'],
   }, (_issuer, profile, done) => done(null, profile)));
+
+  // Der OIDC-Callback muss exakt der URL entsprechen, die im Browser
+  // aufgerufen wurde – sonst lehnt der Identity Provider mit 401 ab. Er wird
+  // deshalb aus der Anfrage abgeleitet (trust proxy -> https über
+  // X-Forwarded-Proto) und nicht aus einem evtl. veralteten publicUrl.
+  const callbackUrlFor = (req) => `${req.protocol}://${req.get('host')}/auth/callback`;
 
   app.get('/auth/login', (req, res, next) => {
     res.clearCookie(LOGGED_OUT_COOKIE, { path: '/' });
-    passport.authenticate('openidconnect')(req, res, next);
+    passport.authenticate('openidconnect', { callbackURL: callbackUrlFor(req) })(req, res, next);
   });
-  app.get('/auth/callback', passport.authenticate('openidconnect', {
-    successRedirect: '/',
-    failureRedirect: '/auth/login',
-  }));
+  app.get('/auth/callback', (req, res, next) => {
+    passport.authenticate('openidconnect', {
+      callbackURL: callbackUrlFor(req),
+      successRedirect: '/',
+      failureRedirect: '/auth/login',
+    })(req, res, next);
+  });
 
   // Nur die lokale Sitzung beenden – der Identity Provider bleibt angemeldet.
   app.get('/auth/logout', (req, res) => {
