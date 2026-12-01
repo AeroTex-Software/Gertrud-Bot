@@ -356,6 +356,7 @@ export async function initializeAdmin(client) {
           path: '/',
           httpOnly: true,
           sameSite: 'lax',
+          secure: secureCookies,
           maxAge: 60 * 60 * 1000,
         });
         res.redirect('/logged-out');
