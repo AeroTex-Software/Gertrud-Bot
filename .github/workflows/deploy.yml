@@ -227,6 +227,32 @@ jobs:
           fi
 
           echo "Serverstatus: ${STATE} -> Signal: ${SIGNAL}"
-          curl -sS -f -X POST "${BASE}/power" -H "${AUTH}" \
+          STATUS=$(curl -sS -o /tmp/power.out -w '%{http_code}' -X POST "${BASE}/power" -H "${AUTH}" \
             -H "Accept: application/json" -H "Content-Type: application/json" \
-            -d "{\"signal\":\"${SIGNAL}\"}"
+            -d "{\"signal\":\"${SIGNAL}\"}")
+          echo "Power-Signal: HTTP ${STATUS}"
+          if [ "${STATUS}" -ge 300 ]; then
+            echo "::error::Power-Signal ${SIGNAL} fehlgeschlagen (HTTP ${STATUS})."
+            cat /tmp/power.out || true
+            exit 1
+          fi
+
+      - name: Verwaltung prüfen
+        if: steps.config.outputs.skip != 'true'
+        env:
+          ADMIN_URL: ${{ vars.ADMIN_PUBLIC_URL }}
+        run: |
+          set -euo pipefail
+          BASE_URL="${ADMIN_URL:-https://management.aerotex.maximilian-grimm.de}"
+          # Der Bot liest den Code nur beim Start ein. Antwortet /login nicht
+          # mit 200, läuft noch der alte Prozess.
+          for i in $(seq 1 40); do
+            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/login" || true)
+            if [ "${CODE}" = "200" ]; then
+              echo "Verwaltung antwortet mit HTTP 200 nach $((i * 3))s."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::Verwaltung antwortet nach 120s nicht mit HTTP 200 auf ${BASE_URL%/}/login. Läuft der Bot noch mit altem Code? Der Prozess muss neu gestartet werden."
+          exit 1
