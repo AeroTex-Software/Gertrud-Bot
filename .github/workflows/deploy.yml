@@ -42,8 +42,55 @@ jobs:
           BASE="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           AUTH="Authorization: Bearer ${API_KEY}"
 
-          INFO=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" "${BASE}")
-          IMAGE=$(echo "${INFO}" | jq -r '.attributes.docker_image')
+          case "${PANEL_URL}" in
+            */api/client*)
+              echo "::error::PTERO_PANEL_URL muss die reine Panel-URL ohne /api/client sein."
+              exit 1
+              ;;
+          esac
+
+          case "${API_KEY}" in
+            ptlc_*) echo "Key-Typ: Client-API-Key (ptlc_)" ;;
+            ptla_*) echo "::warning::Key-Typ: Application-API-Key (ptla_). /api/client benötigt einen Client-API-Key (ptlc_)." ;;
+            *) echo "Key-Typ: unbekannt (kein ptlc_/ptla_-Präfix)" ;;
+          esac
+
+          # Gibt bei Fehlern Status und Antwortkörper aus, damit 403/401
+          # nicht nur als "curl: (22)" im Log landen.
+          request() {
+            local url="$1"
+            local out="$2"
+            local status
+            status=$(curl -sS -o "${out}" -w '%{http_code}' --retry 3 --retry-delay 2 \
+              -H "${AUTH}" -H "Accept: application/json" "${url}")
+            if [ "${status}" != "200" ]; then
+              echo "::error::GET ${url} -> HTTP ${status}"
+              cat "${out}" || true
+              case "${status}" in
+                401) echo "Hinweis: API-Key ungültig oder abgelaufen." ;;
+                403) echo "Hinweis: Key gehört zu einem Account ohne Zugriff auf diesen Server, Server ist suspendiert, oder eine Firewall/Cloudflare blockiert GitHub Actions." ;;
+                404) echo "Hinweis: PTERO_SERVER_ID oder PTERO_PANEL_URL ist falsch." ;;
+              esac
+              return 1
+            fi
+          }
+
+          # Zeigt, welche Server der Key überhaupt sieht. Das trennt einen
+          # falschen Key von einer falschen Server-ID.
+          diagnose() {
+            local status
+            status=$(curl -sS -o /tmp/client.json -w '%{http_code}' --retry 2 --retry-delay 1 \
+              -H "${AUTH}" -H "Accept: application/json" "${PANEL_URL%/}/api/client")
+            echo "Diagnose: GET ${PANEL_URL%/}/api/client -> HTTP ${status}"
+            head -c 2000 /tmp/client.json || true
+            echo
+          }
+
+          if ! request "${BASE}" /tmp/server.json; then
+            diagnose
+            exit 1
+          fi
+          IMAGE=$(jq -r '.attributes.docker_image' /tmp/server.json)
           echo "Docker-Image: ${IMAGE}"
 
           case "${IMAGE}" in
@@ -53,13 +100,17 @@ jobs:
               ;;
           esac
 
-          FILES=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
-            "${BASE}/files/list?directory=%2F")
-          HAS_PACKAGE=$(echo "${FILES}" | jq -r '[.data[].attributes.name] | index("package.json") != null')
+          if ! request "${BASE}/files/list?directory=%2F" /tmp/files.json; then
+            diagnose
+            exit 1
+          fi
+          HAS_PACKAGE=$(jq -r '[.data[].attributes.name] | index("package.json") != null' /tmp/files.json)
 
           if [ "${HAS_PACKAGE}" = "true" ]; then
-            curl -sS -f -o /tmp/package.json -H "${AUTH}" -H "Accept: application/json" \
-              "${BASE}/files/contents?file=package.json"
+            if ! request "${BASE}/files/contents?file=package.json" /tmp/package.json; then
+              diagnose
+              exit 1
+            fi
             NAME=$(jq -r '.name // ""' /tmp/package.json)
             echo "Gefundenes Projekt: ${NAME:-unbekannt}"
             if [ "${NAME}" != "aerotex-bot" ] && [ "${ALLOW_REPLACE}" != "true" ]; then
