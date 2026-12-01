@@ -26,9 +26,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: curl konfigurieren
+        env:
+          DEPLOY_TOKEN: ${{ secrets.PTERO_DEPLOY_TOKEN }}
         run: |
           # Manche WAFs blocken den Standard-User-Agent von curl.
           echo 'user-agent = "AerotexDeploy/1.0 (+https://github.com/AeroTex-Software/Gertrud-Bot)"' > ~/.curlrc
+          # Wenn der Proxy eine WAF-Ausnahme über einen Header verlangt,
+          # Secret PTERO_DEPLOY_TOKEN setzen. Ohne Secret bleibt alles wie bisher.
+          if [ -n "${DEPLOY_TOKEN}" ]; then
+            echo "header = \"X-Deploy-Token: ${DEPLOY_TOKEN}\"" >> ~/.curlrc
+            echo "WAF-Header X-Deploy-Token wird gesendet."
+          fi
 
       - name: Konfiguration prüfen
         id: config
