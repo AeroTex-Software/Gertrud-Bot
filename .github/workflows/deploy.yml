@@ -72,7 +72,10 @@ jobs:
             status=$(curl -sS -o "${out}" -w '%{http_code}' --retry 3 --retry-delay 2 \
               -H "${AUTH}" -H "Accept: application/json" "${url}")
             if [ "${status}" != "200" ]; then
-              echo "::error::GET ${url} -> HTTP ${status}"
+              # Antwort auch in die Annotation schreiben, damit sie ohne
+              # Login in den Actions-Logs sichtbar ist.
+              BODY=$(head -c 300 "${out}" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+              echo "::error::GET ${url} -> HTTP ${status}: ${BODY}"
               cat "${out}" || true
               {
                 echo "### Panel-API-Fehler"
