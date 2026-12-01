@@ -66,6 +66,15 @@ jobs:
             if [ "${status}" != "200" ]; then
               echo "::error::GET ${url} -> HTTP ${status}"
               cat "${out}" || true
+              {
+                echo "### Panel-API-Fehler"
+                echo ""
+                echo "GET \`${url}\` -> HTTP ${status}"
+                echo ""
+                echo '```json'
+                head -c 2000 "${out}" || true
+                echo '```'
+              } >> "${GITHUB_STEP_SUMMARY}"
               case "${status}" in
                 401) echo "Hinweis: API-Key ungültig oder abgelaufen." ;;
                 403) echo "Hinweis: Key gehört zu einem Account ohne Zugriff auf diesen Server, Server ist suspendiert, oder eine Firewall/Cloudflare blockiert GitHub Actions." ;;
@@ -84,6 +93,22 @@ jobs:
             echo "Diagnose: GET ${PANEL_URL%/}/api/client -> HTTP ${status}"
             head -c 2000 /tmp/client.json || true
             echo
+            {
+              echo ""
+              echo "### Diagnose: Serverliste des API-Keys"
+              echo ""
+              echo "GET \`${PANEL_URL%/}/api/client\` -> HTTP ${status}"
+              echo ""
+              echo '```json'
+              head -c 4000 /tmp/client.json || true
+              echo '```'
+              echo ""
+              echo "Server, die der Key sieht:"
+              echo ""
+              echo '```'
+              jq -r '.data[]?.attributes | "\(.identifier)  \(.name)  status=\(.status // "?")"' /tmp/client.json 2>/dev/null || true
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY}"
           }
 
           if ! request "${BASE}" /tmp/server.json; then
