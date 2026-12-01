@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: pterodactyl-deploy
+  group: panel-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Pterodactyl
+    name: Pelican Panel
     runs-on: ubuntu-latest
     env:
       PANEL_URL: ${{ secrets.PTERO_PANEL_URL }}

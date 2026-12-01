@@ -171,11 +171,36 @@ Team-Rollen, Team-Rechte und der Mod-Log-Kanal sind ausgenommen. Weitere Ausnahm
 - `/invite`: persönlichen Einladungslink erstellen oder vorhandenen anzeigen
 - `/clear`: alle Nachrichten im aktuellen Kanal loeschen, nur Team-Rollen aus `commands.clear.roleIds`
 
+## Verwaltung (WebUI)
+
+Die Verwaltungsoberfläche startet mit dem Bot und läuft intern auf Port `3030`. Öffentlich erreichbar ist sie über den Reverse Proxy unter `https://management.aerotex.maximilian-grimm.de`.
+
+Konfiguration in `admin-config.json` (wird nicht ins Repository hochgeladen):
+
+```json
+{
+  "admin": {
+    "port": 3030,
+    "publicUrl": "https://management.aerotex.maximilian-grimm.de",
+    "secureCookies": true,
+    "auth": { "...": "OIDC-Zugangsdaten" }
+  }
+}
+```
+
+- `publicUrl` bestimmt die OIDC-Callback-URL (`<publicUrl>/auth/callback`) und die Log-Ausgabe. Alternativ per Umgebungsvariable `ADMIN_PUBLIC_URL`.
+- `secureCookies` ist bei einer `https://`-Adresse automatisch aktiv und kann bei lokalem Testen über HTTP auf `false` gesetzt werden.
+- `SESSION_SECRET` in `.env` setzen; sonst wird ein unsicherer Standardwert verwendet.
+- Beim Identity Provider muss `https://management.aerotex.maximilian-grimm.de/auth/callback` als Redirect-URI eingetragen sein.
+- Der Reverse Proxy muss auf `http://127.0.0.1:3030` zeigen und `X-Forwarded-Proto`/`X-Forwarded-Host` weiterreichen.
+
 ## Deployment
 
-Der Workflow `.github/workflows/deploy.yml` laedt bei jedem Push auf `main` den Stand als ZIP auf den Pterodactyl-Server, entpackt ihn und startet den Server neu. Fehlen die Secrets, wird der Deploy uebersprungen.
+Der Workflow `.github/workflows/deploy.yml` lädt bei jedem Push auf `main` den Stand als ZIP auf den Pelican-Panel-Server (Pterodactyl-kompatible Client-API), entpackt ihn und startet den Server neu. Fehlen die Secrets, wird der Deploy übersprungen.
 
-Secrets im Repository:
+Repository: <https://github.com/AeroTex-Software/Gertrud-Bot>
+
+Secrets im Repository (`Settings → Secrets and variables → Actions`):
 
 - `PTERO_PANEL_URL`: Panel-URL ohne `/api/client`, zum Beispiel `https://panel.example.com`
 - `PTERO_SERVER_ID`: Server-Identifier aus der Panel-URL

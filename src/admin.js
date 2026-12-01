@@ -282,7 +282,20 @@ export async function initializeAdmin(client) {
   }
 
   const auth = adminConfig.admin.auth;
+
+  // Öffentliche Adresse der Verwaltung. Steht die Oberfläche hinter einem
+  // Reverse Proxy, muss diese URL für den OIDC-Redirect und sichere Cookies
+  // bekannt sein. Reihenfolge: Umgebungsvariable, admin-config.json, Standard.
+  const publicUrl = String(
+    process.env.ADMIN_PUBLIC_URL
+      || adminConfig.admin.publicUrl
+      || 'https://management.aerotex.maximilian-grimm.de',
+  ).replace(/\/+$/, '');
+  const secureCookies = adminConfig.admin.secureCookies ?? publicUrl.startsWith('https://');
+  const trustProxy = adminConfig.admin.trustProxy ?? 1;
+
   const app = express();
+  app.set('trust proxy', trustProxy);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
@@ -299,7 +312,7 @@ export async function initializeAdmin(client) {
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false,
+      secure: secureCookies,
       httpOnly: true,
       sameSite: 'lax',
     },
@@ -318,7 +331,8 @@ export async function initializeAdmin(client) {
     userInfoURL: auth.userInfoEndpoint,
     clientID: auth.clientId,
     clientSecret: auth.clientSecret,
-    callbackURL: '/auth/callback',
+    callbackURL: `${publicUrl}/auth/callback`,
+    proxy: true,
     scope: ['openid', 'profile', 'email'],
   }, (_issuer, profile, done) => done(null, profile)));
 
@@ -933,7 +947,7 @@ export async function initializeAdmin(client) {
 
   const PORT = adminConfig.admin.port || 8080;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[WebUI] Aerotex Verwaltung läuft auf http://0.0.0.0:${PORT}/`);
+    console.log(`[WebUI] Aerotex Verwaltung läuft auf ${publicUrl}/ (intern http://0.0.0.0:${PORT}/)`);
   });
 
   return app;
