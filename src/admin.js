@@ -2,6 +2,7 @@ import express from 'express';
 import session from 'express-session';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {
   ActionRowBuilder,
@@ -10,14 +11,98 @@ import {
   ChannelType,
   EmbedBuilder,
 } from 'discord.js';
+import { channelId as configChannelId, token as discordToken } from './config.js';
+import { listActivity, recordActivity } from './lib/activity.js';
 import { addWarning, getStrikes, getWarnings } from './lib/automod.js';
 import { listDms, markDmRead, recordDm, refreshDm, unreadDmCount } from './lib/inbox.js';
 import { logMod } from './lib/modlog.js';
+import { get, set } from './lib/store.js';
 import { getSupabaseClient, loadDbProfiles as loadSupabaseProfiles, saveModAction, saveUser } from './lib/supabase.js';
 
 const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
 const MEMBER_CACHE_TTL = 60_000;
 const MAX_TIMEOUT_MINUTES = 40_320;
+
+// Auslastungs-Messwerte für das Dashboard. Alle zwei Minuten wird ein echter
+// Messpunkt (CPU-Last des Hosts, Gateway-Ping, Mitgliederzahl) gespeichert.
+const METRICS_KEY = 'metrics';
+const METRICS_INTERVAL = 120_000;
+const METRICS_WINDOW = 7 * 24 * 60 * 60 * 1000;
+const ACTIVITY_CACHE_TTL = 60_000;
+
+function hostCpuLoad() {
+  try {
+    const cores = os.cpus()?.length || 1;
+    const load = os.loadavg()[0];
+    // loadavg() liefert unter Windows immer 0 – dort gibt es keine Messwerte.
+    if (!load) return null;
+    return Math.max(0, Math.min(100, Math.round((load / cores) * 100)));
+  } catch {
+    return null;
+  }
+}
+
+function sampleMetrics(client) {
+  const guild = client?.guilds?.cache?.first() ?? null;
+  const now = Date.now();
+  const points = get(METRICS_KEY, []);
+  points.push({
+    t: now,
+    cpu: hostCpuLoad(),
+    ping: client?.ws?.ping ?? null,
+    members: guild?.memberCount ?? null,
+  });
+  set(METRICS_KEY, points.filter((point) => point.t >= now - METRICS_WINDOW));
+}
+
+function cleanDiscordMentions(value, guild) {
+  return String(value ?? '')
+    .replace(/<@!?(\d+)>/g, (_, id) => {
+      const member = guild?.members?.cache?.get(id);
+      const name = member?.displayName ?? member?.user?.username;
+      return name ? `@${name}` : 'ein Mitglied';
+    })
+    .replace(/<@&(\d+)>/g, (_, id) => `@${guild?.roles?.cache?.get(id)?.name ?? 'Rolle'}`)
+    .replace(/<#(\d+)>/g, (_, id) => `#${guild?.channels?.cache?.get(id)?.name ?? id}`);
+}
+
+let modlogCache = { at: 0, items: [] };
+
+async function modlogActivity(client, limit) {
+  if (Date.now() - modlogCache.at < ACTIVITY_CACHE_TTL) return modlogCache.items.slice(0, limit);
+
+  const channelId = configChannelId('modLog');
+  if (!channelId) return [];
+
+  const channel = await client?.channels?.fetch(channelId).catch(() => null);
+  if (!channel?.isTextBased?.()) return [];
+
+  const messages = await channel.messages.fetch({ limit: 20 }).catch(() => null);
+  if (!messages) return [];
+
+  const guild = client.guilds?.cache?.first() ?? null;
+  const items = [...messages.values()]
+    .map((message) => {
+      const fields = {};
+      for (const field of message.embeds?.[0]?.fields ?? []) fields[field.name] = field.value;
+
+      const action = cleanDiscordMentions(fields.Aktion ?? 'Moderation', guild);
+      const reason = fields.Grund ? cleanDiscordMentions(fields.Grund, guild) : '';
+      const actorMatch = /<@!?(\d+)>/.exec(fields.Von ?? '');
+      const actor = actorMatch ? cleanDiscordMentions(actorMatch[0], guild) : '';
+
+      return {
+        at: message.createdTimestamp,
+        kind: 'mod',
+        title: action,
+        detail: reason || (actor ? `von ${actor}` : ''),
+      };
+    })
+    .filter((item) => item.title && item.at);
+
+  modlogCache = { at: Date.now(), items };
+  return items.slice(0, limit);
+}
 
 function discordAvatarUrl(client) {
   if (!client?.user) return null;
@@ -435,6 +520,11 @@ export async function initializeAdmin(client) {
           ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png?size=128`
           : 'https://cdn.discordapp.com/embed/avatars/0.png',
       };
+      recordActivity({
+        kind: 'login',
+        title: `${req.session.user.displayName} hat sich eingeloggt.`,
+        detail: 'Discord-Anmeldung im Control Center',
+      });
       req.session.save(() => res.redirect('/'));
     } catch (error) {
       console.error('[WebUI] Discord-Login fehlgeschlagen:', error.message);
@@ -528,6 +618,82 @@ export async function initializeAdmin(client) {
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
+  });
+
+  app.get('/api/activity', requireAuth, async (req, res) => {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+
+    let modEvents = [];
+    try {
+      modEvents = await modlogActivity(client, limit);
+    } catch (error) {
+      console.error('[WebUI] Mod-Log konnte nicht gelesen werden:', error.message);
+    }
+
+    const events = [...listActivity(limit), ...modEvents]
+      .sort((a, b) => b.at - a.at)
+      .slice(0, limit);
+
+    res.json({ events });
+  });
+
+  app.get('/api/metrics', requireAuth, (req, res) => {
+    const range = ['1h', '24h', '7d'].includes(String(req.query.range)) ? String(req.query.range) : '24h';
+    const span = range === '1h' ? 3_600_000 : range === '24h' ? 86_400_000 : 604_800_000;
+    const since = Date.now() - span;
+
+    const raw = get(METRICS_KEY, []).filter(
+      (point) => point.t >= since && typeof point.cpu === 'number',
+    );
+
+    // Für die 7-Tage-Ansicht auf höchstens 180 Punkte ausdünnen.
+    const bucketSize = Math.max(1, Math.ceil(raw.length / 180));
+    const points = [];
+    for (let i = 0; i < raw.length; i += bucketSize) {
+      const bucket = raw.slice(i, i + bucketSize);
+      const cpu = bucket.reduce((sum, point) => sum + point.cpu, 0) / bucket.length;
+      points.push({ t: bucket[bucket.length - 1].t, cpu: Math.round(cpu * 10) / 10 });
+    }
+
+    res.json({
+      range,
+      unit: '%',
+      points,
+      totals: {
+        cpu: points.length ? points[points.length - 1].cpu : null,
+        peak: points.length ? Math.max(...points.map((point) => point.cpu)) : null,
+      },
+    });
+  });
+
+  app.post('/api/bot/restart', requireAuth, (req, res) => {
+    if (!client?.isReady?.()) {
+      return res.status(503).json({ error: 'Der Bot ist derzeit nicht verbunden.' });
+    }
+    if (!discordToken) {
+      return res.status(500).json({ error: 'Kein Discord-Token konfiguriert.' });
+    }
+
+    const actor = req.session?.user?.displayName ?? 'Verwaltung';
+    res.json({ ok: true });
+
+    recordActivity({
+      kind: 'system',
+      title: 'Bot-Verbindung neu aufgebaut.',
+      detail: `ausgelöst von ${actor}`,
+    });
+
+    // Discord-Verbindung trennen und neu aufbauen. Die Verwaltung bleibt
+    // erreichbar, weil der Node-Prozess weiterläuft.
+    setTimeout(() => {
+      try {
+        client.destroy();
+      } catch {}
+
+      client.login(discordToken)
+        .then(() => console.log('[WebUI] Bot-Verbindung erfolgreich neu aufgebaut.'))
+        .catch((error) => console.error('[WebUI] Neustart fehlgeschlagen:', error.message));
+    }, 250);
   });
 
   app.get('/api/discord/structure', requireAuth, (req, res) => {
@@ -1030,6 +1196,11 @@ export async function initializeAdmin(client) {
   });
 
   const PORT = adminConfig.admin.port || 8080;
+  // Auslastung sofort und danach regelmäßig messen.
+  sampleMetrics(client);
+  const metricsTimer = setInterval(() => sampleMetrics(client), METRICS_INTERVAL);
+  metricsTimer.unref?.();
+
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[WebUI] Aerotex Verwaltung läuft auf ${publicUrl}/ (intern http://0.0.0.0:${PORT}/)`);
   });

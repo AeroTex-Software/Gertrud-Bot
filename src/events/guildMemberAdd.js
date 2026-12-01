@@ -1,5 +1,6 @@
 import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
 import { channelId, config } from '../config.js';
+import { recordActivity } from '../lib/activity.js';
 import { buildWelcomeBanner } from '../lib/welcomeBanner.js';
 import { saveUser, upsertMember } from '../lib/supabase.js';
 import { trackMemberJoin } from '../lib/invites.js';
@@ -24,6 +25,12 @@ export default async function guildMemberAdd(member) {
     // 2. Automatische Vergabe der Unverifiziert-Rolle
     const UNVERIFIED_ROLE = '1566489787953586328';
     await member.roles.add(UNVERIFIED_ROLE).catch(() => {});
+
+    recordActivity({
+      kind: 'member',
+      title: `${member.user.username} ist dem Server beigetreten.`,
+      detail: `Mitgliederzahl: ${member.guild.memberCount}`,
+    });
 
     // 3. Invite-Tracking: Prüfen, ob jemand über einen persönlichen Link beigetreten ist
     try {
