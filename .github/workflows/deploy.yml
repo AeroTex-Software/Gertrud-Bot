@@ -50,9 +50,17 @@ jobs:
           esac
 
           case "${API_KEY}" in
-            ptlc_*) echo "Key-Typ: Client-API-Key (ptlc_)" ;;
-            ptla_*) echo "::warning::Key-Typ: Application-API-Key (ptla_). /api/client benötigt einen Client-API-Key (ptlc_)." ;;
-            *) echo "Key-Typ: unbekannt (kein ptlc_/ptla_-Präfix)" ;;
+            pacc_*) echo "Key-Typ: Pelican Account-/Client-Key (pacc_)" ;;
+            papp_*)
+              echo "::error::Das ist ein Pelican Application-API-Key (papp_). /api/client benötigt einen Account-API-Key (pacc_): Profil → API Keys → Create API Key."
+              exit 1
+              ;;
+            ptlc_*) echo "Key-Typ: Pterodactyl Client-Key (ptlc_)" ;;
+            ptla_*)
+              echo "::error::Das ist ein Pterodactyl Application-API-Key (ptla_). /api/client benötigt einen Client-Key (ptlc_)."
+              exit 1
+              ;;
+            *) echo "Key-Typ: unbekannt (erwartet pacc_ bei Pelican oder ptlc_ bei Pterodactyl)" ;;
           esac
 
           # Gibt bei Fehlern Status und Antwortkörper aus, damit 403/401
@@ -77,8 +85,9 @@ jobs:
               } >> "${GITHUB_STEP_SUMMARY}"
               case "${status}" in
                 401) echo "Hinweis: API-Key ungültig oder abgelaufen." ;;
-                403) echo "Hinweis: Key gehört zu einem Account ohne Zugriff auf diesen Server, Server ist suspendiert, oder eine Firewall/Cloudflare blockiert GitHub Actions." ;;
+                403) echo "Hinweis: Application-Key statt Account-Key (pacc_), falsche Allowed IPs, oder eine Firewall/Cloudflare blockiert GitHub Actions." ;;
                 404) echo "Hinweis: PTERO_SERVER_ID oder PTERO_PANEL_URL ist falsch." ;;
+                409) echo "Hinweis: Server ist suspendiert oder wird gerade installiert/transferiert." ;;
               esac
               return 1
             fi

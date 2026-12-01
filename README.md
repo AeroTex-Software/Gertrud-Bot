@@ -205,6 +205,9 @@ Secrets im Repository (`Settings → Secrets and variables → Actions`):
 - `PTERO_PANEL_URL`: Panel-URL ohne `/api/client`, zum Beispiel `https://panel.example.com`
 - `PTERO_SERVER_ID`: Server-Identifier aus der Panel-URL
 - `PTERO_API_KEY`: Client-API-Key mit Datei- und Power-Rechten
+  - Pelican: **Profil → API Keys → Create API Key** (Beginnt mit `pacc_`). Kein Application-API-Key (`papp_`) aus dem Admin-Bereich verwenden – der wird von `/api/client` mit HTTP 403 abgelehnt.
+  - Pterodactyl: **Account → API Credentials** (Beginnt mit `ptlc_`, nicht `ptla_`).
+  - „Allowed IPs“ beim Erstellen leer lassen, sonst blockiert der Key die wechselnden GitHub-Actions-IPs.
 
 Der Server braucht Node.js 18.17 oder neuer (laeuft auch auf Node.js 19). Als Startbefehl `sh start.sh` verwenden; das Skript installiert die Abhaengigkeiten und startet `src/index.js`.
 
