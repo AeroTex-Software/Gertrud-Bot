@@ -80,8 +80,8 @@ jobs:
             if [ "${status}" != "200" ]; then
               # Antwort auch in die Annotation schreiben, damit sie ohne
               # Login in den Actions-Logs sichtbar ist.
-              BODY=$(head -c 300 "${out}" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
-              HEADERS=$(grep -iE '^(server|cf-ray|cf-mitigated|x-vercel|x-served-by|x-cache|x-powered-by|via|x-datadome|x-akamai):' "${out}.headers" 2>/dev/null | tr '\n' ' ' | tr -d '\r' | sed 's/%/%25/g')
+              BODY=$(head -c 200 "${out}" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
+              HEADERS=$(head -c 600 "${out}.headers" 2>/dev/null | tr '\n' ' ' | tr -d '\r' | sed 's/%/%25/g')
               echo "::error::GET ${url} -> HTTP ${status}: ${BODY} [${HEADERS}]"
               cat "${out}" || true
               {
