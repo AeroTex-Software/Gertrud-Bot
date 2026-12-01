@@ -25,6 +25,11 @@ jobs:
       - name: Repository auschecken
         uses: actions/checkout@v4
 
+      - name: curl konfigurieren
+        run: |
+          # Manche WAFs blocken den Standard-User-Agent von curl.
+          echo 'user-agent = "AerotexDeploy/1.0 (+https://github.com/AeroTex-Software/Gertrud-Bot)"' > ~/.curlrc
+
       - name: Konfiguration prüfen
         id: config
         run: |
@@ -69,13 +74,15 @@ jobs:
             local url="$1"
             local out="$2"
             local status
-            status=$(curl -sS -o "${out}" -w '%{http_code}' --retry 3 --retry-delay 2 \
+            status=$(curl -sS -D "${out}.headers" -o "${out}" -w '%{http_code}' --retry 3 --retry-delay 2 \
+              -A "AerotexDeploy/1.0 (+https://github.com/AeroTex-Software/Gertrud-Bot)" \
               -H "${AUTH}" -H "Accept: application/json" "${url}")
             if [ "${status}" != "200" ]; then
               # Antwort auch in die Annotation schreiben, damit sie ohne
               # Login in den Actions-Logs sichtbar ist.
               BODY=$(head -c 300 "${out}" 2>/dev/null | tr '\n' ' ' | sed 's/%/%25/g; s/\r//g')
-              echo "::error::GET ${url} -> HTTP ${status}: ${BODY}"
+              HEADERS=$(grep -iE '^(server|cf-ray|cf-mitigated|x-vercel|x-served-by|x-cache|x-powered-by|via|x-datadome|x-akamai):' "${out}.headers" 2>/dev/null | tr '\n' ' ' | tr -d '\r' | sed 's/%/%25/g')
+              echo "::error::GET ${url} -> HTTP ${status}: ${BODY} [${HEADERS}]"
               cat "${out}" || true
               {
                 echo "### Panel-API-Fehler"
