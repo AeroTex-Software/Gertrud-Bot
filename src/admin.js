@@ -308,7 +308,7 @@ export async function initializeAdmin(client) {
   });
 
   app.use(session({
-    secret: process.env.SESSION_SECRET || 'aerotex-admin-secret-key-ultra-secure',
+    secret: process.env.SESSION_SECRET || adminConfig.admin.sessionSecret || 'aerotex-admin-secret-key-ultra-secure',
     resave: false,
     saveUninitialized: false,
     cookie: {

@@ -190,7 +190,7 @@ Konfiguration in `admin-config.json` (wird nicht ins Repository hochgeladen):
 
 - `publicUrl` bestimmt die OIDC-Callback-URL (`<publicUrl>/auth/callback`) und die Log-Ausgabe. Alternativ per Umgebungsvariable `ADMIN_PUBLIC_URL`.
 - `secureCookies` ist bei einer `https://`-Adresse automatisch aktiv und kann bei lokalem Testen über HTTP auf `false` gesetzt werden.
-- `SESSION_SECRET` in `.env` setzen; sonst wird ein unsicherer Standardwert verwendet.
+- `SESSION_SECRET` in `.env` oder `admin.sessionSecret` in `admin-config.json` setzen; sonst wird ein unsicherer Standardwert verwendet.
 - Beim Identity Provider muss `https://management.aerotex.maximilian-grimm.de/auth/callback` als Redirect-URI eingetragen sein.
 - Der Reverse Proxy muss auf `http://127.0.0.1:3030` zeigen und `X-Forwarded-Proto`/`X-Forwarded-Host` weiterreichen.
 
