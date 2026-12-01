@@ -1,7 +1,6 @@
 import express from 'express';
 import session from 'express-session';
-import passport from 'passport';
-import OpenIDConnectStrategy from 'passport-openidconnect';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -19,16 +18,6 @@ import { getSupabaseClient, loadDbProfiles as loadSupabaseProfiles, saveModActio
 const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
 const MEMBER_CACHE_TTL = 60_000;
 const MAX_TIMEOUT_MINUTES = 40_320;
-
-function readCookie(req, name) {
-  const header = req.headers.cookie;
-  if (!header) return null;
-  for (const part of header.split(';')) {
-    const [key, ...rest] = part.trim().split('=');
-    if (key === name) return decodeURIComponent(rest.join('='));
-  }
-  return null;
-}
 
 function discordAvatarUrl(client) {
   if (!client?.user) return null;
@@ -276,16 +265,14 @@ export async function initializeAdmin(client) {
     return null;
   }
 
-  if (!adminConfig || !adminConfig.admin || !adminConfig.admin.auth) {
-    console.error('[WebUI] KRITISCHER FEHLER: admin.auth-Sektion in admin-config.json fehlt.');
+  if (!adminConfig?.admin) {
+    console.error('[WebUI] KRITISCHER FEHLER: admin-Sektion in admin-config.json fehlt.');
     return null;
   }
 
-  const auth = adminConfig.admin.auth;
-
   // Öffentliche Adresse der Verwaltung. Steht die Oberfläche hinter einem
-  // Reverse Proxy, muss diese URL für den OIDC-Redirect und sichere Cookies
-  // bekannt sein. Reihenfolge: Umgebungsvariable, admin-config.json, Standard.
+  // Reverse Proxy, muss diese URL für sichere Cookies bekannt sein.
+  // Reihenfolge: Umgebungsvariable, admin-config.json, Standard.
   const publicUrl = String(
     process.env.ADMIN_PUBLIC_URL
       || adminConfig.admin.publicUrl
@@ -296,9 +283,42 @@ export async function initializeAdmin(client) {
 
   if (publicUrl.startsWith('http://') && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(publicUrl)) {
     console.warn(
-      `[WebUI] WARNUNG: publicUrl ist ${publicUrl} (http). Der OIDC-Callback wird aus der Anfrage abgeleitet; ` +
-      'für sichere Cookies sollte in admin-config.json bzw. ADMIN_PUBLIC_URL die https-Adresse stehen.',
+      `[WebUI] WARNUNG: publicUrl ist ${publicUrl} (http). Für sichere Cookies sollte in ` +
+      'admin-config.json bzw. ADMIN_PUBLIC_URL die https-Adresse stehen.',
     );
+  }
+
+  // --- Discord-Login -----------------------------------------------------
+  // Der Zugang läuft ausschließlich über Discord. Zutritt bekommen nur die
+  // IDs aus admin.discord.allowedUserIds bzw. der Umgebungsvariable
+  // ADMIN_DISCORD_IDS. Die Client-ID ist standardmäßig die Bot-Application.
+  const DEFAULT_ADMIN_DISCORD_IDS = ['1414700262941130927'];
+  const discordCfg = adminConfig.admin.discord ?? {};
+  const discordClientId = String(
+    process.env.DISCORD_CLIENT_ID || discordCfg.clientId || client?.user?.id || '',
+  ).trim();
+  const discordClientSecret = String(
+    process.env.DISCORD_CLIENT_SECRET || discordCfg.clientSecret || '',
+  ).trim();
+  const allowedDiscordIds = String(process.env.ADMIN_DISCORD_IDS || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (allowedDiscordIds.length === 0) {
+    const configured = Array.isArray(discordCfg.allowedUserIds) ? discordCfg.allowedUserIds : [];
+    allowedDiscordIds.push(...(configured.length ? configured : DEFAULT_ADMIN_DISCORD_IDS));
+  }
+  const discordConfigured = Boolean(discordClientId && discordClientSecret);
+
+  if (!discordConfigured) {
+    console.error(
+      '[WebUI] Discord-Login ist nicht konfiguriert. Bitte in admin-config.json unter ' +
+      'admin.discord.clientSecret das OAuth2-Client-Secret der Bot-Application eintragen ' +
+      '(oder DISCORD_CLIENT_SECRET setzen).',
+    );
+  }
+  if (adminConfig.admin.auth) {
+    console.warn('[WebUI] admin.auth wird nicht mehr verwendet – der Login läuft jetzt über Discord (admin.discord).');
   }
 
   const app = express();
@@ -325,66 +345,111 @@ export async function initializeAdmin(client) {
     },
   }));
 
-  app.use(passport.initialize());
-  app.use(passport.session());
+  // Discord-Redirect immer aus der echten Anfrage ableiten, damit ein
+  // veralteter publicUrl nicht zu einem ungültigen redirect_uri führt.
+  const discordRedirectUriFor = (req) =>
+    String(process.env.DISCORD_REDIRECT_URI || '').trim()
+    || `${req.protocol}://${req.get('host')}/auth/discord/callback`;
+  const loginUrl = (error) => (error ? `/login?error=${encodeURIComponent(error)}` : '/login');
 
-  passport.serializeUser((user, done) => done(null, user));
-  passport.deserializeUser((obj, done) => done(null, obj));
-
-  passport.use(new OpenIDConnectStrategy({
-    issuer: auth.issuer,
-    authorizationURL: auth.authorizationEndpoint,
-    tokenURL: auth.tokenEndpoint,
-    userInfoURL: auth.userInfoEndpoint,
-    clientID: auth.clientId,
-    clientSecret: auth.clientSecret,
-    callbackURL: `${publicUrl}/auth/callback`,
-    proxy: true,
-    // "openid" hängt passport-openidconnect selbst an, sonst steht es doppelt
-    // in der Authorize-URL.
-    scope: ['profile', 'email'],
-  }, (_issuer, profile, done) => done(null, profile)));
-
-  // Der OIDC-Callback muss exakt der URL entsprechen, die im Browser
-  // aufgerufen wurde – sonst lehnt der Identity Provider mit 401 ab. Er wird
-  // deshalb aus der Anfrage abgeleitet (trust proxy -> https über
-  // X-Forwarded-Proto) und nicht aus einem evtl. veralteten publicUrl.
-  const callbackUrlFor = (req) => `${req.protocol}://${req.get('host')}/auth/callback`;
-
-  app.get('/auth/login', (req, res, next) => {
+  app.get('/login', async (req, res) => {
+    if (req.session?.user) return res.redirect('/');
     res.clearCookie(LOGGED_OUT_COOKIE, { path: '/' });
-    passport.authenticate('openidconnect', { callbackURL: callbackUrlFor(req) })(req, res, next);
-  });
-  app.get('/auth/callback', (req, res, next) => {
-    passport.authenticate('openidconnect', {
-      callbackURL: callbackUrlFor(req),
-      successRedirect: '/',
-      failureRedirect: '/auth/login',
-    })(req, res, next);
+    try {
+      const html = await fs.readFile(path.join(process.cwd(), 'src', 'login.html'), 'utf8');
+      res.type('html').send(html);
+    } catch {
+      res.status(500).send('Login-Seite nicht gefunden.');
+    }
   });
 
-  // Nur die lokale Sitzung beenden – der Identity Provider bleibt angemeldet.
-  app.get('/auth/logout', (req, res) => {
-    const finish = () => {
-      const done = () => {
-        res.clearCookie('connect.sid', { path: '/', httpOnly: true, sameSite: 'lax' });
-        // Marker, damit ein erneuter Aufruf von "/" nicht sofort wieder
-        // über die SSO-Sitzung des IdP einloggt.
-        res.cookie(LOGGED_OUT_COOKIE, '1', {
-          path: '/',
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: secureCookies,
-          maxAge: 60 * 60 * 1000,
-        });
-        res.redirect('/logged-out');
+  // Alte Links und Bookmarks weiter unterstützen.
+  app.get('/auth/login', (req, res) => res.redirect('/login'));
+
+  app.get('/auth/discord', (req, res) => {
+    if (!discordConfigured) return res.redirect(loginUrl('config'));
+
+    const state = crypto.randomUUID();
+    req.session.oauthState = state;
+
+    const authorizeUrl = 'https://discord.com/oauth2/authorize?' + new URLSearchParams({
+      response_type: 'code',
+      client_id: discordClientId,
+      redirect_uri: discordRedirectUriFor(req),
+      scope: 'identify',
+      state,
+      prompt: 'consent',
+    }).toString();
+
+    req.session.save(() => res.redirect(authorizeUrl));
+  });
+
+  app.get('/auth/discord/callback', async (req, res) => {
+    const fail = (code) => res.redirect(loginUrl(code));
+    if (!discordConfigured) return fail('config');
+
+    const { code, state } = req.query;
+    const expectedState = req.session?.oauthState;
+    if (typeof code !== 'string' || typeof state !== 'string' || !expectedState || state !== expectedState) {
+      return fail('state');
+    }
+    delete req.session.oauthState;
+
+    try {
+      const tokenRes = await fetch('https://discord.com/api/oauth2/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: discordClientId,
+          client_secret: discordClientSecret,
+          grant_type: 'authorization_code',
+          code,
+          redirect_uri: discordRedirectUriFor(req),
+        }),
+      });
+      if (!tokenRes.ok) {
+        console.error('[WebUI] Discord-Token-Austausch fehlgeschlagen:', tokenRes.status, await tokenRes.text());
+        return fail('token');
+      }
+      const token = await tokenRes.json();
+
+      const userRes = await fetch('https://discord.com/api/users/@me', {
+        headers: { Authorization: `Bearer ${token.access_token}` },
+      });
+      if (!userRes.ok) {
+        console.error('[WebUI] Discord-Profil konnte nicht geladen werden:', userRes.status);
+        return fail('profile');
+      }
+      const profile = await userRes.json();
+
+      if (!allowedDiscordIds.includes(profile.id)) {
+        console.warn(`[WebUI] Discord-Login verweigert für ${profile.username} (${profile.id}).`);
+        return fail('forbidden');
+      }
+
+      req.session.user = {
+        id: profile.id,
+        username: profile.username,
+        displayName: profile.global_name ?? profile.username,
+        avatar: profile.avatar
+          ? `https://cdn.discordapp.com/avatars/${profile.id}/${profile.avatar}.png?size=128`
+          : 'https://cdn.discordapp.com/embed/avatars/0.png',
       };
-      if (req.session) req.session.destroy(done);
-      else done();
-    };
+      req.session.save(() => res.redirect('/'));
+    } catch (error) {
+      console.error('[WebUI] Discord-Login fehlgeschlagen:', error.message);
+      fail('error');
+    }
+  });
 
-    if (typeof req.logout === 'function') req.logout(finish);
-    else finish();
+  app.get('/auth/logout', (req, res) => {
+    const done = () => {
+      res.clearCookie('connect.sid', { path: '/', httpOnly: true, sameSite: 'lax' });
+      res.clearCookie(LOGGED_OUT_COOKIE, { path: '/' });
+      res.redirect('/logged-out');
+    };
+    if (req.session) req.session.destroy(done);
+    else done();
   });
 
   app.get('/logged-out', async (req, res) => {
@@ -397,23 +462,23 @@ export async function initializeAdmin(client) {
   });
 
   const requireAuth = (req, res, next) => {
-    if (req.isAuthenticated()) return next();
+    if (req.session?.user) return next();
     if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'Unauthorized' });
-    if (readCookie(req, LOGGED_OUT_COOKIE)) return res.redirect('/logged-out');
-    return res.redirect('/auth/login');
+    return res.redirect(loginUrl());
   };
 
   // --- API --------------------------------------------------------------
 
   app.get('/api/session', requireAuth, (req, res) => {
-    const user = req.user ?? {};
+    const user = req.session?.user ?? {};
     const guild = client?.guilds?.cache?.first() ?? null;
     res.json({
       authenticated: true,
       user: {
-        name: user.displayName ?? user.name ?? user.username ?? 'Administrator',
-        email: user.emails?.[0]?.value ?? null,
-        picture: user.photos?.[0]?.value ?? null,
+        id: user.id ?? null,
+        name: user.displayName ?? user.username ?? 'Administrator',
+        email: null,
+        picture: user.avatar ?? null,
       },
       guild: guild
         ? {

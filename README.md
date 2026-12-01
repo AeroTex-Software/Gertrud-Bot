@@ -183,16 +183,24 @@ Konfiguration in `admin-config.json` (wird nicht ins Repository hochgeladen):
     "port": 3030,
     "publicUrl": "https://management.aerotex.maximilian-grimm.de",
     "secureCookies": true,
-    "auth": { "...": "OIDC-Zugangsdaten" }
+    "discord": {
+      "clientId": "",
+      "clientSecret": "OAuth2-Client-Secret der Bot-Application",
+      "allowedUserIds": ["1414700262941130927"]
+    }
   }
 }
 ```
 
-- `publicUrl` bestimmt die OIDC-Callback-URL (`<publicUrl>/auth/callback`) und die Log-Ausgabe. Alternativ per Umgebungsvariable `ADMIN_PUBLIC_URL`.
+- Die Anmeldung läuft ausschließlich über Discord (`/login` → „Via Discord fortfahren“).
+- `clientId` kann leer bleiben; dann wird die ID der Bot-Application verwendet.
+- `clientSecret` stammt aus dem Discord Developer Portal → *Applications → (Bot-App) → OAuth2 → Client Secret*. Alternativ per Umgebungsvariable `DISCORD_CLIENT_SECRET` (bzw. `DISCORD_CLIENT_ID`).
+- `allowedUserIds` sind die einzigen Discord-Konten mit Zugriff. Überschreibbar per `ADMIN_DISCORD_IDS` (kommagetrennt). Standard ist `1414700262941130927`.
+- Im Developer Portal muss `https://management.aerotex.maximilian-grimm.de/auth/discord/callback` als Redirect-URI eingetragen sein.
+- `publicUrl` bestimmt die Log-Ausgabe und sichere Cookies. Alternativ per Umgebungsvariable `ADMIN_PUBLIC_URL`.
 - `secureCookies` ist bei einer `https://`-Adresse automatisch aktiv und kann bei lokalem Testen über HTTP auf `false` gesetzt werden.
 - `SESSION_SECRET` in `.env` oder `admin.sessionSecret` in `admin-config.json` setzen; sonst wird ein unsicherer Standardwert verwendet.
-- Beim Identity Provider muss `https://management.aerotex.maximilian-grimm.de/auth/callback` als Redirect-URI eingetragen sein.
-- Der Reverse Proxy muss auf `http://127.0.0.1:3030` zeigen und `X-Forwarded-Proto`/`X-Forwarded-Host` weiterreichen.
+- Der Reverse Proxy muss **alle** Pfade an `http://127.0.0.1:3030` weiterreichen (kein SSO/Forward-Auth davor) und `X-Forwarded-Proto`/`X-Forwarded-Host` setzen.
 
 ## Deployment
 
