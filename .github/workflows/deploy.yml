@@ -214,25 +214,27 @@ jobs:
       - name: Bot neu starten
         if: steps.config.outputs.skip != 'true'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           BASE="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           AUTH="Authorization: Bearer ${API_KEY}"
           state() {
-            curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
-              "${BASE}/resources" | jq -r '.attributes.current_state'
+            local out
+            out=$(curl -sS -f --retry 3 --retry-delay 2 -H "${AUTH}" -H "Accept: application/json" \
+              "${BASE}/resources" 2>/dev/null | jq -r '.attributes.current_state' 2>/dev/null)
+            echo "${out:-unknown}"
           }
           power() {
-            local signal="$1"
-            local status
-            status=$(curl -sS -o /tmp/power.out -w '%{http_code}' -X POST "${BASE}/power" -H "${AUTH}" \
+            local signal="$1" status
+            status=$(curl -sS -o /tmp/power.out -w '%{http_code}' --retry 3 --retry-delay 2 \
+              -X POST "${BASE}/power" -H "${AUTH}" \
               -H "Accept: application/json" -H "Content-Type: application/json" \
-              -d "{\"signal\":\"${signal}\"}")
+              -d "{\"signal\":\"${signal}\"}" 2>/dev/null || echo "000")
             echo "Power-Signal ${signal}: HTTP ${status}"
-            if [ "${status}" -ge 300 ]; then
-              echo "::error::Power-Signal ${signal} fehlgeschlagen (HTTP ${status})."
-              cat /tmp/power.out || true
-              return 1
+            if [ "${status}" = "000" ] || [ "${status}" -ge 300 ] 2>/dev/null; then
+              echo "::warning::Power-Signal ${signal} nicht bestätigt (HTTP ${status})."
+              cat /tmp/power.out 2>/dev/null || true
             fi
+            return 0
           }
 
           STATE=$(state)
@@ -241,14 +243,16 @@ jobs:
 
           # Hängt der Server in "starting" oder "stopping", greifen normale
           # Stop/Start-Signale oft nicht. Dann hart beenden, damit der neue
-          # Code wirklich geladen wird.
+          # Code wirklich geladen wird. Der Panel-Status ist unzuverlässig,
+          # deshalb bricht dieser Schritt nie ab – die eigentliche Prüfung
+          # übernimmt der nächste Schritt per HTTP.
           case "${STATE}" in
             running|starting|stopping)
               if [ "${STATE}" = "running" ]; then
                 power stop
                 for i in $(seq 1 15); do
                   sleep 2
-                  STATE=$(state || echo "unknown")
+                  STATE=$(state)
                   echo "Warte auf Stop ... ${STATE} (${i}/15)"
                   [ "${STATE}" = "offline" ] && break
                 done
@@ -259,7 +263,7 @@ jobs:
               fi
               for i in $(seq 1 30); do
                 sleep 2
-                STATE=$(state || echo "unknown")
+                STATE=$(state)
                 echo "Warte auf offline ... ${STATE} (${i}/30)"
                 [ "${STATE}" = "offline" ] && break
               done
@@ -268,16 +272,13 @@ jobs:
 
           power start
 
-          # Der Panel-Status ist unzuverlässig und kann dauerhaft auf
-          # "starting" hängen bleiben, obwohl der Prozess bereits läuft.
-          # Deshalb hier nur beobachten und nicht hart abbrechen – die
-          # eigentliche Prüfung übernimmt der nächste Schritt per HTTP.
           for i in $(seq 1 15); do
             sleep 2
-            STATE=$(state || echo "unknown")
+            STATE=$(state)
             echo "Status nach Start ... ${STATE} (${i}/15)"
             [ "${STATE}" = "running" ] && break
           done
+          true
 
       - name: Verwaltung prüfen
         if: steps.config.outputs.skip != 'true'
