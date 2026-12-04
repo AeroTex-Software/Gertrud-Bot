@@ -11,9 +11,21 @@ import {
   ChannelType,
   EmbedBuilder,
 } from 'discord.js';
-import { channelId as configChannelId, token as discordToken } from './config.js';
+import { channelId as configChannelId, isSnowflake, token as discordToken } from './config.js';
 import { listActivity, recordActivity } from './lib/activity.js';
 import { addWarning, getStrikes, getWarnings } from './lib/automod.js';
+import {
+  DEFAULT_RELEASE_CHANNEL,
+  addRepo as addGithubRepo,
+  findRepoForPayload,
+  getRepo as getGithubRepo,
+  isDuplicateDelivery,
+  listRepos as listGithubRepos,
+  markDelivery,
+  postRelease as postGithubRelease,
+  removeRepo as removeGithubRepo,
+  verifySignature,
+} from './lib/github.js';
 import { listDms, markDmRead, recordDm, refreshDm, unreadDmCount } from './lib/inbox.js';
 import { logMod } from './lib/modlog.js';
 import { get, set } from './lib/store.js';
@@ -22,6 +34,10 @@ import { getSupabaseClient, loadDbProfiles as loadSupabaseProfiles, saveModActio
 const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
 const MEMBER_CACHE_TTL = 60_000;
 const MAX_TIMEOUT_MINUTES = 40_320;
+
+// GitHub-Webhook. Der Pfad wird auch GitHub gegenüber angezeigt.
+const GITHUB_WEBHOOK_PATH = '/webhooks/github';
+const GITHUB_RELEASE_CHANNEL = configChannelId('github') || DEFAULT_RELEASE_CHANNEL;
 
 // Auslastungs-Messwerte für das Dashboard. Alle zwei Minuten wird ein echter
 // Messpunkt (CPU-Last des Hosts, Gateway-Ping, Mitgliederzahl) gespeichert.
@@ -408,7 +424,16 @@ export async function initializeAdmin(client) {
 
   const app = express();
   app.set('trust proxy', trustProxy);
-  app.use(express.json());
+  // Rohdaten des Bodys aufbewahren, damit die GitHub-Webhook-Signatur
+  // gegen die unveränderten Bytes geprüft werden kann.
+  app.use(
+    express.json({
+      limit: '2mb',
+      verify: (req, _res, buf) => {
+        req.rawBody = buf;
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: true }));
 
   // Kein Caching der Verwaltungsoberfläche: nach dem Abmelden darf der
@@ -664,6 +689,130 @@ export async function initializeAdmin(client) {
         peak: points.length ? Math.max(...points.map((point) => point.cpu)) : null,
       },
     });
+  });
+
+  // --- GitHub-Webhook ---------------------------------------------------
+  // Öffentlicher Endpunkt ohne Login. GitHub signiert den Body mit dem
+  // Webhook-Secret; nur veröffentlichte Releases werden weitergegeben.
+  app.post(GITHUB_WEBHOOK_PATH, async (req, res) => {
+    try {
+      const event = String(req.get('x-github-event') ?? '');
+      const payload = req.body ?? {};
+
+      if (event === 'ping') return res.json({ ok: true, message: 'pong' });
+      if (event !== 'release') return res.status(204).end();
+
+      const repo = findRepoForPayload(payload);
+      if (!repo) return res.status(404).json({ error: 'Repository ist nicht verknüpft.' });
+
+      const signature = req.get('x-hub-signature-256');
+      if (!verifySignature(repo.secret, req.rawBody, signature)) {
+        console.warn(`[WebUI] GitHub-Signatur ungültig für ${repo.fullName}.`);
+        return res.status(401).json({ error: 'Signatur ungültig.' });
+      }
+
+      const delivery = req.get('x-github-delivery');
+      if (isDuplicateDelivery(delivery)) {
+        return res.json({ ok: true, duplicate: true });
+      }
+
+      const action = String(payload.action ?? '');
+      const release = payload.release;
+      if (!release || release.draft) return res.status(204).end();
+      if (action !== 'published' && action !== 'released') return res.status(204).end();
+
+      markDelivery(delivery);
+      await postGithubRelease(client, repo, release);
+
+      recordActivity({
+        kind: 'system',
+        title: `GitHub-Release ${repo.fullName}`,
+        detail: release.tag_name || release.name || 'Neues Release',
+      });
+      console.log(`[WebUI] GitHub-Release ${repo.fullName} ${release.tag_name} veröffentlicht.`);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error('[WebUI] GitHub-Webhook fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Release konnte nicht veröffentlicht werden.' });
+    }
+  });
+
+  const githubWebhookUrl = `${publicUrl}${GITHUB_WEBHOOK_PATH}`;
+
+  app.get('/api/github/repos', requireAuth, (req, res) => {
+    const repos = listGithubRepos().map((repo) => ({
+      id: repo.id,
+      fullName: repo.fullName,
+      htmlUrl: repo.htmlUrl,
+      description: repo.description ?? null,
+      private: Boolean(repo.private),
+      channelId: repo.channelId,
+      secret: repo.secret,
+      addedAt: repo.addedAt ?? null,
+      addedBy: repo.addedBy ?? null,
+    }));
+    res.json({ repos, webhookUrl: githubWebhookUrl, defaultChannelId: GITHUB_RELEASE_CHANNEL });
+  });
+
+  app.post('/api/github/repos', requireAuth, async (req, res) => {
+    const fullName = String(req.body?.fullName ?? '').trim();
+    const channelId = String(req.body?.channelId ?? '').trim() || GITHUB_RELEASE_CHANNEL;
+
+    if (!isSnowflake(channelId)) {
+      return res.status(400).json({ error: 'Bitte eine gültige Discord-Kanal-ID angeben.' });
+    }
+
+    try {
+      const repo = await addGithubRepo({
+        fullName,
+        channelId,
+        addedBy: req.session?.user?.displayName ?? 'Verwaltung',
+        token: process.env.GITHUB_TOKEN,
+      });
+      recordActivity({
+        kind: 'system',
+        title: 'GitHub-Repository verknüpft',
+        detail: repo.fullName,
+      });
+      res.json({ repo: { ...repo, webhookUrl: githubWebhookUrl } });
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/github/repos/:id', requireAuth, (req, res) => {
+    const removed = removeGithubRepo(req.params.id);
+    if (!removed) return res.status(404).json({ error: 'Repository nicht gefunden.' });
+
+    recordActivity({
+      kind: 'system',
+      title: 'GitHub-Repository entfernt',
+      detail: removed.fullName,
+    });
+    res.json({ ok: true });
+  });
+
+  app.post('/api/github/repos/:id/test', requireAuth, async (req, res) => {
+    const repo = getGithubRepo(req.params.id);
+    if (!repo) return res.status(404).json({ error: 'Repository nicht gefunden.' });
+
+    const sample = {
+      tag_name: 'v0.0.0-test',
+      name: 'Test-Release',
+      body: 'Dies ist eine Testnachricht aus dem AeroTex Control Center.\n\n- Formatierung\n- Button zum Release',
+      html_url: repo.htmlUrl,
+      prerelease: false,
+      draft: false,
+      published_at: new Date().toISOString(),
+      author: { login: 'aerotex', avatar_url: null },
+    };
+
+    try {
+      await postGithubRelease(client, repo, sample);
+      res.json({ ok: true });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
   });
 
   app.post('/api/bot/restart', requireAuth, (req, res) => {

@@ -1,0 +1,226 @@
+import crypto from 'node:crypto';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
+import { get, set } from './store.js';
+
+/**
+ * GitHub-Integration.
+ *
+ * Repositories werden in data/store.json unter dem Schlüssel `github`
+ * abgelegt. Der Bot lauscht ausschließlich auf das GitHub-Event `release`
+ * und postet nur veröffentlichte Releases in den konfigurierten Kanal.
+ */
+
+const STORE_KEY = 'github';
+const DELIVERY_KEY = 'github.deliveries';
+const MAX_DELIVERIES = 100;
+
+const REPO_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+
+/** Standardkanal für Release-Ankündigungen. */
+export const DEFAULT_RELEASE_CHANNEL = '1578515063277486191';
+
+function githubHeaders(token) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'Aerotex-Bot',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+/** Normalisiert eine Nutzereingabe zu `owner/repo` und prüft das Format. */
+export function normalizeRepoInput(input) {
+  const value = String(input ?? '')
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/\/+$/, '');
+
+  if (!REPO_PATTERN.test(value)) {
+    throw new Error('Bitte das Repository als owner/repo angeben.');
+  }
+  return value;
+}
+
+/** Fragt öffentliche Metadaten zu einem Repository ab (optional mit Token). */
+export async function fetchRepoMeta(fullName, token) {
+  const res = await fetch(`https://api.github.com/repos/${fullName}`, {
+    headers: githubHeaders(token),
+  });
+  if (!res.ok) return null;
+
+  const data = await res.json();
+  return {
+    repoId: data.id ?? null,
+    fullName: data.full_name ?? fullName,
+    htmlUrl: data.html_url ?? `https://github.com/${fullName}`,
+    description: data.description ?? null,
+    private: Boolean(data.private),
+  };
+}
+
+function readStore() {
+  const value = get(STORE_KEY, { repos: [] });
+  if (!value || typeof value !== 'object' || !Array.isArray(value.repos)) {
+    return { repos: [] };
+  }
+  return value;
+}
+
+export function listRepos() {
+  return readStore().repos;
+}
+
+export function getRepo(id) {
+  return readStore().repos.find((repo) => repo.id === id) ?? null;
+}
+
+export async function addRepo({ fullName, channelId, addedBy, token } = {}) {
+  const normalized = normalizeRepoInput(fullName);
+  const store = readStore();
+
+  if (store.repos.some((repo) => repo.fullName.toLowerCase() === normalized.toLowerCase())) {
+    throw new Error('Dieses Repository ist bereits verknüpft.');
+  }
+
+  const meta = await fetchRepoMeta(normalized, token).catch(() => null);
+  const [owner, name] = normalized.split('/');
+
+  const repo = {
+    id: crypto.randomUUID(),
+    owner,
+    name,
+    fullName: meta?.fullName ?? normalized,
+    repoId: meta?.repoId ?? null,
+    htmlUrl: meta?.htmlUrl ?? `https://github.com/${normalized}`,
+    description: meta?.description ?? null,
+    private: meta?.private ?? false,
+    secret: crypto.randomBytes(24).toString('hex'),
+    channelId: String(channelId || DEFAULT_RELEASE_CHANNEL).trim(),
+    addedAt: Date.now(),
+    addedBy: addedBy ?? null,
+  };
+
+  set(STORE_KEY, { repos: [...store.repos, repo] });
+  return repo;
+}
+
+export function removeRepo(id) {
+  const store = readStore();
+  const repo = store.repos.find((item) => item.id === id) ?? null;
+  if (!repo) return null;
+
+  set(STORE_KEY, { repos: store.repos.filter((item) => item.id !== id) });
+  return repo;
+}
+
+/** Findet das zum Webhook-Payload passende Repository (ID zuerst, dann Name). */
+export function findRepoForPayload(payload) {
+  const target = payload?.repository;
+  if (!target) return null;
+
+  const repos = listRepos();
+  if (target.id != null) {
+    const byId = repos.find((repo) => repo.repoId && String(repo.repoId) === String(target.id));
+    if (byId) return byId;
+  }
+
+  const fullName = String(target.full_name ?? '').toLowerCase();
+  return repos.find((repo) => repo.fullName.toLowerCase() === fullName) ?? null;
+}
+
+/** Prüft die GitHub-Signatur `X-Hub-Signature-256` gegen das Webhook-Secret. */
+export function verifySignature(secret, rawBody, signature) {
+  if (!secret || !rawBody || !signature) return false;
+
+  const expected = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(signature));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+/** Verhindert, dass GitHub-Zustellungen doppelt verarbeitet werden. */
+export function isDuplicateDelivery(deliveryId) {
+  if (!deliveryId) return false;
+  const list = get(DELIVERY_KEY, []);
+  return Array.isArray(list) && list.includes(deliveryId);
+}
+
+export function markDelivery(deliveryId) {
+  if (!deliveryId) return;
+  const list = get(DELIVERY_KEY, []);
+  const next = [deliveryId, ...(Array.isArray(list) ? list : [])].slice(0, MAX_DELIVERIES);
+  set(DELIVERY_KEY, next);
+}
+
+function truncate(value, max) {
+  const text = String(value ?? '').trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Baut die Discord-Nachricht für ein Release (Embed + Link-Buttons). */
+export function buildReleaseMessage(repo, release) {
+  const tag = release?.tag_name ?? '—';
+  const name = release?.name?.trim() || tag;
+  const body = release?.body?.trim();
+
+  const color = release?.prerelease ? 0xd8b573 : 0x34d07f;
+
+  const embed = new EmbedBuilder()
+    .setColor(color)
+    .setAuthor({
+      name: repo.fullName,
+      url: repo.htmlUrl,
+      iconURL: release?.author?.avatar_url ?? undefined,
+    })
+    .setTitle(name)
+    .setURL(release?.html_url ?? repo.htmlUrl)
+    .setDescription(
+      body ? truncate(body, 3900) : 'Keine Release-Notizen hinterlegt.',
+    )
+    .addFields(
+      { name: 'Tag', value: `\`${truncate(tag, 200)}\``, inline: true },
+      {
+        name: 'Autor',
+        value: release?.author?.login ? `@${truncate(release.author.login, 200)}` : '—',
+        inline: true,
+      },
+      {
+        name: 'Typ',
+        value: release?.prerelease ? 'Pre-Release' : 'Release',
+        inline: true,
+      },
+    )
+    .setFooter({ text: 'GitHub · Aerotex' })
+    .setTimestamp(release?.published_at ? new Date(release.published_at) : new Date());
+
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setLabel('Release ansehen')
+      .setStyle(ButtonStyle.Link)
+      .setURL(release?.html_url ?? repo.htmlUrl),
+    new ButtonBuilder()
+      .setLabel('Repository')
+      .setStyle(ButtonStyle.Link)
+      .setURL(repo.htmlUrl),
+  );
+
+  return { embeds: [embed], components: [row] };
+}
+
+/** Sendet die Release-Nachricht in den hinterlegten Discord-Kanal. */
+export async function postRelease(client, repo, release) {
+  const channel =
+    client?.channels?.cache?.get(repo.channelId)
+    ?? (await client?.channels?.fetch(repo.channelId).catch(() => null));
+
+  if (!channel?.isTextBased?.()) {
+    throw new Error(`Discord-Kanal ${repo.channelId} wurde nicht gefunden.`);
+  }
+
+  const message = buildReleaseMessage(repo, release);
+  return channel.send(message);
+}

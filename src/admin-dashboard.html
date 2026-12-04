@@ -947,6 +947,52 @@ button.ws-server{cursor:pointer;padding:0}
   border-radius:6px;padding:5px 9px;
 }
 
+/* ---------- GitHub ---------- */
+.gh-info{display:flex;gap:14px;align-items:flex-start;padding:16px;margin-bottom:var(--gap)}
+.gh-info-ico{
+  width:36px;height:36px;border-radius:9px;flex:none;
+  display:grid;place-items:center;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
+}
+.gh-info-ico svg{width:18px;height:18px}
+.gh-info-text{min-width:0}
+.gh-info-text b{display:block;font-size:12.5px;font-weight:600;margin-bottom:3px}
+.gh-info-text span{font-size:11.5px;color:var(--text-3);line-height:1.55}
+.gh-info-text em{font-style:normal;color:var(--text-2)}
+.gh-list{display:flex;flex-direction:column}
+.gh-repo{display:flex;gap:14px;align-items:flex-start;padding:16px;border-top:1px solid var(--line)}
+.gh-repo:first-child{border-top:none}
+.gh-repo-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:9px}
+.gh-repo-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gh-repo-title svg{width:16px;height:16px;color:var(--text-2);flex:none}
+.gh-repo-title b{font-size:13px;font-weight:600}
+.gh-badge{
+  font-family:var(--mono);font-size:10px;color:var(--text-3);
+  background:var(--surface-2);border:1px solid var(--line);
+  border-radius:999px;padding:2px 8px;
+}
+.gh-repo-desc{font-size:11.5px;color:var(--text-3);line-height:1.5}
+.gh-field{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gh-field > span{
+  font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text-3);font-weight:600;min-width:92px;
+}
+.gh-field code{
+  font-family:var(--mono);font-size:11px;color:var(--text-2);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+  padding:5px 9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.gh-copy{
+  border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);
+  border-radius:6px;padding:5px 10px;font-size:11px;font-weight:500;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.gh-copy:hover{background:var(--surface-3);color:var(--text)}
+.gh-repo-actions{display:flex;flex-direction:column;gap:8px;flex:none}
+.btn.danger{border-color:rgba(224,106,98,.35);color:#e5958f}
+.btn.danger:hover{background:rgba(224,106,98,.1);border-color:rgba(224,106,98,.5)}
+.gh-hint{font-size:11px;color:var(--text-3);line-height:1.55}
+
 /* ---------- Toast ---------- */
 .toast{
   position:fixed;bottom:22px;right:22px;z-index:260;
@@ -1026,6 +1072,9 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
   .page-head h1{font-size:19px}
   .log-badge{min-width:52px}
   .log-time{font-size:9px}
+  .gh-repo{flex-direction:column}
+  .gh-repo-actions{flex-direction:row;width:100%}
+  .gh-repo-actions .btn{flex:1}
 }
 @media(max-width:480px){
   .stat-grid{grid-template-columns:1fr}
@@ -1074,6 +1123,11 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
       </div>
 
       <div class="nav-label" style="margin-top:14px">Verwaltung</div>
+
+      <div class="nav-item" data-page="github" role="button" tabindex="0">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg></span>
+        <span>GitHub</span>
+      </div>
 
       <div class="nav-item" data-page="settings" role="button" tabindex="0">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
@@ -1526,6 +1580,40 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
         </div>
       </section>
 
+      <!-- ============ GITHUB ============ -->
+      <section class="page" id="page-github">
+        <div class="page-head">
+          <div>
+            <h1>GitHub</h1>
+            <p>Repositories verknüpfen – neue Releases landen automatisch formatiert in Discord.</p>
+          </div>
+          <button class="btn btn-primary" id="githubAddBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Repository hinzufügen
+          </button>
+        </div>
+
+        <div class="card gh-info">
+          <div class="gh-info-ico">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>
+          </div>
+          <div class="gh-info-text">
+            <b>Webhook in GitHub einrichten</b>
+            <span>Im Repository unter <em>Settings → Webhooks → Add webhook</em> die unten stehende Payload-URL eintragen, Content-Type <em>application/json</em> wählen und als Event nur <em>Releases</em> aktivieren. Das Secret aus der jeweiligen Zeile als „Secret“ hinterlegen.</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Repositories</span>
+            <span class="card-sub" id="githubCount">—</span>
+          </div>
+          <div class="gh-list" id="githubList">
+            <div class="list-empty">Repositories werden geladen …</div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ SETTINGS ============ -->
       <section class="page" id="page-settings">
         <div class="page-head">
@@ -1576,6 +1664,36 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
     <div class="dialog-foot" id="modFoot">
       <button class="dialog-btn ghost" type="button" id="modCancel">Abbrechen</button>
       <button class="dialog-btn primary" type="button" id="modConfirm">Ausführen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog-overlay" id="githubOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="githubTitle" style="width:min(480px,100%)">
+    <div class="dialog-head">
+      <div class="dialog-ava">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>
+      </div>
+      <div class="dialog-meta">
+        <h3 id="githubTitle">Repository hinzufügen</h3>
+        <p>GitHub-Webhook verknüpfen</p>
+      </div>
+      <button class="dialog-close" id="githubClose" type="button" aria-label="Schließen">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field">
+        <span>Repository</span>
+        <input id="ghRepoInput" type="text" placeholder="owner/repo" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <span>Discord-Kanal-ID</span>
+        <input id="ghChannelInput" type="text" autocomplete="off" spellcheck="false" />
+      </div>
+      <p class="gh-hint">Beim Hinzufügen wird automatisch ein Webhook-Secret erzeugt. URL und Secret danach in GitHub eintragen.</p>
+    </div>
+    <div class="dialog-foot">
+      <button class="dialog-btn ghost" type="button" id="githubCancel">Abbrechen</button>
+      <button class="dialog-btn primary" type="button" id="githubConfirm">Hinzufügen</button>
     </div>
   </div>
 </div>
@@ -1709,7 +1827,17 @@ const els = {
   logList: document.getElementById('logList'),
   logCount: document.getElementById('logCount'),
   logsRefresh: document.getElementById('logsRefresh'),
+  githubList: document.getElementById('githubList'),
+  githubCount: document.getElementById('githubCount'),
+  githubAddBtn: document.getElementById('githubAddBtn'),
+  githubOverlay: document.getElementById('githubOverlay'),
+  githubConfirm: document.getElementById('githubConfirm'),
+  githubCancel: document.getElementById('githubCancel'),
+  githubClose: document.getElementById('githubClose'),
+  ghRepoInput: document.getElementById('ghRepoInput'),
+  ghChannelInput: document.getElementById('ghChannelInput'),
   confirmOverlay: document.getElementById('confirmOverlay'),
+  confirmTitle: document.getElementById('confirmTitle'),
   confirmText: document.getElementById('confirmText'),
   confirmOk: document.getElementById('confirmOk'),
   confirmCancel: document.getElementById('confirmCancel'),
@@ -1721,6 +1849,7 @@ const PAGE_TITLES = {
   tools: 'Server',
   botlogin: 'Bot-Konsole',
   members: 'Mitglieder',
+  github: 'GitHub',
   settings: 'Einstellungen',
   logs: 'Logs',
   inbox: 'Support',
@@ -1831,6 +1960,9 @@ function openPage(pageId) {
   }
   if (pageId === 'logs') {
     loadLogs();
+  }
+  if (pageId === 'github') {
+    loadGithub();
   }
   if (pageId === 'overview') {
     loadActivity();
@@ -2185,18 +2317,34 @@ document.querySelectorAll('#rangeTabs .seg-btn').forEach((button) => {
 
 if (els.logsRefresh) els.logsRefresh.addEventListener('click', () => loadLogs());
 
-/* ---------- Neustart ---------- */
-function askRestart() {
+/* ---------- Bestätigung / Neustart ---------- */
+let confirmAction = null;
+
+function askConfirm({ title, text, okLabel = 'Bestätigen', danger = false, onOk }) {
   if (!els.confirmOverlay) return;
-  els.confirmText.textContent =
-    'Die Discord-Verbindung des Bots wird getrennt und neu aufgebaut. Das Control Center bleibt dabei erreichbar.';
+  els.confirmTitle.textContent = title;
+  els.confirmText.textContent = text;
+  els.confirmOk.textContent = okLabel;
+  els.confirmOk.classList.toggle('danger', danger);
+  els.confirmOk.classList.toggle('primary', !danger);
+  confirmAction = onOk;
   els.confirmOverlay.hidden = false;
   els.confirmOk.disabled = false;
   setTimeout(() => els.confirmOk.focus(), 30);
 }
 
+function askRestart() {
+  askConfirm({
+    title: 'Server neu starten?',
+    text: 'Die Discord-Verbindung des Bots wird getrennt und neu aufgebaut. Das Control Center bleibt dabei erreichbar.',
+    okLabel: 'Neu starten',
+    onOk: restartBot,
+  });
+}
+
 function closeConfirm() {
   if (els.confirmOverlay) els.confirmOverlay.hidden = true;
+  confirmAction = null;
 }
 
 async function restartBot() {
@@ -2220,11 +2368,213 @@ async function restartBot() {
   }
 }
 
-els.confirmOk?.addEventListener('click', restartBot);
+els.confirmOk?.addEventListener('click', () => confirmAction?.());
 els.confirmCancel?.addEventListener('click', closeConfirm);
 els.confirmClose?.addEventListener('click', closeConfirm);
 els.confirmOverlay?.addEventListener('click', (event) => {
   if (event.target === els.confirmOverlay) closeConfirm();
+});
+
+/* ---------- GitHub ---------- */
+const GH_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.27.73-1.56-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.2.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>';
+
+let githubRepos = [];
+let githubWebhookUrl = '';
+let githubDefaultChannel = '';
+
+async function loadGithub() {
+  if (!els.githubList) return;
+
+  try {
+    const res = await fetch('/api/github/repos', { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Repositories konnten nicht geladen werden.');
+
+    githubWebhookUrl = data.webhookUrl ?? '';
+    githubDefaultChannel = String(data.defaultChannelId ?? '');
+    renderGithub(data.repos ?? []);
+  } catch (error) {
+    els.githubList.innerHTML = `<div class="list-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function renderGithub(repos) {
+  githubRepos = repos;
+
+  if (els.githubCount) {
+    els.githubCount.textContent =
+      repos.length === 1 ? '1 Repository' : `${repos.length} Repositories`;
+  }
+
+  if (!repos.length) {
+    els.githubList.innerHTML =
+      '<div class="list-empty">Noch keine Repositories verknüpft. Füge oben dein erstes Repository hinzu.</div>';
+    return;
+  }
+
+  els.githubList.innerHTML = repos.map(githubRepoHtml).join('');
+}
+
+function githubRepoHtml(repo) {
+  const channel = escapeHtml(repo.channelId ?? '');
+  return `<div class="gh-repo" data-repo-id="${escapeHtml(repo.id)}">
+    <div class="gh-repo-main">
+      <div class="gh-repo-title">
+        ${GH_ICON}
+        <b>${escapeHtml(repo.fullName)}</b>
+        <span class="gh-badge">Releases → #${channel}</span>
+      </div>
+      ${repo.description ? `<p class="gh-repo-desc">${escapeHtml(repo.description)}</p>` : ''}
+      <div class="gh-field">
+        <span>Webhook-URL</span>
+        <code>${escapeHtml(repo.webhookUrl || githubWebhookUrl)}</code>
+        <button class="gh-copy" type="button" data-copy-url>Kopieren</button>
+      </div>
+      <div class="gh-field">
+        <span>Secret</span>
+        <code data-secret>${'•'.repeat(20)}</code>
+        <button class="gh-copy" type="button" data-reveal-secret>Anzeigen</button>
+        <button class="gh-copy" type="button" data-copy-secret>Kopieren</button>
+      </div>
+    </div>
+    <div class="gh-repo-actions">
+      <button class="btn" type="button" data-gh-test>Test senden</button>
+      <button class="btn danger" type="button" data-gh-delete>Entfernen</button>
+    </div>
+  </div>`;
+}
+
+async function copyText(text, message) {
+  if (!text) return toast('Nichts zu kopieren.', 'err');
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(message);
+  } catch {
+    toast('Kopieren nicht möglich.', 'err');
+  }
+}
+
+function toggleSecret(repo, button) {
+  const code = button.closest('.gh-field')?.querySelector('[data-secret]');
+  if (!code) return;
+  const hidden = code.dataset.hidden !== '0';
+  code.textContent = hidden ? repo.secret : '•'.repeat(20);
+  code.dataset.hidden = hidden ? '0' : '1';
+  button.textContent = hidden ? 'Verbergen' : 'Anzeigen';
+}
+
+els.githubList?.addEventListener('click', (event) => {
+  const row = event.target.closest('[data-repo-id]');
+  if (!row) return;
+  const repo = githubRepos.find((item) => item.id === row.dataset.repoId);
+  if (!repo) return;
+
+  if (event.target.closest('[data-copy-url]')) {
+    return copyText(repo.webhookUrl || githubWebhookUrl, 'Webhook-URL kopiert.');
+  }
+  if (event.target.closest('[data-copy-secret]')) {
+    return copyText(repo.secret, 'Secret kopiert.');
+  }
+  if (event.target.closest('[data-reveal-secret]')) {
+    return toggleSecret(repo, event.target.closest('[data-reveal-secret]'));
+  }
+  if (event.target.closest('[data-gh-test]')) return testGithubRepo(repo);
+  if (event.target.closest('[data-gh-delete]')) return askDeleteGithubRepo(repo);
+});
+
+async function testGithubRepo(repo) {
+  try {
+    const res = await fetch(`/api/github/repos/${repo.id}/test`, { method: 'POST' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Test fehlgeschlagen.');
+    toast('Test-Release gesendet.');
+  } catch (error) {
+    toast(error.message, 'err');
+  }
+}
+
+function askDeleteGithubRepo(repo) {
+  askConfirm({
+    title: 'Repository entfernen?',
+    text: `„${repo.fullName}“ wird nicht mehr überwacht. Neue Releases werden dann nicht mehr gepostet.`,
+    okLabel: 'Entfernen',
+    danger: true,
+    onOk: async () => {
+      els.confirmOk.disabled = true;
+      try {
+        const res = await fetch(`/api/github/repos/${repo.id}`, { method: 'DELETE' });
+        if (res.status === 401) return window.location.replace('/logged-out');
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Entfernen fehlgeschlagen.');
+
+        closeConfirm();
+        toast(`${repo.fullName} entfernt.`);
+        await loadGithub();
+      } catch (error) {
+        els.confirmOk.disabled = false;
+        toast(error.message, 'err');
+      }
+    },
+  });
+}
+
+function openGithubDialog() {
+  if (!els.githubOverlay) return;
+  els.ghRepoInput.value = '';
+  els.ghChannelInput.value = githubDefaultChannel;
+  els.githubOverlay.hidden = false;
+  els.githubConfirm.disabled = false;
+  setTimeout(() => els.ghRepoInput?.focus(), 30);
+}
+
+function closeGithubDialog() {
+  if (els.githubOverlay) els.githubOverlay.hidden = true;
+}
+
+async function submitGithubRepo() {
+  const fullName = (els.ghRepoInput?.value ?? '').trim();
+  const channelId = (els.ghChannelInput?.value ?? '').trim();
+  if (!fullName) return toast('Bitte ein Repository angeben (owner/repo).', 'err');
+
+  els.githubConfirm.disabled = true;
+  try {
+    const res = await fetch('/api/github/repos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName, channelId }),
+    });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Repository konnte nicht hinzugefügt werden.');
+
+    closeGithubDialog();
+    toast(`${data.repo?.fullName ?? fullName} hinzugefügt.`);
+    await loadGithub();
+  } catch (error) {
+    toast(error.message, 'err');
+  } finally {
+    els.githubConfirm.disabled = false;
+  }
+}
+
+els.githubAddBtn?.addEventListener('click', openGithubDialog);
+els.githubConfirm?.addEventListener('click', submitGithubRepo);
+els.githubCancel?.addEventListener('click', closeGithubDialog);
+els.githubClose?.addEventListener('click', closeGithubDialog);
+els.githubOverlay?.addEventListener('click', (event) => {
+  if (event.target === els.githubOverlay) closeGithubDialog();
+});
+els.ghRepoInput?.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    submitGithubRepo();
+  }
 });
 
 /* ---------- Bot-Konsole ---------- */
