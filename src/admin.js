@@ -10,6 +10,8 @@ import {
   ButtonStyle,
   ChannelType,
   EmbedBuilder,
+  OverwriteType,
+  PermissionFlagsBits,
 } from 'discord.js';
 import { channelId as configChannelId, isSnowflake, token as discordToken } from './config.js';
 import { listActivity, recordActivity } from './lib/activity.js';
@@ -30,6 +32,7 @@ import { listDms, markDmRead, recordDm, refreshDm, unreadDmCount } from './lib/i
 import { logMod } from './lib/modlog.js';
 import { get, set } from './lib/store.js';
 import { getSupabaseClient, loadDbProfiles as loadSupabaseProfiles, saveModAction, saveUser } from './lib/supabase.js';
+import { closeTicketChannel, createTicketChannel, listTicketRecords } from './lib/tickets.js';
 
 const LOGGED_OUT_COOKIE = 'aerotex_logged_out';
 const MEMBER_CACHE_TTL = 60_000;
@@ -1330,6 +1333,199 @@ export async function initializeAdmin(client) {
     } catch (error) {
       console.error('[WebUI] DM senden fehlgeschlagen:', error.message);
       res.status(500).json({ error: 'Nachricht konnte nicht gesendet werden.' });
+    }
+  });
+
+  // --- Tickets ----------------------------------------------------------
+
+  const TICKET_CATEGORY_ID = configChannelId('ticketCategory');
+
+  // Baut einen einheitlichen Listeneintrag für ein Ticket – aus dem gespeicherten
+  // Datensatz und/oder dem Discord-Kanal (z. B. Einspruch-Tickets ohne Datensatz).
+  async function ticketListItem(guild, channelId, record, channel) {
+    let ownerId = record?.userId ?? null;
+
+    if (!ownerId && channel?.permissionOverwrites?.cache) {
+      const botId = guild.members.me?.id ?? client?.user?.id;
+      for (const [id, overwrite] of channel.permissionOverwrites.cache) {
+        if (overwrite.type !== OverwriteType.Member) continue;
+        if (id === botId) continue;
+        if (overwrite.allow.has(PermissionFlagsBits.ViewChannel)) {
+          ownerId = id;
+          break;
+        }
+      }
+    }
+
+    let user = null;
+    if (ownerId) {
+      user =
+        client?.users?.cache?.get(ownerId) ??
+        (await client.users.fetch(ownerId).catch(() => null));
+    }
+
+    return {
+      id: channelId,
+      channelId,
+      name: channel?.name ?? null,
+      status: record?.status ?? (channel ? 'open' : 'closed'),
+      reason: record?.reason ?? null,
+      openedAt: record?.openedAt ?? channel?.createdTimestamp ?? null,
+      closedAt: record?.closedAt ?? null,
+      userId: ownerId,
+      username: user?.username ?? null,
+      displayName: user?.globalName ?? user?.username ?? null,
+      handle: user ? `@${user.username}` : null,
+      avatar: user?.displayAvatarURL?.({ extension: 'png', size: 64 }) ?? null,
+      inGuild: ownerId ? guild.members.cache.has(ownerId) : false,
+      exists: Boolean(channel),
+    };
+  }
+
+  app.get('/api/tickets', requireAuth, async (req, res) => {
+    const guild = guildOf();
+    if (!guild) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+
+    try {
+      const records = listTicketRecords();
+      const channelIds = new Set(Object.keys(records));
+
+      for (const channel of guild.channels.cache.values()) {
+        if (TICKET_CATEGORY_ID && channel.parentId === TICKET_CATEGORY_ID) {
+          channelIds.add(channel.id);
+        }
+      }
+
+      const tickets = [];
+      for (const channelId of channelIds) {
+        const record = records[channelId] ?? null;
+        if (record?.guildId && guild.id && record.guildId !== guild.id) continue;
+        const channel = guild.channels.cache.get(channelId) ?? null;
+        // Ohne Kanal gibt es nichts anzuzeigen (gelöschte/geschlossene Tickets).
+        if (!channel) continue;
+        tickets.push(await ticketListItem(guild, channelId, record, channel));
+      }
+
+      tickets.sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+        return (b.openedAt ?? 0) - (a.openedAt ?? 0);
+      });
+
+      res.json({ tickets });
+    } catch (error) {
+      console.error('[WebUI] Tickets laden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Tickets konnten nicht geladen werden.' });
+    }
+  });
+
+  app.get('/api/tickets/:channelId/messages', requireAuth, async (req, res) => {
+    const guild = guildOf();
+    if (!guild) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+
+    const { channelId } = req.params;
+    if (!isSnowflake(channelId)) return res.status(400).json({ error: 'Ungültige Kanal-ID.' });
+
+    try {
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+      if (!channel || !channel.isTextBased?.()) {
+        return res.status(404).json({ error: 'Ticket nicht gefunden.' });
+      }
+
+      const record = listTicketRecords()[channelId] ?? null;
+      const messages = await fetchMessages(channel, { limit: 50 });
+
+      res.json({
+        ticket: await ticketListItem(guild, channelId, record, channel),
+        messages,
+      });
+    } catch (error) {
+      console.error('[WebUI] Ticket laden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Nachrichten konnten nicht geladen werden.' });
+    }
+  });
+
+  app.post('/api/tickets/:channelId/send', requireAuth, async (req, res) => {
+    const guild = guildOf();
+    if (!guild) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+
+    const { channelId } = req.params;
+    const content = String(req.body?.content ?? '').trim();
+    if (!content) return res.status(400).json({ error: 'Nachricht ist leer.' });
+    if (!isSnowflake(channelId)) return res.status(400).json({ error: 'Ungültige Kanal-ID.' });
+
+    try {
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+      if (!channel || !channel.isTextBased?.()) {
+        return res.status(404).json({ error: 'Ticket nicht gefunden.' });
+      }
+
+      const message = await channel.send({
+        content: content.slice(0, 2000),
+        allowedMentions: { parse: [] },
+      });
+
+      res.json({ ok: true, messageId: message.id });
+    } catch (error) {
+      console.error('[WebUI] Ticket senden fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Nachricht konnte nicht gesendet werden.' });
+    }
+  });
+
+  app.post('/api/tickets', requireAuth, async (req, res) => {
+    const guild = guildOf();
+    if (!guild) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+
+    const userId = String(req.body?.userId ?? '').trim();
+    const reason = String(req.body?.reason ?? '').trim();
+    if (!isSnowflake(userId)) return res.status(400).json({ error: 'Ungültige Nutzer-ID.' });
+
+    try {
+      const user = await client.users.fetch(userId).catch(() => null);
+      if (!user) return res.status(404).json({ error: 'Nutzer nicht gefunden.' });
+
+      const existingId = Object.entries(listTicketRecords()).find(
+        ([, ticket]) =>
+          ticket.guildId === guild.id && ticket.userId === user.id && ticket.status === 'open',
+      )?.[0];
+
+      if (existingId && guild.channels.cache.has(existingId)) {
+        return res.status(409).json({
+          error: 'Für dieses Mitglied ist bereits ein Ticket offen.',
+          channelId: existingId,
+        });
+      }
+
+      const channel = await createTicketChannel(guild, user, reason || 'Über das WebUI erstellt.');
+      res.json({ ok: true, channelId: channel.id });
+    } catch (error) {
+      console.error('[WebUI] Ticket erstellen fehlgeschlagen:', error.message);
+      res.status(500).json({ error: error.message || 'Ticket konnte nicht erstellt werden.' });
+    }
+  });
+
+  app.post('/api/tickets/:channelId/close', requireAuth, async (req, res) => {
+    const guild = guildOf();
+    if (!guild) return res.status(503).json({ error: 'Bot ist noch nicht bereit.' });
+
+    const { channelId } = req.params;
+    if (!isSnowflake(channelId)) return res.status(400).json({ error: 'Ungültige Kanal-ID.' });
+
+    try {
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+      if (!channel) return res.status(404).json({ error: 'Ticket nicht gefunden.' });
+
+      const sessionUser = req.session?.user ?? null;
+      const closedBy = {
+        id: sessionUser?.id ?? client?.user?.id ?? null,
+        tag: sessionUser?.username ?? client?.user?.username ?? 'WebUI',
+        username: sessionUser?.username ?? client?.user?.username ?? 'WebUI',
+      };
+
+      await closeTicketChannel(channel, closedBy);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error('[WebUI] Ticket schließen fehlgeschlagen:', error.message);
+      res.status(500).json({ error: 'Ticket konnte nicht geschlossen werden.' });
     }
   });
 

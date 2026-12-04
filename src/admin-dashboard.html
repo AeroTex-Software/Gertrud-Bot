@@ -621,21 +621,133 @@ button.ws-server{cursor:pointer;padding:0}
 }
 .member-more:hover{background:var(--surface-3);color:var(--text)}
 
-/* ---------- Posteingang / DMs ---------- */
-.inbox-cta{
-  display:inline-flex;align-items:center;gap:7px;
-  padding:8px 13px;border-radius:8px;cursor:pointer;
-  background:var(--accent);border:1px solid var(--accent);color:#05170c;
-  font-size:12px;font-weight:600;
-}
-.inbox-cta svg{width:15px;height:15px}
-.inbox-cta:hover{background:#45db8c}
-.inbox-card{
-  display:grid;grid-template-columns:288px minmax(0,1fr);
-  height:calc(100vh - 236px);min-height:420px;
+/* ---------- Support (DMs & Tickets) ---------- */
+.support-card{
+  display:flex;flex-direction:column;
+  height:calc(100vh - 200px);min-height:460px;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
   overflow:hidden;
 }
+.support-tabs{
+  display:flex;align-items:center;gap:4px;flex:none;
+  padding:8px 10px;border-bottom:1px solid var(--line);background:var(--sidebar-bg);
+}
+.support-tabs .spacer{flex:1}
+.support-tab{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:7px 12px;border-radius:8px;cursor:pointer;font-family:inherit;
+  border:1px solid transparent;background:transparent;color:var(--text-3);
+  font-size:12px;font-weight:600;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.support-tab svg{width:14px;height:14px}
+.support-tab:hover{color:var(--text-2);background:var(--surface-2)}
+.support-tab.active{color:var(--text);background:var(--surface-3);border-color:var(--line-2)}
+.support-count{
+  margin-left:1px;font-family:var(--mono);font-size:9px;color:var(--text-3);
+  padding:1px 5px;border-radius:999px;background:var(--surface-3);border:1px solid var(--line);
+}
+.support-count:empty{display:none}
+.support-new{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 12px;border-radius:8px;cursor:pointer;font-family:inherit;
+  background:var(--accent);border:1px solid var(--accent);color:#05170c;
+  font-size:12px;font-weight:600;
+}
+.support-new svg{width:14px;height:14px}
+.support-new:hover{background:#45db8c}
+.support-close{
+  flex:none;width:30px;height:30px;border-radius:50%;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--text-3);
+  display:grid;place-items:center;
+}
+.support-close svg{width:15px;height:15px}
+.support-close:hover{background:var(--surface-3);color:var(--text)}
+.support-body{display:grid;grid-template-columns:288px minmax(0,1fr);flex:1;min-height:0}
+.support-body.with-info{grid-template-columns:288px minmax(0,1fr) 300px}
+.support-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--sidebar-bg)}
+.support-side-top{display:flex;align-items:center;gap:10px;padding:13px 13px 9px}
+.support-side-title{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.support-side-title b{font-size:12.5px;font-weight:600;color:var(--text)}
+.support-side-title span{font-family:var(--mono);font-size:9.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Ticketinfos */
+.support-info{
+  display:flex;flex-direction:column;min-height:0;
+  border-left:1px solid var(--line);background:var(--sidebar-bg);
+}
+.support-info[hidden]{display:none}
+.support-info-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 13px;border-bottom:1px solid var(--line);flex:none;
+  font-size:12.5px;font-weight:600;color:var(--text);
+}
+.support-info-close{
+  flex:none;width:24px;height:24px;border-radius:6px;cursor:pointer;
+  border:1px solid transparent;background:transparent;color:var(--text-3);
+  display:grid;place-items:center;
+}
+.support-info-close svg{width:13px;height:13px}
+.support-info-close:hover{background:var(--surface-3);color:var(--text)}
+.support-info-body{flex:1;min-height:0;overflow-y:auto;padding:14px 13px;display:flex;flex-direction:column;gap:14px}
+.support-info-field{display:flex;flex-direction:column;gap:3px}
+.support-info-field span{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.support-info-field b{font-size:12.5px;font-weight:600;color:var(--text-2);word-break:break-word}
+.support-info-field p{font-size:12px;color:var(--text-2);line-height:1.55;margin:0;white-space:pre-wrap;word-break:break-word}
+.support-info-user{display:flex;align-items:center;gap:10px}
+.support-info-user .dm-ava{width:38px;height:38px}
+.support-info-user .txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.support-info-user .txt b{font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.support-info-user .txt span{font-family:var(--mono);font-size:10px;color:var(--text-3)}
+.support-info-badge{
+  display:inline-flex;align-items:center;gap:5px;align-self:flex-start;
+  font-size:10px;font-weight:600;padding:3px 9px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);
+}
+.support-info-badge.closed{background:var(--surface-3);color:var(--text-3);border-color:var(--line)}
+.support-info-actions{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.support-danger{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 12px;border-radius:8px;cursor:pointer;font-family:inherit;
+  background:transparent;border:1px solid rgba(255,90,78,.4);color:#ff7a70;
+  font-size:12px;font-weight:600;
+}
+.support-danger svg{width:14px;height:14px}
+.support-danger:hover{background:rgba(255,90,78,.12)}
+
+/* Chat-Sprechblasen */
+.inbox-thread.bubbles{display:flex;flex-direction:column;gap:14px;padding:16px 18px 22px}
+.bubble{display:flex;gap:10px;max-width:100%}
+.bubble.out{flex-direction:row-reverse}
+.bubble-ava{
+  width:30px;height:30px;border-radius:8px;flex:none;overflow:hidden;
+  display:grid;place-items:center;background:var(--surface-3);border:1px solid var(--line);
+  font-size:11px;font-weight:600;color:var(--text-2);
+}
+.bubble-ava img{width:100%;height:100%;object-fit:cover}
+.bubble-col{display:flex;flex-direction:column;min-width:0;max-width:min(78%,640px)}
+.bubble.out .bubble-col{align-items:flex-end}
+.bubble-meta{display:flex;align-items:baseline;gap:7px;margin:0 4px 4px}
+.bubble.out .bubble-meta{flex-direction:row-reverse}
+.bubble-author{font-size:11.5px;font-weight:600;color:var(--text-2)}
+.bubble-time{font-size:9px;color:var(--text-3);font-family:var(--mono)}
+.bubble-bot{
+  font-size:8.5px;font-weight:700;letter-spacing:.06em;
+  padding:1px 4px;border-radius:3px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);
+}
+.bubble-text{
+  padding:9px 12px;border-radius:13px;
+  background:var(--surface-2);border:1px solid var(--line);
+  font-size:12.5px;color:var(--text-2);line-height:1.55;
+  white-space:pre-wrap;word-break:break-word;
+}
+.bubble.in .bubble-text{border-top-left-radius:4px}
+.bubble.out .bubble-text{
+  background:var(--accent-soft);border-color:var(--accent-line);color:var(--text);
+  border-top-right-radius:4px;
+}
+.bubble .msg-img,.bubble .msg-file,.bubble .msg-embed,.bubble .reactions{max-width:100%}
 .inbox-side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--sidebar-bg)}
 .inbox-side-top{display:flex;align-items:center;gap:10px;padding:13px 13px 9px}
 .inbox-side-title{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
@@ -668,6 +780,7 @@ button.ws-server{cursor:pointer;padding:0}
 .dm-item.unread{background:var(--accent-soft);border-color:rgba(52,208,127,.12)}
 .dm-item.active{background:var(--surface-3);border-color:var(--line-2)}
 .dm-item.active.unread{background:rgba(52,208,127,.14);border-color:var(--accent-line)}
+.dm-item.closed{opacity:.62}
 .dm-ava{
   width:32px;height:32px;border-radius:7px;flex:none;
   display:grid;place-items:center;overflow:hidden;
@@ -1057,8 +1170,10 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
 @media(max-width:760px){
   .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .quick-grid{grid-template-columns:1fr}
-  .inbox-card{grid-template-columns:1fr;height:auto;min-height:0}
-  .inbox-side{border-right:none;border-bottom:1px solid var(--line);max-height:290px}
+  .support-card{height:auto;min-height:0}
+  .support-body,.support-body.with-info{grid-template-columns:1fr}
+  .support-side{border-right:none;border-bottom:1px solid var(--line);max-height:290px}
+  .support-info{border-left:none;border-top:1px solid var(--line)}
   .inbox-main{min-height:420px}
   .inbox-thread{max-height:46vh}
   .members-page{grid-template-columns:1fr}
@@ -1517,66 +1632,92 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
         </div>
       </section>
 
-      <!-- ============ POSTEINGANG ============ -->
+      <!-- ============ SUPPORT ============ -->
       <section class="page" id="page-inbox">
         <div class="page-head">
           <div>
             <h1>Support</h1>
-            <p>Direktnachrichten des Bots – lesen, beantworten und neue Gespräche starten.</p>
+            <p>Direktnachrichten und Tickets des Bots – lesen, beantworten und verwalten.</p>
           </div>
-          <button class="inbox-cta" id="newDmBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            Neue DM
-          </button>
         </div>
 
-        <div class="inbox-card">
-          <aside class="inbox-side">
-            <div class="inbox-side-top">
-              <div class="inbox-side-title">
-                <b>Unterhaltungen</b>
-                <span id="inboxMeta">wird geladen …</span>
+        <div class="support-card">
+          <div class="support-tabs" role="tablist" aria-label="Support">
+            <button class="support-tab active" type="button" role="tab" data-support-tab="dms" aria-selected="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
+              Direktnachrichten
+              <span class="support-count" id="dmCount"></span>
+            </button>
+            <button class="support-tab" type="button" role="tab" data-support-tab="tickets" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M15 5v14" stroke-dasharray="2 2.4"/></svg>
+              Tickets
+              <span class="support-count" id="ticketCount"></span>
+            </button>
+            <button class="support-new" id="supportNew" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              Neu
+            </button>
+            <span class="spacer"></span>
+            <button class="support-close" id="supportClose" type="button" title="Support schließen" aria-label="Support schließen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="support-body" id="supportBody">
+            <aside class="support-side">
+              <div class="support-side-top">
+                <div class="support-side-title">
+                  <b id="supportListTitle">Unterhaltungen</b>
+                  <span id="supportMeta">wird geladen …</span>
+                </div>
               </div>
-              <button class="inbox-new" id="newDmQuick" type="button" title="Neue Direktnachricht" aria-label="Neue Direktnachricht">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-              </button>
-            </div>
 
-            <label class="inbox-search">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
-              <input id="dmFilter" type="search" placeholder="Unterhaltungen durchsuchen" autocomplete="off" />
-            </label>
+              <label class="inbox-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+                <input id="supportFilter" type="search" placeholder="Suchen" autocomplete="off" />
+              </label>
 
-            <div class="inbox-list" id="dmList"></div>
-          </aside>
+              <div class="inbox-list" id="supportList"></div>
+            </aside>
 
-          <section class="inbox-main">
-            <header class="inbox-thread-head">
-              <div class="dm-ava" id="activeDmAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
-              <div class="inbox-thread-meta">
-                <b id="activeDmName">Unterhaltung wählen</b>
-                <span id="activeDmTag">—</span>
+            <section class="inbox-main">
+              <header class="inbox-thread-head">
+                <div class="dm-ava" id="supportAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
+                <div class="inbox-thread-meta">
+                  <b id="supportName">Unterhaltung wählen</b>
+                  <span id="supportTag">—</span>
+                </div>
+                <span class="inbox-thread-state" id="supportState"></span>
+              </header>
+
+              <div class="inbox-thread bubbles" id="supportChat">
+                <div class="ws-empty">
+                  <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
+                  <h3>Support</h3>
+                  <p>Wähle links eine Unterhaltung oder ein Ticket – oder starte mit „Neu“.</p>
+                </div>
               </div>
-              <span class="inbox-thread-state" id="activeDmState"></span>
-            </header>
 
-            <div class="inbox-thread" id="dmBody">
-              <div class="ws-empty">
-                <div class="glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></div>
-                <h3>Posteingang</h3>
-                <p>Wähle links eine Unterhaltung oder starte eine neue Direktnachricht.</p>
+              <div class="inbox-composer">
+                <div class="composer-box">
+                  <textarea id="supportInput" rows="1" placeholder="Nachricht senden…" disabled></textarea>
+                  <button class="send" id="supportSend" disabled title="Senden">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                  </button>
+                </div>
               </div>
-            </div>
+            </section>
 
-            <div class="inbox-composer">
-              <div class="composer-box">
-                <textarea id="dmInput" rows="1" placeholder="Direktnachricht als Bot senden…" disabled></textarea>
-                <button class="send" id="dmSend" disabled title="Senden">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            <aside class="support-info" id="supportInfo" hidden>
+              <div class="support-info-head">
+                <span>Ticketinfos</span>
+                <button class="support-info-close" id="supportInfoClose" type="button" title="Infos ausblenden" aria-label="Infos ausblenden">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
                 </button>
               </div>
-            </div>
-          </section>
+              <div class="support-info-body" id="supportInfoBody"></div>
+            </aside>
+          </div>
         </div>
       </section>
 
@@ -1738,11 +1879,16 @@ const state = {
   members: null,
   memberRoles: null,
   activeRoleId: null,
+  supportTab: 'dms',
   conversations: null,
   activeDm: null,
-  dmFilter: '',
+  tickets: null,
+  activeTicket: null,
+  supportFilter: '',
   dmLastId: null,
   dmCount: 0,
+  ticketLastId: null,
+  ticketCount: 0,
 };
 
 /* ---------- Icons ---------- */
@@ -1792,17 +1938,25 @@ const els = {
   memberList: document.getElementById('memberList'),
   memberViewTitle: document.getElementById('memberViewTitle'),
   memberViewCount: document.getElementById('memberViewCount'),
-  dmList: document.getElementById('dmList'),
-  dmBody: document.getElementById('dmBody'),
-  dmInput: document.getElementById('dmInput'),
-  dmSend: document.getElementById('dmSend'),
-  dmFilter: document.getElementById('dmFilter'),
-  inboxMeta: document.getElementById('inboxMeta'),
-  activeDmAvatar: document.getElementById('activeDmAvatar'),
-  activeDmState: document.getElementById('activeDmState'),
-  activeDmName: document.getElementById('activeDmName'),
-  activeDmTag: document.getElementById('activeDmTag'),
-  newDmBtn: document.getElementById('newDmBtn'),
+  supportList: document.getElementById('supportList'),
+  supportChat: document.getElementById('supportChat'),
+  supportInput: document.getElementById('supportInput'),
+  supportSend: document.getElementById('supportSend'),
+  supportFilter: document.getElementById('supportFilter'),
+  supportMeta: document.getElementById('supportMeta'),
+  supportListTitle: document.getElementById('supportListTitle'),
+  supportAvatar: document.getElementById('supportAvatar'),
+  supportState: document.getElementById('supportState'),
+  supportName: document.getElementById('supportName'),
+  supportTag: document.getElementById('supportTag'),
+  supportBody: document.getElementById('supportBody'),
+  supportInfo: document.getElementById('supportInfo'),
+  supportInfoBody: document.getElementById('supportInfoBody'),
+  supportInfoClose: document.getElementById('supportInfoClose'),
+  supportNew: document.getElementById('supportNew'),
+  supportClose: document.getElementById('supportClose'),
+  dmCount: document.getElementById('dmCount'),
+  ticketCount: document.getElementById('ticketCount'),
   actionMenu: document.getElementById('actionMenu'),
   modOverlay: document.getElementById('modOverlay'),
   modTitle: document.getElementById('modTitle'),
@@ -1969,8 +2123,7 @@ function openPage(pageId) {
     loadChart();
   }
   if (pageId === 'inbox') {
-    loadInbox();
-    startInboxPolling();
+    openSupport();
   } else {
     stopInboxPolling();
   }
@@ -3699,18 +3852,99 @@ async function openHistoryDialog(member) {
   }
 }
 
-/* ---------- Posteingang (DMs) ---------- */
-let inboxLoading = false;
-let openingDm = false;
+/* ---------- Support (DMs & Tickets) ---------- */
+let supportLoading = false;
+let openingThread = false;
 let openToken = 0;
-let inboxTimer = null;
+let supportTimer = null;
 
+const SUPPORT_GLYPHS = {
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+  ticket:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M15 5v14" stroke-dasharray="2 2.4"/></svg>',
+};
+
+function supportVisible() {
+  return document.getElementById('page-inbox')?.classList.contains('active');
+}
+
+function supportState(glyphKey, title, text) {
+  return `<div class="ws-empty"><div class="glyph">${SUPPORT_GLYPHS[glyphKey] ?? SUPPORT_GLYPHS.mail}</div><h3>${escapeHtml(
+    title,
+  )}</h3><p>${text}</p></div>`;
+}
+
+function setComposer(enabled, placeholder) {
+  els.supportInput.disabled = !enabled;
+  els.supportSend.disabled = !enabled;
+  if (placeholder) els.supportInput.placeholder = placeholder;
+}
+
+/* ---------- Tabs ---------- */
+function setSupportTab(tab) {
+  if (tab !== 'dms' && tab !== 'tickets') tab = 'dms';
+  state.supportTab = tab;
+  state.supportFilter = '';
+  if (els.supportFilter) els.supportFilter.value = '';
+
+  document.querySelectorAll('[data-support-tab]').forEach((button) => {
+    const active = button.dataset.supportTab === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+
+  els.supportListTitle.textContent = tab === 'tickets' ? 'Tickets' : 'Unterhaltungen';
+  els.supportFilter.placeholder =
+    tab === 'tickets' ? 'Tickets durchsuchen' : 'Unterhaltungen durchsuchen';
+  els.supportNew.title = tab === 'tickets' ? 'Neues Ticket' : 'Neue Direktnachricht';
+  els.supportNew.setAttribute('aria-label', els.supportNew.title);
+
+  if (tab === 'tickets') renderTicketList();
+  else renderInboxList();
+
+  updateSupportMeta();
+  showActiveForTab();
+}
+
+function showActiveForTab() {
+  if (state.supportTab === 'tickets') {
+    if (state.activeTicket) {
+      paintSupportHead();
+      showTicketInfo(state.activeTicket);
+      openTicketThread(state.activeTicket, { force: true });
+    } else {
+      paintSupportHead();
+      hideTicketInfo();
+      els.supportChat.innerHTML = supportState(
+        'ticket',
+        'Tickets',
+        'Wähle ein Ticket aus der Liste oder erstelle mit „Neu“ ein neues.',
+      );
+    }
+    return;
+  }
+
+  if (state.activeDm) {
+    paintSupportHead();
+    openConversation(state.activeDm, { force: true });
+  } else {
+    paintSupportHead();
+    hideTicketInfo();
+    els.supportChat.innerHTML = supportState(
+      'mail',
+      'Direktnachrichten',
+      'Wähle eine Unterhaltung oder starte mit „Neu“ eine neue.',
+    );
+  }
+}
+
+/* ---------- Laden ---------- */
 async function loadInbox(silent = false) {
-  if (inboxLoading) return;
-  inboxLoading = true;
+  if (supportLoading) return;
+  supportLoading = true;
 
   if (!silent && !state.conversations) {
-    els.dmList.innerHTML = '<div class="inbox-empty">Posteingang wird geladen …</div>';
+    els.supportList.innerHTML = '<div class="inbox-empty">Support wird geladen …</div>';
   }
 
   try {
@@ -3721,30 +3955,66 @@ async function loadInbox(silent = false) {
     const data = await res.json();
     state.conversations = data.conversations ?? [];
     updateInboxBadge(data.unread ?? 0);
-    updateInboxMeta();
-    renderInboxList();
+    updateSupportMeta();
+    if (state.supportTab === 'dms') renderInboxList();
 
     const active = state.activeDm;
     const stillListed = active && state.conversations.some((item) => item.id === active.id);
-    const inboxVisible = document.getElementById('page-inbox')?.classList.contains('active');
-
-    if (inboxVisible && !stillListed && !openingDm && state.conversations.length) {
+    if (
+      supportVisible() &&
+      state.supportTab === 'dms' &&
+      !stillListed &&
+      !openingThread &&
+      state.conversations.length
+    ) {
       openConversation(state.conversations[0]);
     }
   } catch (error) {
-    if (!silent) els.dmList.innerHTML = `<div class="inbox-empty">${escapeHtml(error.message)}</div>`;
+    if (!silent && state.supportTab === 'dms') {
+      els.supportList.innerHTML = `<div class="inbox-empty">${escapeHtml(error.message)}</div>`;
+    }
   } finally {
-    inboxLoading = false;
+    supportLoading = false;
   }
 }
 
-function updateInboxMeta() {
-  if (!els.inboxMeta) return;
+async function loadTickets(silent = false) {
+  try {
+    const res = await fetch('/api/tickets', { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+    if (!res.ok) throw new Error('Tickets konnten nicht geladen werden.');
+
+    const data = await res.json();
+    state.tickets = data.tickets ?? [];
+    updateSupportMeta();
+    if (state.supportTab === 'tickets') renderTicketList();
+  } catch (error) {
+    if (!silent && state.supportTab === 'tickets') {
+      els.supportList.innerHTML = `<div class="inbox-empty">${escapeHtml(error.message)}</div>`;
+    }
+  }
+}
+
+function updateSupportMeta() {
   const conversations = state.conversations ?? [];
+  const tickets = state.tickets ?? [];
+  const openTickets = tickets.filter((ticket) => ticket.status === 'open').length;
   const unread = conversations.reduce((sum, item) => sum + (item.unread ?? 0), 0);
-  const label =
-    conversations.length === 1 ? '1 Unterhaltung' : `${conversations.length} Unterhaltungen`;
-  els.inboxMeta.textContent = unread ? `${label} · ${unread} neu` : label;
+
+  if (els.dmCount) els.dmCount.textContent = conversations.length ? String(conversations.length) : '';
+  if (els.ticketCount) els.ticketCount.textContent = openTickets ? String(openTickets) : '';
+
+  if (state.supportTab === 'tickets') {
+    els.supportMeta.textContent = tickets.length
+      ? `${tickets.length} ${tickets.length === 1 ? 'Ticket' : 'Tickets'}${
+          openTickets ? ` · ${openTickets} offen` : ''
+        }`
+      : 'Keine Tickets';
+  } else {
+    const label =
+      conversations.length === 1 ? '1 Unterhaltung' : `${conversations.length} Unterhaltungen`;
+    els.supportMeta.textContent = unread ? `${label} · ${unread} neu` : label;
+  }
 }
 
 function dmTime(timestamp) {
@@ -3770,11 +4040,11 @@ function dmTime(timestamp) {
 
 function renderInboxList() {
   const conversations = state.conversations ?? [];
-  const query = state.dmFilter.trim().toLowerCase();
+  const query = state.supportFilter.trim().toLowerCase();
 
   if (!conversations.length) {
-    els.dmList.innerHTML =
-      '<div class="inbox-empty">Noch keine Direktnachrichten.<br />Starte mit „+“ eine neue Unterhaltung.</div>';
+    els.supportList.innerHTML =
+      '<div class="inbox-empty">Noch keine Direktnachrichten.<br />Starte mit „Neu“ eine neue Unterhaltung.</div>';
     return;
   }
 
@@ -3788,13 +4058,14 @@ function renderInboxList() {
   });
 
   if (!visible.length) {
-    els.dmList.innerHTML = '<div class="inbox-empty">Keine Unterhaltung passt zur Suche.</div>';
+    els.supportList.innerHTML = '<div class="inbox-empty">Keine Unterhaltung passt zur Suche.</div>';
     return;
   }
 
-  els.dmList.innerHTML = visible
+  els.supportList.innerHTML = visible
     .map((conversation) => {
-      const active = state.activeDm?.id === conversation.id ? ' active' : '';
+      const active =
+        state.supportTab === 'dms' && state.activeDm?.id === conversation.id ? ' active' : '';
       const unread = Number(conversation.unread) || 0;
       const initial = escapeHtml((conversation.displayName?.[0] || '?').toUpperCase());
       const avatar = conversation.avatar
@@ -3820,16 +4091,84 @@ function renderInboxList() {
     .join('');
 }
 
-els.dmList.addEventListener('click', (event) => {
-  const row = event.target.closest('[data-dm-id]');
-  if (!row) return;
-  const conversation = (state.conversations ?? []).find((item) => item.id === row.dataset.dmId);
-  if (conversation) openConversation(conversation);
+function renderTicketList() {
+  const tickets = state.tickets ?? [];
+  const query = state.supportFilter.trim().toLowerCase();
+
+  if (!tickets.length) {
+    els.supportList.innerHTML =
+      '<div class="inbox-empty">Keine Tickets vorhanden.<br />Erstelle mit „Neu“ ein neues Ticket.</div>';
+    return;
+  }
+
+  const visible = tickets.filter((ticket) => {
+    if (!query) return true;
+    return (
+      (ticket.displayName ?? '').toLowerCase().includes(query) ||
+      (ticket.username ?? '').toLowerCase().includes(query) ||
+      (ticket.name ?? '').toLowerCase().includes(query) ||
+      (ticket.reason ?? '').toLowerCase().includes(query)
+    );
+  });
+
+  if (!visible.length) {
+    els.supportList.innerHTML = '<div class="inbox-empty">Kein Ticket passt zur Suche.</div>';
+    return;
+  }
+
+  els.supportList.innerHTML = visible
+    .map((ticket) => {
+      const active =
+        state.supportTab === 'tickets' && state.activeTicket?.id === ticket.id ? ' active' : '';
+      const open = ticket.status === 'open';
+      const initial = escapeHtml((ticket.displayName?.[0] || '#').toUpperCase());
+      const avatar = ticket.avatar
+        ? `<img src="${ticket.avatar}" alt="" loading="lazy" />`
+        : initial;
+
+      return `<div class="dm-item${active}${open ? '' : ' closed'}" data-ticket-id="${ticket.id}">
+        <div class="dm-ava">${avatar}</div>
+        <div class="dm-meta">
+          <div class="dm-name">
+            <span>${escapeHtml(
+              ticket.displayName || ticket.username || ticket.name || 'Ticket',
+            )}</span>
+            <time>${dmTime(ticket.openedAt)}</time>
+          </div>
+          <div class="dm-preview">${open ? '' : 'Geschlossen · '}${escapeHtml(
+            ticket.reason || ticket.name || 'Kein Anliegen',
+          )}</div>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
+
+els.supportList.addEventListener('click', (event) => {
+  const dmRow = event.target.closest('[data-dm-id]');
+  if (dmRow) {
+    const conversation = (state.conversations ?? []).find(
+      (item) => item.id === dmRow.dataset.dmId,
+    );
+    if (conversation) openConversation(conversation);
+    return;
+  }
+
+  const ticketRow = event.target.closest('[data-ticket-id]');
+  if (ticketRow) {
+    const ticket = (state.tickets ?? []).find((item) => item.id === ticketRow.dataset.ticketId);
+    if (ticket) openTicketThread(ticket);
+  }
 });
 
-els.dmFilter?.addEventListener('input', () => {
-  state.dmFilter = els.dmFilter.value;
-  renderInboxList();
+els.supportFilter?.addEventListener('input', () => {
+  state.supportFilter = els.supportFilter.value;
+  if (state.supportTab === 'tickets') renderTicketList();
+  else renderInboxList();
+});
+
+document.querySelectorAll('[data-support-tab]').forEach((button) => {
+  button.addEventListener('click', () => setSupportTab(button.dataset.supportTab));
 });
 
 function updateInboxBadge(count) {
@@ -3838,48 +4177,175 @@ function updateInboxBadge(count) {
   els.inboxBadge.hidden = !count;
 }
 
-function paintDmHead() {
+function paintSupportHead() {
+  if (state.supportTab === 'tickets') {
+    const ticket = state.activeTicket;
+    if (!ticket) {
+      els.supportName.textContent = 'Ticket wählen';
+      els.supportTag.textContent = '—';
+      els.supportState.textContent = '';
+      els.supportAvatar.innerHTML = SUPPORT_GLYPHS.ticket;
+      setComposer(false, 'Nachricht senden…');
+      return;
+    }
+
+    const name = ticket.displayName || ticket.username || ticket.name || 'Ticket';
+    els.supportName.textContent = name;
+    els.supportTag.textContent = ticket.handle || ticket.name || '';
+    els.supportState.textContent = ticket.status === 'open' ? 'offen' : 'geschlossen';
+    els.supportAvatar.innerHTML = ticket.avatar
+      ? `<img src="${ticket.avatar}" alt="" />`
+      : escapeHtml((ticket.displayName?.[0] || '#').toUpperCase());
+
+    const open = ticket.status === 'open';
+    setComposer(open, open ? `Nachricht an ${name} …` : 'Ticket geschlossen');
+    return;
+  }
+
   const dm = state.activeDm;
-  if (!dm) return;
-
-  els.activeDmName.textContent = dm.displayName || dm.username || 'Unterhaltung';
-  els.activeDmTag.textContent = dm.handle || (dm.username ? `@${dm.username}` : '');
-
-  if (els.activeDmAvatar) {
-    els.activeDmAvatar.innerHTML = dm.avatar
-      ? `<img src="${dm.avatar}" alt="" />`
-      : escapeHtml((dm.displayName?.[0] || '?').toUpperCase());
+  if (!dm) {
+    els.supportName.textContent = 'Unterhaltung wählen';
+    els.supportTag.textContent = '—';
+    els.supportState.textContent = '';
+    els.supportAvatar.innerHTML = SUPPORT_GLYPHS.mail;
+    setComposer(false, 'Nachricht senden…');
+    return;
   }
 
-  if (els.activeDmState) {
-    els.activeDmState.textContent =
-      dm.inGuild === true ? 'im Server' : dm.inGuild === false ? 'extern' : '';
-  }
+  els.supportName.textContent = dm.displayName || dm.username || 'Unterhaltung';
+  els.supportTag.textContent = dm.handle || (dm.username ? `@${dm.username}` : '');
+  els.supportState.textContent =
+    dm.inGuild === true ? 'im Server' : dm.inGuild === false ? 'extern' : '';
+  els.supportAvatar.innerHTML = dm.avatar
+    ? `<img src="${dm.avatar}" alt="" />`
+    : escapeHtml((dm.displayName?.[0] || '?').toUpperCase());
 
-  els.dmInput.disabled = false;
-  els.dmSend.disabled = false;
-  els.dmInput.placeholder = `Nachricht an ${dm.displayName || dm.username || 'Nutzer'} …`;
+  setComposer(true, `Nachricht an ${dm.displayName || dm.username || 'Nutzer'} …`);
 }
 
-async function openConversation(conversation) {
+/* ---------- Ticketinfos ---------- */
+function showTicketInfo(ticket) {
+  if (!ticket) return hideTicketInfo();
+
+  const open = ticket.status === 'open';
+  const initial = escapeHtml((ticket.displayName?.[0] || '#').toUpperCase());
+  const avatar = ticket.avatar
+    ? `<img src="${ticket.avatar}" alt="" loading="lazy" />`
+    : initial;
+  const opened = ticket.openedAt
+    ? new Date(ticket.openedAt).toLocaleString('de-DE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '—';
+  const closed = ticket.closedAt
+    ? new Date(ticket.closedAt).toLocaleString('de-DE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null;
+
+  els.supportInfoBody.innerHTML = `
+    <span class="support-info-badge${open ? '' : ' closed'}">${open ? 'Offen' : 'Geschlossen'}</span>
+    <div class="support-info-user">
+      <div class="dm-ava">${avatar}</div>
+      <div class="txt">
+        <b>${escapeHtml(ticket.displayName || ticket.username || 'Unbekannt')}</b>
+        <span>${escapeHtml(ticket.handle || ticket.userId || '—')}</span>
+      </div>
+    </div>
+    <div class="support-info-field"><span>Anliegen</span><p>${escapeHtml(
+      ticket.reason || 'Kein Anliegen hinterlegt.',
+    )}</p></div>
+    <div class="support-info-field"><span>Kanal</span><b>#${escapeHtml(ticket.name || '—')}</b></div>
+    <div class="support-info-field"><span>Geöffnet</span><b>${opened}</b></div>
+    ${
+      closed
+        ? `<div class="support-info-field"><span>Geschlossen</span><b>${closed}</b></div>`
+        : ''
+    }
+    <div class="support-info-actions">
+      ${
+        open
+          ? `<button class="support-danger" id="ticketCloseBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg> Ticket schließen</button>`
+          : ''
+      }
+    </div>`;
+
+  document.getElementById('ticketCloseBtn')?.addEventListener('click', closeActiveTicket);
+
+  els.supportInfo.hidden = false;
+  els.supportBody.classList.add('with-info');
+}
+
+function hideTicketInfo() {
+  els.supportInfo.hidden = true;
+  els.supportBody.classList.remove('with-info');
+}
+
+function closeActiveTicket() {
+  const ticket = state.activeTicket;
+  if (!ticket || ticket.status !== 'open') return;
+
+  askConfirm({
+    title: 'Ticket schließen?',
+    text: `Das Ticket von ${
+      ticket.displayName || ticket.username || 'diesem Mitglied'
+    } wird geschlossen und der Kanal gelöscht. Ein Protokoll wird gespeichert.`,
+    okLabel: 'Ticket schließen',
+    danger: true,
+    onOk: async () => {
+      els.confirmOk.disabled = true;
+      try {
+        const res = await fetch(`/api/tickets/${ticket.id}/close`, { method: 'POST' });
+        if (res.status === 401) return window.location.replace('/logged-out');
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ticket konnte nicht geschlossen werden.');
+
+        closeConfirm();
+        toast('Ticket geschlossen.');
+        state.activeTicket = null;
+        hideTicketInfo();
+        paintSupportHead();
+        await loadTickets(true);
+        els.supportChat.innerHTML = supportState(
+          'ticket',
+          'Ticket geschlossen',
+          'Wähle ein anderes Ticket oder erstelle mit „Neu“ ein neues.',
+        );
+      } catch (error) {
+        els.confirmOk.disabled = false;
+        toast(error.message, 'err');
+      }
+    },
+  });
+}
+
+/* ---------- Threads öffnen ---------- */
+async function openConversation(conversation, { force = false } = {}) {
   if (!conversation?.id) return;
 
   const token = ++openToken;
-  openingDm = true;
+  openingThread = true;
 
-  const changed = state.activeDm?.id !== conversation.id;
+  const changed =
+    force || state.activeDm?.id !== conversation.id || Boolean(state.activeTicket);
   state.activeDm = { ...conversation };
+  state.activeTicket = null;
 
-  paintDmHead();
+  paintSupportHead();
+  hideTicketInfo();
   renderInboxList();
 
   if (changed) {
-    els.dmBody.innerHTML = `
-      <div class="ws-empty">
-        <div class="glyph">${icon('mail')}</div>
-        <h3>Wird geladen</h3>
-        <p>Nachrichten werden abgerufen …</p>
-      </div>`;
+    els.supportChat.innerHTML = supportState('mail', 'Wird geladen', 'Nachrichten werden abgerufen …');
   }
 
   try {
@@ -3892,15 +4358,15 @@ async function openConversation(conversation) {
 
     if (data.user) {
       state.activeDm = { ...state.activeDm, ...data.user, handle: `@${data.user.username}` };
-      paintDmHead();
+      paintSupportHead();
     }
 
-    renderDmMessages(data.messages ?? [], { keepScroll: !changed });
+    renderMessages(data.messages ?? [], { keepScroll: !changed });
 
     const row = (state.conversations ?? []).find((item) => item.id === conversation.id);
     if (row) {
       row.unread = 0;
-      updateInboxMeta();
+      updateSupportMeta();
       updateInboxBadge(
         (state.conversations ?? []).reduce((sum, item) => sum + (item.unread ?? 0), 0),
       );
@@ -3910,92 +4376,239 @@ async function openConversation(conversation) {
     loadInbox(true);
   } catch (error) {
     if (token !== openToken) return;
-    els.dmBody.innerHTML = `
-      <div class="ws-empty">
-        <div class="glyph">!</div>
-        <h3>Keine Unterhaltung</h3>
-        <p>${escapeHtml(error.message)}</p>
-      </div>`;
+    els.supportChat.innerHTML = supportState('mail', 'Keine Unterhaltung', escapeHtml(error.message));
     toast(error.message, 'err');
   } finally {
-    if (token === openToken) openingDm = false;
+    if (token === openToken) openingThread = false;
   }
 }
 
-async function refreshActiveDm() {
-  if (!state.activeDm || openingDm) return;
-  if (document.visibilityState !== 'visible') return;
-  if (!document.getElementById('page-inbox')?.classList.contains('active')) return;
+async function openTicketThread(ticket, { force = false } = {}) {
+  if (!ticket?.id) return;
+
+  const token = ++openToken;
+  openingThread = true;
+
+  const changed =
+    force || state.activeTicket?.id !== ticket.id || Boolean(state.activeDm);
+  state.activeTicket = { ...ticket };
+  state.activeDm = null;
+
+  paintSupportHead();
+  renderTicketList();
+  showTicketInfo(state.activeTicket);
+
+  if (changed) {
+    els.supportChat.innerHTML = supportState('ticket', 'Wird geladen', 'Ticket wird abgerufen …');
+  }
 
   try {
-    const res = await fetch(`/api/inbox/${state.activeDm.id}/messages`, { cache: 'no-store' });
+    const res = await fetch(`/api/tickets/${ticket.id}/messages`, { cache: 'no-store' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Ticket konnte nicht geladen werden.');
+    if (token !== openToken) return;
+
+    if (data.ticket) {
+      state.activeTicket = { ...state.activeTicket, ...data.ticket };
+      paintSupportHead();
+      showTicketInfo(state.activeTicket);
+      const row = (state.tickets ?? []).find((item) => item.id === ticket.id);
+      if (row) Object.assign(row, data.ticket);
+    }
+
+    renderMessages(data.messages ?? [], { keepScroll: !changed });
+    loadTickets(true);
+  } catch (error) {
+    if (token !== openToken) return;
+    els.supportChat.innerHTML = supportState('ticket', 'Kein Ticket', escapeHtml(error.message));
+    toast(error.message, 'err');
+  } finally {
+    if (token === openToken) openingThread = false;
+  }
+}
+
+async function refreshActiveThread() {
+  if (openingThread) return;
+  if (document.visibilityState !== 'visible') return;
+  if (!supportVisible()) return;
+
+  const tab = state.supportTab;
+  const active = tab === 'tickets' ? state.activeTicket : state.activeDm;
+  if (!active) return;
+
+  const url =
+    tab === 'tickets'
+      ? `/api/tickets/${active.id}/messages`
+      : `/api/inbox/${active.id}/messages`;
+
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) return;
 
     const data = await res.json().catch(() => ({}));
     const messages = data.messages ?? [];
     const lastId = messages[messages.length - 1]?.id ?? null;
+    const prevLast = tab === 'tickets' ? state.ticketLastId : state.dmLastId;
+    const prevCount = tab === 'tickets' ? state.ticketCount : state.dmCount;
 
-    if (lastId === state.dmLastId && messages.length === state.dmCount) return;
+    if (lastId === prevLast && messages.length === prevCount) return;
 
-    renderDmMessages(messages, { keepScroll: true });
+    renderMessages(messages, { keepScroll: true });
   } catch {}
 }
 
 function startInboxPolling() {
-  if (inboxTimer) return;
-  inboxTimer = setInterval(() => {
+  if (supportTimer) return;
+  supportTimer = setInterval(() => {
     if (document.visibilityState !== 'visible') return;
-    if (!document.getElementById('page-inbox')?.classList.contains('active')) return;
+    if (!supportVisible()) return;
     loadInbox(true);
-    refreshActiveDm();
+    loadTickets(true);
+    refreshActiveThread();
   }, 15_000);
 }
 
 function stopInboxPolling() {
-  if (!inboxTimer) return;
-  clearInterval(inboxTimer);
-  inboxTimer = null;
+  if (!supportTimer) return;
+  clearInterval(supportTimer);
+  supportTimer = null;
 }
 
-function renderDmMessages(messages, { keepScroll = false } = {}) {
-  const scroller = els.dmBody;
+/* ---------- Nachrichten ---------- */
+function messageSide(message) {
+  if (state.supportTab === 'tickets') {
+    return message.author.id === state.activeTicket?.userId ? 'in' : 'out';
+  }
+  return message.author.bot ? 'out' : 'in';
+}
+
+function bubbleElement(message, side) {
+  const el = document.createElement('div');
+  el.className = `bubble ${side}`;
+
+  const displayName = message.author.displayName || message.author.username || 'Unbekannt';
+  const initial = escapeHtml((displayName[0] || '?').toUpperCase());
+  const avatar = message.author.avatar
+    ? `<img src="${message.author.avatar}" alt="" loading="lazy" />`
+    : initial;
+
+  const time = new Date(message.createdTimestamp).toLocaleTimeString('de-DE', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const botTag = message.author.bot ? '<span class="bubble-bot">BOT</span>' : '';
+
+  const text = message.content ? `<div class="bubble-text msg-text">${renderContent(message)}</div>` : '';
+
+  const images = message.attachments
+    .filter((file) => (file.contentType || '').startsWith('image/'))
+    .map(
+      (file) =>
+        `<img class="msg-img" src="${file.url}" alt="${escapeHtml(file.name || '')}" loading="lazy" />`,
+    )
+    .join('');
+
+  const files = message.attachments
+    .filter((file) => !(file.contentType || '').startsWith('image/'))
+    .map(
+      (file) =>
+        `<a class="msg-file" href="${file.url}" target="_blank" rel="noreferrer noopener">${icon('clip')} ${escapeHtml(file.name || 'Datei')}</a>`,
+    )
+    .join('');
+
+  const embeds = (message.embeds ?? [])
+    .map(
+      (embed) =>
+        `<div class="msg-embed"${
+          embed.color ? ` style="border-left-color:#${Number(embed.color).toString(16).padStart(6, '0')}"` : ''
+        }>${embed.title ? `<b>${escapeHtml(embed.title)}</b>` : ''}${
+          embed.description ? `<p>${escapeHtml(embed.description)}</p>` : ''
+        }${embed.image ? `<img class="msg-img" src="${embed.image}" alt="" loading="lazy" />` : ''}${
+          embed.footer ? `<span class="msg-time">${escapeHtml(embed.footer)}</span>` : ''
+        }</div>`,
+    )
+    .join('');
+
+  const reactions = (message.reactions ?? []).length
+    ? `<div class="reactions">${message.reactions
+        .map((reaction) => {
+          const glyph = reaction.emoji?.url
+            ? `<img src="${reaction.emoji.url}" alt="${escapeHtml(
+                reaction.emoji.name || '',
+              )}" loading="lazy" />`
+            : escapeHtml(reaction.emoji?.name || '');
+          return `<span class="reaction${reaction.me ? ' me' : ''}">${glyph}<b>${
+            reaction.count
+          }</b></span>`;
+        })
+        .join('')}</div>`
+    : '';
+
+  el.innerHTML = `
+    <div class="bubble-ava">${avatar}</div>
+    <div class="bubble-col">
+      <div class="bubble-meta">
+        <span class="bubble-author">${escapeHtml(displayName)}</span>
+        ${botTag}
+        <span class="bubble-time">${time}</span>
+      </div>
+      ${text}${images}${files}${embeds}${reactions}
+    </div>`;
+
+  return el;
+}
+
+function renderMessages(messages, { keepScroll = false } = {}) {
+  const scroller = els.supportChat;
   const nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 90;
 
-  state.dmLastId = messages[messages.length - 1]?.id ?? null;
-  state.dmCount = messages.length;
+  if (state.supportTab === 'tickets') {
+    state.ticketLastId = messages[messages.length - 1]?.id ?? null;
+    state.ticketCount = messages.length;
+  } else {
+    state.dmLastId = messages[messages.length - 1]?.id ?? null;
+    state.dmCount = messages.length;
+  }
 
   if (!messages.length) {
-    scroller.innerHTML = `
-      <div class="ws-empty">
-        <div class="glyph">${icon('mail')}</div>
-        <h3>Noch keine Nachrichten</h3>
-        <p>Schreibe die erste Direktnachricht an ${escapeHtml(
-          state.activeDm?.displayName ?? 'dieses Mitglied',
-        )}.</p>
-      </div>`;
+    scroller.innerHTML =
+      state.supportTab === 'tickets'
+        ? supportState('ticket', 'Noch keine Nachrichten', 'Sende die erste Nachricht in diesem Ticket.')
+        : supportState(
+            'mail',
+            'Noch keine Nachrichten',
+            `Schreibe die erste Direktnachricht an ${escapeHtml(
+              state.activeDm?.displayName ?? 'dieses Mitglied',
+            )}.`,
+          );
     return;
   }
 
-  const list = document.createElement('div');
-  list.className = 'msgs';
-  list.appendChild(daylineFor(messages[0].createdTimestamp));
-
-  for (const message of messages) list.appendChild(messageElement(message));
-
   scroller.innerHTML = '';
-  scroller.appendChild(list);
+  scroller.appendChild(daylineFor(messages[0].createdTimestamp));
+  for (const message of messages) {
+    scroller.appendChild(bubbleElement(message, messageSide(message)));
+  }
 
   if (!keepScroll || nearBottom) scroller.scrollTop = scroller.scrollHeight;
 }
 
-async function sendDm() {
-  const content = els.dmInput.value.trim();
-  if (!content || !state.activeDm) return;
+async function sendSupport() {
+  const content = els.supportInput.value.trim();
+  if (!content) return;
 
-  els.dmSend.disabled = true;
+  const tab = state.supportTab;
+  const active = tab === 'tickets' ? state.activeTicket : state.activeDm;
+  if (!active) return;
+
+  els.supportSend.disabled = true;
 
   try {
-    const res = await fetch(`/api/inbox/${state.activeDm.id}/send`, {
+    const url =
+      tab === 'tickets' ? `/api/tickets/${active.id}/send` : `/api/inbox/${active.id}/send`;
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content }),
@@ -4005,30 +4618,40 @@ async function sendDm() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Nachricht konnte nicht gesendet werden.');
 
-    els.dmInput.value = '';
-    els.dmInput.style.height = 'auto';
-    await openConversation(state.activeDm);
-    toast('Direktnachricht gesendet.');
+    els.supportInput.value = '';
+    els.supportInput.style.height = 'auto';
+
+    if (tab === 'tickets') await openTicketThread(state.activeTicket);
+    else await openConversation(state.activeDm);
+
+    toast(tab === 'tickets' ? 'Nachricht gesendet.' : 'Direktnachricht gesendet.');
   } catch (error) {
     toast(error.message, 'err');
   } finally {
-    els.dmSend.disabled = false;
+    els.supportSend.disabled = false;
   }
 }
 
-els.dmSend.addEventListener('click', sendDm);
-els.dmInput.addEventListener('input', () => {
-  els.dmInput.style.height = 'auto';
-  els.dmInput.style.height = `${Math.min(els.dmInput.scrollHeight, 140)}px`;
+els.supportSend.addEventListener('click', sendSupport);
+els.supportInput.addEventListener('input', () => {
+  els.supportInput.style.height = 'auto';
+  els.supportInput.style.height = `${Math.min(els.supportInput.scrollHeight, 140)}px`;
 });
-els.dmInput.addEventListener('keydown', (event) => {
+els.supportInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
-    sendDm();
+    sendSupport();
   }
 });
 
-els.newDmBtn.addEventListener('click', openDmPicker);
+/* ---------- Neue DM / neues Ticket ---------- */
+els.supportNew.addEventListener('click', () => {
+  if (state.supportTab === 'tickets') openNewTicketDialog();
+  else openDmPicker();
+});
+
+els.supportClose.addEventListener('click', () => openPage('overview'));
+els.supportInfoClose.addEventListener('click', hideTicketInfo);
 
 function startDmWith(member) {
   openPage('inbox');
@@ -4049,11 +4672,12 @@ function startDmWith(member) {
   const conversations = state.conversations ?? [];
   if (!conversations.some((item) => item.id === entry.id)) {
     state.conversations = [entry, ...conversations];
-    renderInboxList();
-    updateInboxMeta();
+    updateSupportMeta();
   }
 
-  openConversation(entry);
+  state.activeDm = { ...entry };
+  state.activeTicket = null;
+  setSupportTab('dms');
 }
 
 async function openDmPicker() {
@@ -4100,7 +4724,9 @@ async function openDmPicker() {
             return `<div class="dm-item" data-pick="${member.id}">
               <div class="dm-ava">${avatar}</div>
               <div class="dm-meta">
-                <div class="dm-name">${escapeHtml(member.displayName)}<time>${escapeHtml(member.handle)}</time></div>
+                <div class="dm-name">${escapeHtml(member.displayName)}<time>${escapeHtml(
+                  member.handle,
+                )}</time></div>
               </div>
             </div>`;
           })
@@ -4120,6 +4746,122 @@ async function openDmPicker() {
   });
 
   setTimeout(() => search.focus(), 40);
+}
+
+async function openNewTicketDialog() {
+  if (!state.members) {
+    await loadMembers();
+  }
+
+  const members = state.members ?? [];
+
+  openDialog({ title: 'Neues Ticket', subtitle: 'Mitglied und Anliegen', foot: false });
+
+  els.modBody.innerHTML = `
+    <div class="field">
+      <span>Mitglied</span>
+      <input id="ticketSearch" type="text" placeholder="Name oder @handle …" autocomplete="off" />
+    </div>
+    <div class="hist" id="ticketPickList" style="max-height:200px;overflow-y:auto"></div>
+    <div class="field" style="margin-top:12px">
+      <span>Anliegen</span>
+      <textarea id="ticketReason" rows="3" placeholder="Kurze Beschreibung des Anliegens …"></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="dialog-btn ghost" type="button" id="ticketCancel">Abbrechen</button>
+      <button class="dialog-btn primary" type="button" id="ticketCreate" disabled>Ticket erstellen</button>
+    </div>`;
+
+  let selected = null;
+  const search = document.getElementById('ticketSearch');
+  const list = document.getElementById('ticketPickList');
+  const reason = document.getElementById('ticketReason');
+  const createBtn = document.getElementById('ticketCreate');
+
+  const paint = (term) => {
+    const query = term.trim().toLowerCase();
+    const items = members
+      .filter(
+        (member) =>
+          !query ||
+          member.displayName.toLowerCase().includes(query) ||
+          member.username.toLowerCase().includes(query),
+      )
+      .slice(0, 60);
+
+    list.innerHTML = items.length
+      ? items
+          .map((member) => {
+            const initial = escapeHtml((member.displayName[0] || '?').toUpperCase());
+            const avatar = member.avatar
+              ? `<img src="${member.avatar}" alt="" loading="lazy" />`
+              : initial;
+            const active = selected?.id === member.id ? ' active' : '';
+            return `<div class="dm-item${active}" data-pick="${member.id}">
+              <div class="dm-ava">${avatar}</div>
+              <div class="dm-meta">
+                <div class="dm-name">${escapeHtml(member.displayName)}<time>${escapeHtml(
+                  member.handle,
+                )}</time></div>
+              </div>
+            </div>`;
+          })
+          .join('')
+      : '<div class="hist-empty">Keine Treffer.</div>';
+  };
+
+  paint('');
+  search.addEventListener('input', () => paint(search.value));
+  list.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-pick]');
+    if (!row) return;
+    selected = members.find((item) => item.id === row.dataset.pick) ?? null;
+    createBtn.disabled = !selected;
+    paint(search.value);
+  });
+
+  document.getElementById('ticketCancel').addEventListener('click', closeDialog);
+  createBtn.addEventListener('click', async () => {
+    if (!selected) return;
+    createBtn.disabled = true;
+
+    try {
+      const res = await fetch('/api/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: selected.id, reason: reason.value }),
+      });
+      if (res.status === 401) return window.location.replace('/logged-out');
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Ticket konnte nicht erstellt werden.');
+
+      closeDialog();
+      toast('Ticket erstellt.');
+      await loadTickets(true);
+
+      const ticket = (state.tickets ?? []).find((item) => item.id === data.channelId);
+      state.supportTab = 'tickets';
+      if (ticket) {
+        state.activeTicket = ticket;
+        setSupportTab('tickets');
+      } else {
+        setSupportTab('tickets');
+      }
+    } catch (error) {
+      createBtn.disabled = false;
+      toast(error.message, 'err');
+    }
+  });
+
+  setTimeout(() => search.focus(), 40);
+}
+
+function openSupport() {
+  setSupportTab(state.supportTab || 'dms');
+  loadInbox();
+  loadTickets();
+  startInboxPolling();
 }
 
 /* ---------- Account menu & Abmelden ---------- */

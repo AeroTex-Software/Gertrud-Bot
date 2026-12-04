@@ -43,33 +43,22 @@ function getTicket(threadId) {
   return getTickets()[threadId] ?? null;
 }
 
-export async function openTicket(interaction, reason) {
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+/** Gespeicherten Ticket-Datensatz zu einem Kanal liefern (oder null). */
+export function getTicketRecord(channelId) {
+  return getTicket(channelId);
+}
 
-  const guild = interaction.guild;
-  const user = interaction.user;
-  const cleanReason = truncate(reason.trim() || 'Kein Text.', 1000);
+/** Alle gespeicherten Ticket-Datensätze (channelId -> Datensatz). */
+export function listTicketRecords() {
+  return getTickets();
+}
 
-  const existingId = findOpenTicket(guild.id, user.id);
-  if (existingId) {
-    const existing = await guild.channels.fetch(existingId).catch(() => null);
-    const usable =
-      existing &&
-      existing.type === ChannelType.GuildText &&
-      existing.parentId === ticketCategoryId();
-
-    if (usable) {
-      await interaction.editReply({ content: `Offenes Ticket: <#${existing.id}>` });
-      return;
-    }
-
-    const tickets = getTickets();
-    if (tickets[existingId]) {
-      tickets[existingId].status = 'closed';
-      tickets[existingId].closedAt = Date.now();
-      saveTickets(tickets);
-    }
-  }
+/**
+ * Legt einen Ticket-Kanal samt Intro-Nachricht an und speichert den Datensatz.
+ * Wird sowohl vom Slash-Command als auch vom WebUI genutzt.
+ */
+export async function createTicketChannel(guild, user, reason, { sendIntro = true } = {}) {
+  const cleanReason = truncate(String(reason ?? '').trim() || 'Kein Text.', 1000);
 
   const categoryId = ticketCategoryId();
   const category = categoryId
@@ -77,8 +66,7 @@ export async function openTicket(interaction, reason) {
     : null;
 
   if (!category || category.type !== ChannelType.GuildCategory) {
-    await interaction.editReply({ content: 'Ticket-Kategorie nicht gefunden.' });
-    return;
+    throw new Error('Ticket-Kategorie nicht gefunden.');
   }
 
   const me = guild.members.me ?? (await guild.members.fetchMe().catch(() => null));
@@ -88,8 +76,7 @@ export async function openTicket(interaction, reason) {
     !permissions?.has(PermissionFlagsBits.ManageChannels) ||
     !permissions?.has(PermissionFlagsBits.ManageRoles)
   ) {
-    await interaction.editReply({ content: 'Ticket kann nicht erstellt werden.' });
-    return;
+    throw new Error('Ticket kann nicht erstellt werden.');
   }
 
   const roleIds = staffRoleIds(guild);
@@ -145,47 +132,46 @@ export async function openTicket(interaction, reason) {
       name: `ticket-${threadSlug(user.username)}`,
       type: ChannelType.GuildText,
       parent: category.id,
-      topic: truncate(`Ticket von ${user.tag}`, 1024),
+      topic: truncate(`Ticket von ${user.tag ?? user.username}`, 1024),
       permissionOverwrites: overwrites,
-      reason: truncate(`Ticket von ${user.tag}`, 500),
+      reason: truncate(`Ticket von ${user.tag ?? user.username}`, 500),
     });
   } catch (error) {
     console.error('Ticket, erstellen:', error.message);
-    await interaction.editReply({ content: 'Ticket kann nicht erstellt werden.' });
-    return;
+    throw new Error('Ticket kann nicht erstellt werden.');
   }
 
-  const closeRow = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId('ticket:close')
-      .setLabel('Schließen')
-      .setStyle(ButtonStyle.Secondary),
-  );
+  let intro = null;
+  if (sendIntro) {
+    const closeRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId('ticket:close')
+        .setLabel('Schließen')
+        .setStyle(ButtonStyle.Secondary),
+    );
 
-  const pingRole = teamRole;
-  const lines = [
-    `🎫 Ticket von <@${user.id}>`,
-    '',
-    '**Anliegen**',
-    ...cleanReason.split('\n').map((line) => `> ${line}`),
-  ];
-  if (pingRole) lines.push('', `<@&${pingRole}>`);
+    const lines = [
+      `🎫 Ticket von <@${user.id}>`,
+      '',
+      '**Anliegen**',
+      ...cleanReason.split('\n').map((line) => `> ${line}`),
+    ];
+    if (teamRole) lines.push('', `<@&${teamRole}>`);
 
-  let intro;
-  try {
-    intro = await ticketChannel.send({
-      content: lines.join('\n'),
-      components: [closeRow],
-      allowedMentions: {
-        users: [user.id],
-        roles: pingRole ? [pingRole] : [],
-      },
-    });
-  } catch (error) {
-    console.error('Ticket, Nachricht:', error.message);
-    await ticketChannel.delete().catch(() => {});
-    await interaction.editReply({ content: 'Ticket kann nicht erstellt werden.' });
-    return;
+    try {
+      intro = await ticketChannel.send({
+        content: lines.join('\n'),
+        components: [closeRow],
+        allowedMentions: {
+          users: [user.id],
+          roles: teamRole ? [teamRole] : [],
+        },
+      });
+    } catch (error) {
+      console.error('Ticket, Nachricht:', error.message);
+      await ticketChannel.delete().catch(() => {});
+      throw new Error('Ticket kann nicht erstellt werden.');
+    }
   }
 
   const tickets = getTickets();
@@ -195,19 +181,58 @@ export async function openTicket(interaction, reason) {
     openedAt: Date.now(),
     status: 'open',
     reason: cleanReason,
-    introId: intro.id,
+    introId: intro?.id ?? null,
   };
   saveTickets(tickets);
 
-  await logMod(interaction.client, {
+  await logMod(guild.client, {
     kind: 'ticket',
     action: 'Ticket geöffnet',
     userId: user.id,
     channelId: ticketChannel.id,
     reason: cleanReason,
-  });
+  }).catch(() => {});
 
-  await interaction.editReply({ content: `Ticket: <#${ticketChannel.id}>` });
+  return ticketChannel;
+}
+
+export async function openTicket(interaction, reason) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  const guild = interaction.guild;
+  const user = interaction.user;
+  const cleanReason = truncate(reason.trim() || 'Kein Text.', 1000);
+
+  const existingId = findOpenTicket(guild.id, user.id);
+  if (existingId) {
+    const existing = await guild.channels.fetch(existingId).catch(() => null);
+    const usable =
+      existing &&
+      existing.type === ChannelType.GuildText &&
+      existing.parentId === ticketCategoryId();
+
+    if (usable) {
+      await interaction.editReply({ content: `Offenes Ticket: <#${existing.id}>` });
+      return;
+    }
+
+    const tickets = getTickets();
+    if (tickets[existingId]) {
+      tickets[existingId].status = 'closed';
+      tickets[existingId].closedAt = Date.now();
+      saveTickets(tickets);
+    }
+  }
+
+  let channel;
+  try {
+    channel = await createTicketChannel(guild, user, cleanReason);
+  } catch (error) {
+    await interaction.editReply({ content: error.message });
+    return;
+  }
+
+  await interaction.editReply({ content: `Ticket: <#${channel.id}>` });
 }
 
 async function collectMessages(thread) {
@@ -240,7 +265,7 @@ function buildTranscript(thread, messages, ticket, closedBy) {
     'Aerotex',
     `Ticket: ${thread.name}`,
     `Nutzer: ${ticket?.userId ?? 'unbekannt'}`,
-    `Geschlossen von: ${closedBy.tag} (${closedBy.id})`,
+    `Geschlossen von: ${closedBy?.tag ?? closedBy?.username ?? 'unbekannt'} (${closedBy?.id ?? '—'})`,
     `Zeit: ${new Date().toISOString()}`,
     '',
   ];
@@ -303,9 +328,26 @@ export async function closeTicket(interaction) {
   }
   
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  
+
+  const result = await closeTicketChannel(channel, interaction.user);
+
+  await interaction.editReply({ content: 'Ticket geschlossen.' });
+
+  if (!result.deleted) {
+    await interaction
+      .followUp({
+        content: 'Ticket geschlossen, Kanal konnte nicht gelöscht werden.',
+        flags: MessageFlags.Ephemeral,
+      })
+      .catch(() => {});
+  }
+}
+
+/** Schließt ein Ticket: Protokoll schreiben, loggen, Kanal löschen bzw. umbenennen. */
+export async function closeTicketChannel(channel, closedBy) {
+  const ticket = getTicket(channel.id);
   const messages = await collectMessages(channel);
-  const transcript = buildTranscript(channel, messages, ticket, interaction.user);
+  const transcript = buildTranscript(channel, messages, ticket, closedBy);
   
   const dir = path.join(dataDir, 'transcripts');
   const filePath = path.join(dir, `ticket-${channel.id}.txt`);
@@ -319,22 +361,22 @@ export async function closeTicket(interaction) {
     console.error('Ticket, Protokoll:', error.message);
   }
   
-  await logMod(interaction.client, {
+  await logMod(channel.client, {
     kind: 'ticket',
     action: 'Ticket geschlossen',
     userId: ticket?.userId,
-    moderatorId: interaction.user.id,
+    moderatorId: closedBy?.id,
     channelId: channel.id,
     reason: ticket?.reason,
     extra: [{ name: 'Nachrichten', value: String(messages.length), inline: true }],
     files: file ? [file] : [],
-  });
+  }).catch(() => {});
   
   const tickets = getTickets();
   if (tickets[channel.id]) {
     tickets[channel.id].status = 'closed';
     tickets[channel.id].closedAt = Date.now();
-    tickets[channel.id].closedBy = interaction.user.id;
+    tickets[channel.id].closedBy = closedBy?.id ?? null;
     saveTickets(tickets);
   }
   
@@ -346,8 +388,6 @@ export async function closeTicket(interaction) {
     await channel.permissionOverwrites.delete(ticket.userId).catch(() => {});
   }
   
-  await interaction.editReply({ content: 'Ticket geschlossen.' });
-  
   const deleted = await channel
     .delete('Ticket geschlossen')
     .then(() => true)
@@ -358,13 +398,9 @@ export async function closeTicket(interaction) {
   
   if (!deleted) {
     await channel.setName(`closed-${channel.name}`.slice(0, 100)).catch(() => {});
-    await interaction
-      .followUp({
-        content: 'Ticket geschlossen, Kanal konnte nicht gelöscht werden.',
-        flags: MessageFlags.Ephemeral,
-      })
-      .catch(() => {});
   }
+  
+  return { deleted, messages: messages.length };
 }
 
 export async function openAppealTicket(interaction, caseType, message) {
