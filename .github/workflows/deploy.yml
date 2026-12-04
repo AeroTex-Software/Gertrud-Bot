@@ -268,18 +268,16 @@ jobs:
 
           power start
 
-          # Prüfen, dass der Panel-Server wirklich hochkommt.
-          STARTED="false"
-          for i in $(seq 1 40); do
+          # Der Panel-Status ist unzuverlässig und kann dauerhaft auf
+          # "starting" hängen bleiben, obwohl der Prozess bereits läuft.
+          # Deshalb hier nur beobachten und nicht hart abbrechen – die
+          # eigentliche Prüfung übernimmt der nächste Schritt per HTTP.
+          for i in $(seq 1 15); do
             sleep 2
             STATE=$(state || echo "unknown")
-            echo "Warte auf Start ... ${STATE} (${i}/40)"
-            if [ "${STATE}" = "running" ]; then STARTED="true"; break; fi
+            echo "Status nach Start ... ${STATE} (${i}/15)"
+            [ "${STATE}" = "running" ] && break
           done
-          if [ "${STARTED}" != "true" ]; then
-            echo "::error::Panel-Server erreicht den Status 'running' nicht (zuletzt: ${STATE}). Startbefehl/Logs im Panel prüfen."
-            exit 1
-          fi
 
       - name: Verwaltung prüfen
         if: steps.config.outputs.skip != 'true'
