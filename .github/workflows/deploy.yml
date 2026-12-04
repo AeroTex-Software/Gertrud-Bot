@@ -295,7 +295,7 @@ jobs:
           # altem Code dagegen 404 (Route unbekannt).
           LOGIN=""
           API=""
-          for i in $(seq 1 40); do
+          for i in $(seq 1 60); do
             LOGIN=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/login" || true)
             API=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/api/github/repos" || true)
             if [ "${LOGIN}" = "200" ] && [ "${API}" = "401" ]; then
