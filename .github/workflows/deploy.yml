@@ -239,38 +239,41 @@ jobs:
           echo "Serverstatus: ${STATE}"
           echo "::warning::Panel-Status vor Neustart: ${STATE}"
 
-          # Erst sauber stoppen, dann starten. Ein reines "restart" kann in
-          # manchen Panel-Versionen den alten Prozess weiterlaufen lassen;
-          # der hält dann Port 3030 und der neue Code kommt nie hoch.
-          if [ "${STATE}" = "running" ]; then
-            power stop
-            for i in $(seq 1 30); do
-              sleep 2
-              STATE=$(state || echo "unknown")
-              echo "Warte auf Stop ... ${STATE} (${i}/30)"
-              [ "${STATE}" != "running" ] && break
-            done
-            # Greift der reguläre Stop nicht (hängender Prozess), hart beenden.
-            if [ "${STATE}" = "running" ]; then
-              echo "Stop wirkte nicht – erzwinge kill."
-              power kill
-              for i in $(seq 1 15); do
+          # Hängt der Server in "starting" oder "stopping", greifen normale
+          # Stop/Start-Signale oft nicht. Dann hart beenden, damit der neue
+          # Code wirklich geladen wird.
+          case "${STATE}" in
+            running|starting|stopping)
+              if [ "${STATE}" = "running" ]; then
+                power stop
+                for i in $(seq 1 15); do
+                  sleep 2
+                  STATE=$(state || echo "unknown")
+                  echo "Warte auf Stop ... ${STATE} (${i}/15)"
+                  [ "${STATE}" = "offline" ] && break
+                done
+              fi
+              if [ "${STATE}" != "offline" ]; then
+                echo "Erzwinge kill (Status ${STATE})."
+                power kill
+              fi
+              for i in $(seq 1 30); do
                 sleep 2
                 STATE=$(state || echo "unknown")
-                echo "Warte auf Kill ... ${STATE} (${i}/15)"
-                [ "${STATE}" != "running" ] && break
+                echo "Warte auf offline ... ${STATE} (${i}/30)"
+                [ "${STATE}" = "offline" ] && break
               done
-            fi
-          fi
+              ;;
+          esac
 
           power start
 
           # Prüfen, dass der Panel-Server wirklich hochkommt.
           STARTED="false"
-          for i in $(seq 1 30); do
+          for i in $(seq 1 40); do
             sleep 2
             STATE=$(state || echo "unknown")
-            echo "Warte auf Start ... ${STATE} (${i}/30)"
+            echo "Warte auf Start ... ${STATE} (${i}/40)"
             if [ "${STATE}" = "running" ]; then STARTED="true"; break; fi
           done
           if [ "${STARTED}" != "true" ]; then
