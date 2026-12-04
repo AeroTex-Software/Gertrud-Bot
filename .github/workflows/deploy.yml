@@ -249,6 +249,17 @@ jobs:
               echo "Warte auf Stop ... ${STATE} (${i}/30)"
               [ "${STATE}" != "running" ] && break
             done
+            # Greift der reguläre Stop nicht (hängender Prozess), hart beenden.
+            if [ "${STATE}" = "running" ]; then
+              echo "Stop wirkte nicht – erzwinge kill."
+              power kill
+              for i in $(seq 1 15); do
+                sleep 2
+                STATE=$(state || echo "unknown")
+                echo "Warte auf Kill ... ${STATE} (${i}/15)"
+                [ "${STATE}" != "running" ] && break
+              done
+            fi
           fi
 
           power start
