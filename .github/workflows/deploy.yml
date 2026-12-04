@@ -237,6 +237,7 @@ jobs:
 
           STATE=$(state)
           echo "Serverstatus: ${STATE}"
+          echo "::warning::Panel-Status vor Neustart: ${STATE}"
 
           # Erst sauber stoppen, dann starten. Ein reines "restart" kann in
           # manchen Panel-Versionen den alten Prozess weiterlaufen lassen;
@@ -263,6 +264,19 @@ jobs:
           fi
 
           power start
+
+          # Prüfen, dass der Panel-Server wirklich hochkommt.
+          STARTED="false"
+          for i in $(seq 1 30); do
+            sleep 2
+            STATE=$(state || echo "unknown")
+            echo "Warte auf Start ... ${STATE} (${i}/30)"
+            if [ "${STATE}" = "running" ]; then STARTED="true"; break; fi
+          done
+          if [ "${STARTED}" != "true" ]; then
+            echo "::error::Panel-Server erreicht den Status 'running' nicht (zuletzt: ${STATE}). Startbefehl/Logs im Panel prüfen."
+            exit 1
+          fi
 
       - name: Verwaltung prüfen
         if: steps.config.outputs.skip != 'true'
