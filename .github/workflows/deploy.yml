@@ -217,25 +217,41 @@ jobs:
           set -euo pipefail
           BASE="${PANEL_URL%/}/api/client/servers/${SERVER_ID}"
           AUTH="Authorization: Bearer ${API_KEY}"
-          STATE=$(curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
-            "${BASE}/resources" | jq -r '.attributes.current_state')
+          state() {
+            curl -sS -f -H "${AUTH}" -H "Accept: application/json" \
+              "${BASE}/resources" | jq -r '.attributes.current_state'
+          }
+          power() {
+            local signal="$1"
+            local status
+            status=$(curl -sS -o /tmp/power.out -w '%{http_code}' -X POST "${BASE}/power" -H "${AUTH}" \
+              -H "Accept: application/json" -H "Content-Type: application/json" \
+              -d "{\"signal\":\"${signal}\"}")
+            echo "Power-Signal ${signal}: HTTP ${status}"
+            if [ "${status}" -ge 300 ]; then
+              echo "::error::Power-Signal ${signal} fehlgeschlagen (HTTP ${status})."
+              cat /tmp/power.out || true
+              return 1
+            fi
+          }
 
+          STATE=$(state)
+          echo "Serverstatus: ${STATE}"
+
+          # Erst sauber stoppen, dann starten. Ein reines "restart" kann in
+          # manchen Panel-Versionen den alten Prozess weiterlaufen lassen;
+          # der hält dann Port 3030 und der neue Code kommt nie hoch.
           if [ "${STATE}" = "running" ]; then
-            SIGNAL="restart"
-          else
-            SIGNAL="start"
+            power stop
+            for i in $(seq 1 30); do
+              sleep 2
+              STATE=$(state || echo "unknown")
+              echo "Warte auf Stop ... ${STATE} (${i}/30)"
+              [ "${STATE}" != "running" ] && break
+            done
           fi
 
-          echo "Serverstatus: ${STATE} -> Signal: ${SIGNAL}"
-          STATUS=$(curl -sS -o /tmp/power.out -w '%{http_code}' -X POST "${BASE}/power" -H "${AUTH}" \
-            -H "Accept: application/json" -H "Content-Type: application/json" \
-            -d "{\"signal\":\"${SIGNAL}\"}")
-          echo "Power-Signal: HTTP ${STATUS}"
-          if [ "${STATUS}" -ge 300 ]; then
-            echo "::error::Power-Signal ${SIGNAL} fehlgeschlagen (HTTP ${STATUS})."
-            cat /tmp/power.out || true
-            exit 1
-          fi
+          power start
 
       - name: Verwaltung prüfen
         if: steps.config.outputs.skip != 'true'
@@ -244,15 +260,21 @@ jobs:
         run: |
           set -euo pipefail
           BASE_URL="${ADMIN_URL:-https://management.aerotex.maximilian-grimm.de}"
-          # Der Bot liest den Code nur beim Start ein. Antwortet /login nicht
-          # mit 200, läuft noch der alte Prozess.
+          # Der Bot liest den Code nur beim Start ein. /login allein genügt
+          # nicht: auch ein alter Prozess antwortet dort mit 200. Deshalb
+          # zusätzlich eine Route prüfen, die es erst seit diesem Deploy gibt.
+          # /api/github/repos liefert ohne Login 401 (Route existiert) – mit
+          # altem Code dagegen 404 (Route unbekannt).
+          LOGIN=""
+          API=""
           for i in $(seq 1 40); do
-            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/login" || true)
-            if [ "${CODE}" = "200" ]; then
-              echo "Verwaltung antwortet mit HTTP 200 nach $((i * 3))s."
+            LOGIN=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/login" || true)
+            API=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE_URL%/}/api/github/repos" || true)
+            if [ "${LOGIN}" = "200" ] && [ "${API}" = "401" ]; then
+              echo "Verwaltung läuft mit neuem Code (login=${LOGIN}, github-api=${API}) nach $((i * 3))s."
               exit 0
             fi
             sleep 3
           done
-          echo "::error::Verwaltung antwortet nach 120s nicht mit HTTP 200 auf ${BASE_URL%/}/login. Läuft der Bot noch mit altem Code? Der Prozess muss neu gestartet werden."
+          echo "::error::Neuer Code ist nicht live: login=${LOGIN:-?} (erwartet 200), github-api=${API:-?} (erwartet 401). Läuft der Prozess noch mit altem Code? Server im Panel neu starten."
           exit 1
