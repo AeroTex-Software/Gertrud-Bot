@@ -276,40 +276,72 @@ function truncate(value, max) {
   return `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
-/** Baut die Discord-Nachricht für ein Release (Embed + Link-Buttons). */
-export function buildReleaseMessage(repo, release) {
-  const tag = release?.tag_name ?? '—';
-  const name = release?.name?.trim() || tag;
-  const body = release?.body?.trim();
+/** Ermittelt den kurzen Repository-Namen (z. B. „ZackSSH“). */
+function shortRepoName(repo) {
+  if (repo?.name) return String(repo.name).trim();
+  const full = String(repo?.fullName ?? '');
+  return full.split('/').pop() || full || 'Repository';
+}
 
-  const color = release?.prerelease ? 0xd8b573 : 0x34d07f;
+/** Ermittelt den Owner-Namen (z. B. „definitelynotmaxx“). */
+function repoOwner(repo) {
+  if (repo?.owner) return String(repo.owner).trim();
+  const full = String(repo?.fullName ?? '');
+  return full.split('/')[0] || '';
+}
+
+/**
+ * Baut die Discord-Nachricht für ein Release (Embed + Link-Button).
+ *
+ * Das Layout orientiert sich an der Release-Karte: Kopfzeile mit
+ * Repository-Name, Titel, Untertitel, Kurzbeschreibung, einer
+ * Info-Tabelle (Repository/Version/Status/Plattform), dem Abschnitt
+ * „Release Notes“, einer Fußzeile und dem Button „Release ansehen“.
+ */
+export function buildReleaseMessage(repo, release) {
+  const shortName = shortRepoName(repo);
+  const owner = repoOwner(repo);
+  const tag = release?.tag_name ?? '—';
+  const body = release?.body?.trim();
+  const prerelease = Boolean(release?.prerelease);
+
+  const color = prerelease ? 0xd8b573 : 0x2ecc71;
+
+  // Avatar des Owners als Kopf-Icon; fallback auf das Release-Autoren-Bild.
+  const iconURL =
+    (owner && `https://github.com/${owner}.png?size=256`)
+    || release?.author?.avatar_url
+    || undefined;
+
+  const description = [
+    '🟢 **NEW RELEASE**',
+    'NEUE VERSION VERÖFFENTLICHT · GITHUB',
+    '',
+    `Eine neue Version von **${shortName}** ist verfügbar!`,
+  ].join('\n');
+
+  const notes = body
+    ? truncate(body, 1024)
+    : 'Hier erscheinen automatisch die Release-Beschreibung und Änderungen aus GitHub.';
 
   const embed = new EmbedBuilder()
     .setColor(color)
     .setAuthor({
-      name: repo.fullName,
+      name: `${shortName} Releases`,
       url: repo.htmlUrl,
-      iconURL: release?.author?.avatar_url ?? undefined,
+      iconURL,
     })
-    .setTitle(name)
+    .setTitle(`${shortName} ${tag}`)
     .setURL(release?.html_url ?? repo.htmlUrl)
-    .setDescription(
-      body ? truncate(body, 3900) : 'Keine Release-Notizen hinterlegt.',
-    )
+    .setDescription(description)
     .addFields(
-      { name: 'Tag', value: `\`${truncate(tag, 200)}\``, inline: true },
-      {
-        name: 'Autor',
-        value: release?.author?.login ? `@${truncate(release.author.login, 200)}` : '—',
-        inline: true,
-      },
-      {
-        name: 'Typ',
-        value: release?.prerelease ? 'Pre-Release' : 'Release',
-        inline: true,
-      },
+      { name: 'Repository', value: `\`${truncate(repo.fullName, 200)}\``, inline: true },
+      { name: 'Version', value: `\`${truncate(tag, 200)}\``, inline: true },
+      { name: 'Status', value: prerelease ? 'Pre-Release' : 'Published', inline: true },
+      { name: 'Plattform', value: 'GitHub', inline: true },
+      { name: 'Release Notes', value: notes, inline: false },
     )
-    .setFooter({ text: 'GitHub · Aerotex' })
+    .setFooter({ text: `Automatische Benachrichtigung · ${shortName} Bot` })
     .setTimestamp(release?.published_at ? new Date(release.published_at) : new Date());
 
   const row = new ActionRowBuilder().addComponents(
@@ -317,10 +349,6 @@ export function buildReleaseMessage(repo, release) {
       .setLabel('Release ansehen')
       .setStyle(ButtonStyle.Link)
       .setURL(release?.html_url ?? repo.htmlUrl),
-    new ButtonBuilder()
-      .setLabel('Repository')
-      .setStyle(ButtonStyle.Link)
-      .setURL(repo.htmlUrl),
   );
 
   return { embeds: [embed], components: [row] };
