@@ -6,7 +6,6 @@ import {
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
-import { handleCaptchaInteraction } from '../lib/captcha.js';
 import { openAppealTicket } from '../lib/tickets.js';
 import { getUserActions } from '../lib/supabase.js';
 import {
@@ -21,7 +20,6 @@ import {
   handleInviteReplace,
   handleInviteStats,
 } from '../lib/invites.js';
-import * as store from '../lib/store.js';
 
 export default async function interactionCreate(interaction) {
   try {
@@ -51,10 +49,6 @@ export default async function interactionCreate(interaction) {
         default:
           break;
       }
-
-      if (interaction.customId.startsWith('captcha:')) {
-        await handleCaptchaInteraction(interaction);
-      }
       return;
     }
 
@@ -79,11 +73,6 @@ export default async function interactionCreate(interaction) {
 
       if (interaction.customId.startsWith('mod:appeal_modal:')) {
         await handleAppealModal(interaction);
-        return;
-      }
-
-      if (interaction.customId === 'captcha:modal') {
-        await handleCaptchaModal(interaction);
         return;
       }
     }
@@ -193,61 +182,5 @@ async function handleAppealModal(interaction) {
       ? 'Einspruch-Tickets können nur innerhalb eines Servers erstellt werden.'
       : 'Ein Fehler ist beim Erstellen des Einspruchs aufgetreten.';
     await interaction.editReply({ content: errorMessage });
-  }
-}
-
-async function handleCaptchaModal(interaction) {
-  const member = interaction.member;
-  const inputCode = interaction.fields.getTextInputValue('captcha_code').trim();
-  const stored = store.get(`captcha_${member?.id}`);
-
-  if (!stored || typeof stored !== 'object') {
-    await interaction.reply({
-      content: 'Deine Verifizierung ist abgelaufen. Bitte starte sie erneut.',
-      flags: MessageFlags.Ephemeral,
-    });
-    return;
-  }
-
-  // Code ist 10 Minuten gültig.
-  if (Date.now() - stored.timestamp > 10 * 60 * 1000) {
-    store.set(`captcha_${member.id}`, null);
-    await interaction.reply({
-      content: 'Dein Code ist abgelaufen. Bitte starte die Verifizierung erneut.',
-      flags: MessageFlags.Ephemeral,
-    });
-    return;
-  }
-
-  if (inputCode !== stored.code) {
-    await interaction.reply({
-      content: 'Falscher Code! Bitte versuche es erneut.',
-      flags: MessageFlags.Ephemeral,
-    });
-    return;
-  }
-
-  const UNVERIFIED_ROLE = '1566489787953586328';
-  const VERIFIED_ROLE = '1566487805364801657';
-
-  try {
-    await member.roles.add(VERIFIED_ROLE, 'Verifizierung erfolgreich');
-    if (member.roles.cache.has(UNVERIFIED_ROLE)) {
-      await member.roles.remove(UNVERIFIED_ROLE, 'Verifizierung erfolgreich');
-    }
-
-    store.set(`captcha_${member.id}`, null);
-
-    await interaction.reply({
-      content: 'Verifizierung erfolgreich! Du hast nun Zugriff auf den Server.',
-      flags: MessageFlags.Ephemeral,
-    });
-  } catch (error) {
-    console.error('Captcha-Rollen Fehler:', error);
-    await interaction.reply({
-      content:
-        'Fehler beim Zuweisen der Rollen. Bitte wende dich an das Team – die Bot-Rolle muss über der Verifiziert-Rolle stehen.',
-      flags: MessageFlags.Ephemeral,
-    });
   }
 }

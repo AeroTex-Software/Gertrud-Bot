@@ -25,7 +25,9 @@ import {
   listRepos as listGithubRepos,
   markDelivery,
   postRelease as postGithubRelease,
+  provisionWebhook as provisionGithubWebhook,
   removeRepo as removeGithubRepo,
+  updateRepo as updateGithubRepo,
   verifySignature,
 } from './lib/github.js';
 import { listDms, markDmRead, recordDm, refreshDm, unreadDmCount } from './lib/inbox.js';
@@ -708,10 +710,24 @@ export async function initializeAdmin(client) {
       const repo = findRepoForPayload(payload);
       if (!repo) return res.status(404).json({ error: 'Repository ist nicht verknüpft.' });
 
-      const signature = req.get('x-hub-signature-256');
-      if (!verifySignature(repo.secret, req.rawBody, signature)) {
-        console.warn(`[WebUI] GitHub-Signatur ungültig für ${repo.fullName}.`);
-        return res.status(401).json({ error: 'Signatur ungültig.' });
+      const secret = process.env.GITHUB_WEBHOOK_SECRET || repo.secret;
+      const signature = req.get('x-hub-signature-256') || req.get('x-hub-signature');
+      if (!verifySignature(secret, req.rawBody, signature)) {
+        if (!signature) {
+          console.warn(
+            `[WebUI] GitHub-Webhook für ${repo.fullName} ohne Signatur-Header empfangen. ` +
+              'In GitHub muss ein Webhook-Secret gesetzt sein.',
+          );
+        } else {
+          console.warn(
+            `[WebUI] GitHub-Signatur ungültig für ${repo.fullName}. ` +
+              'Das Webhook-Secret in GitHub muss dem im Control Center angezeigten Secret entsprechen.',
+          );
+        }
+        return res.status(401).json({
+          error: 'Signatur ungültig.',
+          hint: 'Webhook-Secret in GitHub an das im Control Center angezeigte Secret anpassen.',
+        });
       }
 
       const delivery = req.get('x-github-delivery');
@@ -741,6 +757,36 @@ export async function initializeAdmin(client) {
   });
 
   const githubWebhookUrl = `${publicUrl}${GITHUB_WEBHOOK_PATH}`;
+
+  // Richtet den GitHub-Webhook automatisch ein bzw. repariert ihn, sofern ein
+  // GITHUB_TOKEN mit Repository-Administration vorhanden ist. Ohne Token muss
+  // das Secret manuell in GitHub hinterlegt werden.
+  async function tryProvisionWebhook(repo) {
+    if (!process.env.GITHUB_TOKEN) {
+      return {
+        configured: false,
+        error:
+          'Kein GITHUB_TOKEN gesetzt. Webhook-URL und Secret manuell in GitHub eintragen ' +
+          '(Settings → Webhooks → Add webhook).',
+      };
+    }
+
+    try {
+      const result = await provisionGithubWebhook(repo, {
+        token: process.env.GITHUB_TOKEN,
+        webhookUrl: githubWebhookUrl,
+      });
+      console.log(
+        `[WebUI] GitHub-Webhook für ${repo.fullName} ${result.created ? 'angelegt' : 'aktualisiert'}.`,
+      );
+      return { configured: true, error: null };
+    } catch (error) {
+      console.warn(
+        `[WebUI] GitHub-Webhook für ${repo.fullName} konnte nicht eingerichtet werden: ${error.message}`,
+      );
+      return { configured: false, error: error.message };
+    }
+  }
 
   app.get('/api/github/repos', requireAuth, (req, res) => {
     const repos = listGithubRepos().map((repo) => ({
@@ -777,10 +823,44 @@ export async function initializeAdmin(client) {
         title: 'GitHub-Repository verknüpft',
         detail: repo.fullName,
       });
-      res.json({ repo: { ...repo, webhookUrl: githubWebhookUrl } });
+      const webhook = await tryProvisionWebhook(repo);
+      res.json({ repo: { ...repo, webhookUrl: githubWebhookUrl }, webhook });
     } catch (error) {
       res.status(400).json({ error: error.message });
     }
+  });
+
+  // Secret bzw. Zielkanal eines verknüpften Repositories anpassen. So lässt
+  // sich ein bereits in GitHub hinterlegtes Secret übernehmen.
+  app.patch('/api/github/repos/:id', requireAuth, (req, res) => {
+    const repo = updateGithubRepo(req.params.id, {
+      secret: req.body?.secret,
+      channelId: req.body?.channelId,
+    });
+    if (!repo) return res.status(404).json({ error: 'Repository nicht gefunden.' });
+
+    recordActivity({
+      kind: 'system',
+      title: 'GitHub-Repository aktualisiert',
+      detail: repo.fullName,
+    });
+    res.json({ repo: { ...repo, webhookUrl: githubWebhookUrl } });
+  });
+
+  // Webhook in GitHub anlegen oder aktualisieren (benötigt GITHUB_TOKEN).
+  app.post('/api/github/repos/:id/webhook', requireAuth, async (req, res) => {
+    const repo = getGithubRepo(req.params.id);
+    if (!repo) return res.status(404).json({ error: 'Repository nicht gefunden.' });
+
+    const result = await tryProvisionWebhook(repo);
+    if (!result.configured) {
+      return res.status(400).json({
+        error: result.error,
+        webhookUrl: githubWebhookUrl,
+        secret: repo.secret,
+      });
+    }
+    res.json({ ok: true });
   });
 
   app.delete('/api/github/repos/:id', requireAuth, (req, res) => {

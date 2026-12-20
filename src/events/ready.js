@@ -71,19 +71,6 @@ export default async function ready(client) {
   }
   
   try {
-    console.log('[Ready] Initialisiere Verifizierungsnachricht...');
-    const captchaChannel = await client.channels.fetch('1566490391753265402').catch(() => null);
-    if (captchaChannel) {
-      const { sendCaptchaStart } = await import('../lib/captcha.js');
-      const result = await sendCaptchaStart(captchaChannel);
-      const status = result.created ? 'gesendet' : result.updated ? 'repariert' : 'unverändert';
-      console.log(`[Ready] Verifizierungsnachricht ${status}.`);
-    }
-  } catch (error) {
-    console.error('[Ready] Fehler bei Captcha-Startnachricht:', error.message);
-  }
-  
-  try {
     console.log('[Ready] Starte Panel-Watcher...');
     watchPanel(client);
     console.log('[Ready] Panel-Watcher gestartet.');

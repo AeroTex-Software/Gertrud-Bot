@@ -10,7 +10,10 @@ const STORE_FILE = path.join(dataDir, 'vulnerabilities.json');
 // Konfiguration der Feeds
 const FEEDS = [
   { name: 'Vuln.today (KEV)', url: 'https://vuln.today/feed.xml?kev=true' },
-  { name: 'BSI CERT-Bund', url: 'https://www.bsi.bund.de/DE/Service-Navi/Abonnements/RSS/rss_node.html' },
+  {
+    name: 'BSI CERT-Bund',
+    url: 'https://wid.cert-bund.de/content/public/securityAdvisory/rss',
+  },
 ];
 const FORUM_CHANNEL_ID = '1566474033036402809';
 
@@ -45,12 +48,48 @@ function smartTruncate(text, max) {
   return truncated.slice(0, truncated.lastIndexOf(' ')) + '...';
 }
 
+/**
+ * Manche Feeds (z. B. der BSI CERT-Bund) enthalten ungültige, nicht escapte
+ * `&`-Zeichen. Der XML-Parser bricht dann mit "Invalid character in entity
+ * name" ab. Hier werden nur echte Entitäten stehen gelassen und alle übrigen
+ * `&` zu `&amp;` korrigiert, außerdem unzulässige Steuerzeichen entfernt.
+ */
+function sanitizeXml(xml) {
+  return String(xml)
+    .replace(
+      /&(?!(?:[a-zA-Z][a-zA-Z0-9]{1,31}|#\d{1,7}|#x[0-9a-fA-F]{1,6});)/g,
+      '&amp;',
+    )
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+}
+
+async function fetchFeed(url) {
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': 'Aerotex-Bot',
+      Accept: 'application/rss+xml, application/xml, text/xml, */*',
+    },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  const xml = await res.text();
+  return parser.parseString(sanitizeXml(xml));
+}
+
 function getSeverityInfo(text) {
   const lower = text.toLowerCase();
-  if (lower.includes('critical')) return { label: 'Critical', color: 0x8b0000, tag: 'Critical', emoji: '🔴' };
-  if (lower.includes('high')) return { label: 'High', color: 0xff0000, tag: 'High', emoji: '🟠' };
-  if (lower.includes('medium')) return { label: 'Medium', color: 0xffa500, tag: 'Medium', emoji: '🟡' };
-  if (lower.includes('low')) return { label: 'Low', color: 0xffff00, tag: 'Low', emoji: '🟢' };
+  if (lower.includes('critical') || lower.includes('kritisch')) {
+    return { label: 'Critical', color: 0x8b0000, tag: 'Critical', emoji: '🔴' };
+  }
+  if (lower.includes('high') || lower.includes('hoch')) {
+    return { label: 'High', color: 0xff0000, tag: 'High', emoji: '🟠' };
+  }
+  if (lower.includes('medium') || lower.includes('mittel')) {
+    return { label: 'Medium', color: 0xffa500, tag: 'Medium', emoji: '🟡' };
+  }
+  if (lower.includes('low') || lower.includes('niedrig')) {
+    return { label: 'Low', color: 0xffff00, tag: 'Low', emoji: '🟢' };
+  }
   return { label: 'Unknown', color: 0x808080, tag: 'Unknown', emoji: '⚪' };
 }
 
@@ -66,7 +105,7 @@ async function processVulnerabilities(client) {
 
   for (const feedCfg of FEEDS) {
     try {
-      const feed = await parser.parseURL(feedCfg.url);
+      const feed = await fetchFeed(feedCfg.url);
       for (const item of feed.items) {
         const id = item.guid || item.link;
         if (!id || seen[id]) continue;

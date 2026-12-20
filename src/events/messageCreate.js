@@ -2,7 +2,6 @@ import { isStaff } from '../lib/roles.js';
 import { handleAutomod } from '../lib/automod.js';
 import { channelId, config } from '../config.js';
 import { detect } from '../lib/filter.js';
-import { captcha, verifyCaptchaCode } from '../lib/captcha.js';
 import { logMod } from '../lib/modlog.js';
 
 function isExempt(message) {
@@ -60,12 +59,6 @@ export default async function messageCreate(message) {
 
     if (!message.content) return;
     if (isExempt(message)) return;
-
-    // Captcha-Code Prüfung
-    if (message.channelId === '1566490391753265402') {
-      const verified = await verifyCaptchaCode(message);
-      if (verified) return;
-    }
 
     const result = detect(message.content);
     if (!result.normal && !result.severe) return;

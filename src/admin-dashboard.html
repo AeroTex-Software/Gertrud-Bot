@@ -1740,7 +1740,7 @@ body.is-logging-out .shell{filter:blur(2px);transition:filter .2s}
           </div>
           <div class="gh-info-text">
             <b>Webhook in GitHub einrichten</b>
-            <span>Im Repository unter <em>Settings → Webhooks → Add webhook</em> die unten stehende Payload-URL eintragen, Content-Type <em>application/json</em> wählen und als Event nur <em>Releases</em> aktivieren. Das Secret aus der jeweiligen Zeile als „Secret“ hinterlegen.</span>
+            <span>Im Repository unter <em>Settings → Webhooks → Add webhook</em> die unten stehende Payload-URL eintragen, Content-Type <em>application/json</em> wählen und als Event nur <em>Releases</em> aktivieren. Das Secret aus der jeweiligen Zeile als „Secret“ hinterlegen. Ist ein <em>GITHUB_TOKEN</em> hinterlegt, richtet „Webhook einrichten“ den Webhook automatisch ein und hält das Secret aktuell.</span>
           </div>
         </div>
 
@@ -2590,9 +2590,11 @@ function githubRepoHtml(repo) {
         <code data-secret>${'•'.repeat(20)}</code>
         <button class="gh-copy" type="button" data-reveal-secret>Anzeigen</button>
         <button class="gh-copy" type="button" data-copy-secret>Kopieren</button>
+        <button class="gh-copy" type="button" data-edit-secret>Bearbeiten</button>
       </div>
     </div>
     <div class="gh-repo-actions">
+      <button class="btn" type="button" data-gh-webhook>Webhook einrichten</button>
       <button class="btn" type="button" data-gh-test>Test senden</button>
       <button class="btn danger" type="button" data-gh-delete>Entfernen</button>
     </div>
@@ -2633,9 +2635,49 @@ els.githubList?.addEventListener('click', (event) => {
   if (event.target.closest('[data-reveal-secret]')) {
     return toggleSecret(repo, event.target.closest('[data-reveal-secret]'));
   }
+  if (event.target.closest('[data-edit-secret]')) return editGithubSecret(repo);
+  if (event.target.closest('[data-gh-webhook]')) return provisionGithubWebhook(repo);
   if (event.target.closest('[data-gh-test]')) return testGithubRepo(repo);
   if (event.target.closest('[data-gh-delete]')) return askDeleteGithubRepo(repo);
 });
+
+async function provisionGithubWebhook(repo) {
+  try {
+    const res = await fetch(`/api/github/repos/${repo.id}/webhook`, { method: 'POST' });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Webhook konnte nicht eingerichtet werden.');
+    toast('Webhook in GitHub eingerichtet.');
+    await loadGithub();
+  } catch (error) {
+    toast(error.message, 'err');
+  }
+}
+
+async function editGithubSecret(repo) {
+  const secret = window.prompt(
+    'Webhook-Secret – muss mit dem in GitHub hinterlegten Secret übereinstimmen:',
+    '',
+  );
+  if (secret == null) return;
+
+  try {
+    const res = await fetch(`/api/github/repos/${repo.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret }),
+    });
+    if (res.status === 401) return window.location.replace('/logged-out');
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Secret konnte nicht gespeichert werden.');
+    toast('Secret gespeichert.');
+    await loadGithub();
+  } catch (error) {
+    toast(error.message, 'err');
+  }
+}
 
 async function testGithubRepo(repo) {
   try {
@@ -2707,7 +2749,11 @@ async function submitGithubRepo() {
     if (!res.ok) throw new Error(data.error || 'Repository konnte nicht hinzugefügt werden.');
 
     closeGithubDialog();
-    toast(`${data.repo?.fullName ?? fullName} hinzugefügt.`);
+    if (data.webhook && data.webhook.configured === false) {
+      toast(`${data.repo?.fullName ?? fullName} hinzugefügt – Webhook bitte manuell einrichten.`, 'err');
+    } else {
+      toast(`${data.repo?.fullName ?? fullName} hinzugefügt.`);
+    }
     await loadGithub();
   } catch (error) {
     toast(error.message, 'err');

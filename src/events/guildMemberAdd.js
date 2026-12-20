@@ -22,9 +22,10 @@ export default async function guildMemberAdd(member) {
       console.error('[Supabase] Fehler beim Speichern des neuen Nutzers:', e.message);
     }
 
-    // 2. Automatische Vergabe der Unverifiziert-Rolle
-    const UNVERIFIED_ROLE = '1566489787953586328';
-    await member.roles.add(UNVERIFIED_ROLE).catch(() => {});
+    // 2. Verifizierungssystem entfernt: Mitglieder erhalten direkt die
+    //    Zugriffsrolle, damit niemand ohne Verifizierung ausgesperrt bleibt.
+    const MEMBER_ROLE = '1566487805364801657';
+    await member.roles.add(MEMBER_ROLE).catch(() => {});
 
     recordActivity({
       kind: 'member',

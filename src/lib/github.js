@@ -115,6 +115,113 @@ export function removeRepo(id) {
   return repo;
 }
 
+/**
+ * Aktualisiert einzelne Felder eines verknüpften Repositories (z. B. das
+ * Webhook-Secret oder den Zielkanal). Gibt das aktualisierte Repository oder
+ * `null` zurück, wenn die ID unbekannt ist.
+ */
+export function updateRepo(id, patch = {}) {
+  const store = readStore();
+  const repo = store.repos.find((item) => item.id === id) ?? null;
+  if (!repo) return null;
+
+  if (patch.secret != null) {
+    const secret = String(patch.secret).trim();
+    if (secret) repo.secret = secret;
+  }
+  if (patch.channelId != null) {
+    const channelId = String(patch.channelId).trim();
+    if (channelId) repo.channelId = channelId;
+  }
+
+  set(STORE_KEY, { repos: store.repos });
+  return repo;
+}
+
+function normalizeHookUrl(value) {
+  return String(value ?? '').trim().replace(/\/+$/, '').toLowerCase();
+}
+
+/**
+ * Legt den GitHub-Webhook für ein Repository automatisch an oder aktualisiert
+ * ihn, damit URL und Secret garantiert zum Bot passen. Benötigt einen
+ * `GITHUB_TOKEN` mit Admin-Rechten auf dem Repository (`Administration`).
+ */
+export async function provisionWebhook(repo, { token, webhookUrl } = {}) {
+  if (!token) {
+    throw new Error(
+      'GITHUB_TOKEN fehlt – der Webhook kann nicht automatisch eingerichtet werden. ' +
+        'Token mit Repository-Administration in der .env setzen.',
+    );
+  }
+  if (!webhookUrl) {
+    throw new Error('Die öffentliche Webhook-URL ist nicht bekannt.');
+  }
+
+  const headers = { ...githubHeaders(token), 'Content-Type': 'application/json' };
+  const hooksUrl = `https://api.github.com/repos/${repo.fullName}/hooks`;
+
+  const listRes = await fetch(hooksUrl, { headers });
+  if (listRes.status === 404) {
+    throw new Error(`Repository ${repo.fullName} wurde nicht gefunden oder der Token hat keinen Zugriff.`);
+  }
+  if (listRes.status === 401) {
+    throw new Error('Der GitHub-Token ist ungültig oder abgelaufen.');
+  }
+  if (listRes.status === 403) {
+    throw new Error('Der GitHub-Token hat keine Rechte, Webhooks zu verwalten (Administration benötigt).');
+  }
+  if (!listRes.ok) {
+    throw new Error(`GitHub-Webhooks konnten nicht geladen werden (HTTP ${listRes.status}).`);
+  }
+
+  const hooks = await listRes.json().catch(() => []);
+  const existing = Array.isArray(hooks)
+    ? hooks.find((hook) => normalizeHookUrl(hook?.config?.url) === normalizeHookUrl(webhookUrl))
+    : null;
+
+  const body = {
+    name: 'web',
+    active: true,
+    events: ['release'],
+    config: {
+      url: webhookUrl,
+      content_type: 'json',
+      secret: repo.secret,
+      insecure_ssl: '0',
+    },
+  };
+
+  const res = existing
+    ? await fetch(`${hooksUrl}/${existing.id}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify(body),
+      })
+    : await fetch(hooksUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      });
+
+  if (res.status === 422) {
+    throw new Error('GitHub hat den Webhook abgelehnt (ungültige Konfiguration).');
+  }
+  if (res.status === 403) {
+    throw new Error('Der GitHub-Token hat keine Rechte, den Webhook zu verwalten.');
+  }
+  if (!res.ok) {
+    throw new Error(`GitHub-Webhook konnte nicht gespeichert werden (HTTP ${res.status}).`);
+  }
+
+  const hook = await res.json().catch(() => null);
+  return {
+    hookId: hook?.id ?? existing?.id ?? null,
+    created: !existing,
+    url: webhookUrl,
+  };
+}
+
 /** Findet das zum Webhook-Payload passende Repository (ID zuerst, dann Name). */
 export function findRepoForPayload(payload) {
   const target = payload?.repository;
@@ -130,13 +237,21 @@ export function findRepoForPayload(payload) {
   return repos.find((repo) => repo.fullName.toLowerCase() === fullName) ?? null;
 }
 
-/** Prüft die GitHub-Signatur `X-Hub-Signature-256` gegen das Webhook-Secret. */
+/**
+ * Prüft die GitHub-Signatur gegen das Webhook-Secret. Unterstützt sowohl das
+ * aktuelle `X-Hub-Signature-256` (sha256) als auch das ältere
+ * `X-Hub-Signature` (sha1).
+ */
 export function verifySignature(secret, rawBody, signature) {
   if (!secret || !rawBody || !signature) return false;
 
-  const expected = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
+  const match = /^(sha1|sha256)=([0-9a-f]+)$/i.exec(String(signature).trim());
+  if (!match) return false;
+
+  const algorithm = match[1].toLowerCase();
+  const expected = crypto.createHmac(algorithm, secret).update(rawBody).digest('hex');
   const a = Buffer.from(expected);
-  const b = Buffer.from(String(signature));
+  const b = Buffer.from(match[2].toLowerCase());
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
