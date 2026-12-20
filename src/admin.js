@@ -794,6 +794,14 @@ export async function initializeAdmin(client) {
     }
   }
 
+  // Ist ein GitHub-Token hinterlegt, bestehende Webhooks beim Start angleichen,
+  // damit URL und Secret auch ohne manuellen Eingriff passen.
+  if (process.env.GITHUB_TOKEN) {
+    for (const repo of listGithubRepos()) {
+      tryProvisionWebhook(repo).catch(() => {});
+    }
+  }
+
   app.get('/api/github/repos', requireAuth, (req, res) => {
     const repos = listGithubRepos().map((repo) => ({
       id: repo.id,

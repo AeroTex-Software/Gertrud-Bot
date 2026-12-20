@@ -202,6 +202,14 @@ Konfiguration in `admin-config.json` (wird nicht ins Repository hochgeladen):
 - `SESSION_SECRET` in `.env` oder `admin.sessionSecret` in `admin-config.json` setzen; sonst wird ein unsicherer Standardwert verwendet.
 - Der Reverse Proxy muss **alle** Pfade an `http://127.0.0.1:3030` weiterreichen (kein SSO/Forward-Auth davor) und `X-Forwarded-Proto`/`X-Forwarded-Host` setzen.
 
+### GitHub-Release-Ankündigungen
+
+Unter *GitHub* im Control Center lassen sich Repositories verknüpfen; veröffentlichte Releases werden dann in den gewählten Discord-Kanal gepostet.
+
+- **Automatisch (empfohlen):** `GITHUB_TOKEN` in der `.env` setzen (klassischer Token mit `repo`- bzw. `admin:repo_hook`-Recht oder Fine-grained Token mit *Repository → Administration: Read and write*). Der Bot legt den Webhook dann selbst an bzw. aktualisiert ihn – auch beim Start – und hält das Secret synchron.
+- **Manuell:** In GitHub *Settings → Webhooks → Add webhook* die im Control Center angezeigte Payload-URL eintragen, Content-Type `application/json`, Event nur *Releases*. Das im Control Center angezeigte Secret als „Secret“ hinterlegen. Weicht es ab, lehnt der Bot Zustellungen mit „Signatur ungültig“ ab.
+- Über `GITHUB_WEBHOOK_SECRET` lässt sich ein globales Secret erzwingen (statt der pro Repository erzeugten Secrets).
+
 ## Deployment
 
 Der Workflow `.github/workflows/deploy.yml` lädt bei jedem Push auf `main` den Stand als ZIP auf den Pelican-Panel-Server (Pterodactyl-kompatible Client-API), entpackt ihn und startet den Server neu. Fehlen die Secrets, wird der Deploy übersprungen.
