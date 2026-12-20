@@ -712,22 +712,28 @@ export async function initializeAdmin(client) {
 
       const secret = process.env.GITHUB_WEBHOOK_SECRET || repo.secret;
       const signature = req.get('x-hub-signature-256') || req.get('x-hub-signature');
-      if (!verifySignature(secret, req.rawBody, signature)) {
-        if (!signature) {
-          console.warn(
-            `[WebUI] GitHub-Webhook für ${repo.fullName} ohne Signatur-Header empfangen. ` +
-              'In GitHub muss ein Webhook-Secret gesetzt sein.',
-          );
-        } else {
-          console.warn(
-            `[WebUI] GitHub-Signatur ungültig für ${repo.fullName}. ` +
-              'Das Webhook-Secret in GitHub muss dem im Control Center angezeigten Secret entsprechen.',
-          );
+      if (secret) {
+        if (!verifySignature(secret, req.rawBody, signature)) {
+          if (!signature) {
+            console.warn(
+              `[WebUI] GitHub-Webhook für ${repo.fullName} ohne Signatur-Header empfangen. ` +
+                'In GitHub muss ein Webhook-Secret gesetzt sein.',
+            );
+          } else {
+            console.warn(
+              `[WebUI] GitHub-Signatur ungültig für ${repo.fullName}. ` +
+                'Das Webhook-Secret in GitHub muss dem im Control Center angezeigten Secret entsprechen.',
+            );
+          }
+          return res.status(401).json({
+            error: 'Signatur ungültig.',
+            hint: 'Webhook-Secret in GitHub an das im Control Center angezeigte Secret anpassen.',
+          });
         }
-        return res.status(401).json({
-          error: 'Signatur ungültig.',
-          hint: 'Webhook-Secret in GitHub an das im Control Center angezeigte Secret anpassen.',
-        });
+      } else {
+        console.warn(
+          `[WebUI] GitHub-Webhook für ${repo.fullName} ohne hinterlegtes Secret – Signatur wird nicht geprüft.`,
+        );
       }
 
       const delivery = req.get('x-github-delivery');
